@@ -55,7 +55,7 @@ import {
   type ActionDef,
   type ActionFamily,
 } from "./actions";
-import { mod } from "./clock";
+import { FRAME_EPS, mod } from "./clock";
 import { HERO_JOIN, nextJoinAbs, type JoinConfig } from "./join-config";
 import {
   clipEndAbs,
@@ -314,7 +314,6 @@ export function setFrozen(q: QueueState, frozen: boolean): QueueState {
  * (`frameOffset`: 0 in the player, where abs = floor(t * fps)), so callers
  * (and tests) whose t and abs are not aligned still get exact frames.
  */
-const FRAME_EPS = 1e-6;
 /** Whole frames between the tick's clock (t * fps) and its absolute frame. */
 export const frameOffset = (t: number, abs: number, fps: number): number =>
   Math.floor(t * fps - abs + FRAME_EPS);

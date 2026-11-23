@@ -11,6 +11,7 @@
  * decoders busy than that.
  */
 import type { ActionDef } from "./actions";
+import { FRAME_EPS } from "./clock";
 import type { Occurrence } from "./schedule";
 
 /** Start warming this many frames before the clip's first frame (1 s). */
@@ -72,5 +73,5 @@ export function isPrimed(
   fps: number,
 ): boolean {
   if (v.readyState < 2 || v.seeking || !v.paused) return false;
-  return Math.floor(v.currentTime * fps + 1e-6) === clipFrame;
+  return Math.floor(v.currentTime * fps + FRAME_EPS) === clipFrame;
 }

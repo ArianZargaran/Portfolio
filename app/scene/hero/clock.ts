@@ -55,8 +55,20 @@ export function createClock(
   };
 }
 
+/**
+ * The one frame tolerance (in frames) for every clock-to-frame conversion:
+ * `absFrameAt`, the frame-quantized cooldowns (reactions.ts) and the warm
+ * pool's primed check (warm.ts). It only absorbs floating-point error
+ * (a clock time computed as k / fps can land a hair under frame k); at
+ * 12 fps it is 83 ns, far below any real tick. Before, absFrameAt used
+ * 1e-9 and the other two 1e-6, so a time between the two tolerances below
+ * a boundary was frame k-1 for the schedule but frame k for the cooldown
+ * arithmetic (leftover note; unified on the larger, tested value).
+ */
+export const FRAME_EPS = 1e-6;
+
 export const absFrameAt = (t: number, fps: number): number =>
-  Math.floor(t * fps + 1e-9);
+  Math.floor(t * fps + FRAME_EPS);
 
 /** Wanted media time for a frame: the middle of the frame, so rounding never lands on a neighbour. */
 export const frameTime = (frame: number, fps: number): number =>

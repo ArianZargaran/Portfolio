@@ -9,7 +9,7 @@
    tick and require ONE plan, ONE fetch per clip, no abort, and the groove
    playing at its planned join. */
 import { BASE_LOOP, type ActionId } from "./actions";
-import { absFrameAt } from "./clock";
+import { absFrameAt, FRAME_EPS } from "./clock";
 import {
   abandonedFetches,
   COOLDOWNS,
@@ -28,6 +28,7 @@ import {
   type QueueState,
 } from "./reactions";
 import { heroRotation, stateAt } from "./schedule";
+import { isPrimed } from "./warm";
 
 const FPS = BASE_LOOP.fps;
 
@@ -148,7 +149,7 @@ describe("6 s spacing is frame-stable under tick jitter (live-review S1)", () =>
     expect(frameAtOrAfter(3 + COOLDOWNS.gapS, 0.4 / FPS, 0, FPS)).toBe(108);
   });
 
-  it("a tick a hair before a frame boundary (absFrameAt's 1e-9 tolerance) plans the same join", () => {
+  it("a tick a hair before a frame boundary (FRAME_EPS tolerance) plans the same join", () => {
     let q = initialQueue();
     q = step(request(q, "glance-up", 1.7).state, 1.7, 20);
     q = step(q, 36 / FPS, 36); // s1a.k36 starts at 3 s
@@ -159,6 +160,28 @@ describe("6 s spacing is frame-stable under tick jitter (live-review S1)", () =>
     expect(p.ok && p.action.id).toBe("t6.k108");
     const s = step(request(q, "speaker", t).state, t, 60);
     expect(s.slot?.occ?.action.id).toBe("t6.k108");
+  });
+
+  it("one frame tolerance everywhere: schedule, cooldowns and the warm pool agree on a time just under a boundary", () => {
+    // Between the old 1e-9 (absFrameAt) and 1e-6 (cooldowns, warm pool):
+    // absFrameAt said frame 59 while the cooldown arithmetic said 60.
+    expect(FRAME_EPS).toBe(1e-6);
+    for (const under of [5e-11, 5e-8, 5e-7]) {
+      const t = (60 - under) / FPS;
+      const abs = absFrameAt(t, FPS);
+      expect(abs).toBe(60);
+      expect(frameOffset(t, abs, FPS)).toBe(0);
+      expect(frameAtOrAfter(t, t, abs, FPS)).toBe(60);
+      expect(
+        isPrimed(
+          { readyState: 2, seeking: false, paused: true, currentTime: t },
+          60,
+          FPS,
+        ),
+      ).toBe(true);
+    }
+    // A real sub-frame phase is never rounded: 2e-6 of a frame under 60 is 59.
+    expect(absFrameAt((60 - 2e-6) / FPS, FPS)).toBe(59);
   });
 
   it("a rotation play is recorded at its first clip frame's start, whatever the tick's phase", () => {
