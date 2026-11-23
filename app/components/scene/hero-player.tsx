@@ -132,6 +132,7 @@ export default function HeroPlayer({
       link: () => store.link(source.src),
       rotationNod: () => flags.current.rotationNod,
       rotationPrefetch: () => flags.current.rotationPrefetch,
+      visit,
     };
     // First frame up: show the loop, then lazy-load the reactions chunk.
     const goLive = () =>

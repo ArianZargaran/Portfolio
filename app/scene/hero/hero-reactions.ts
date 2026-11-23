@@ -19,7 +19,7 @@
 import { ACTIONS, type ActionDef, type ActionId, type Clip } from "./actions";
 import type { Budget } from "./budget";
 import type { ClipStore, LinkEstimate } from "./clip-store";
-import { frameTime, driftFrames, type SceneClock } from "./clock";
+import { FRAME_EPS, frameTime, driftFrames, type SceneClock } from "./clock";
 import {
   applyEgg,
   armEgg,
@@ -56,6 +56,7 @@ import {
   type Shown,
 } from "./schedule";
 import { wireTriggers } from "./triggers";
+import type { VisitMedia } from "./visit-media";
 import { isPrimed, warmTargets } from "./warm";
 
 /** Re-seek a clip only when it is this many frames off the clock. */
@@ -88,7 +89,12 @@ export interface ReactionHost {
   rotationPrefetch(): boolean;
   /** The base loop's download speed (adaptive fetch lead, review N1). */
   link(): LinkEstimate | undefined;
+  /** This page load's media (visit-media.ts): keeps the reaction ledger across mounts. */
+  visit?: Pick<VisitMedia, "ledger">;
 }
+
+/** Page time in seconds (keeps running while no player is mounted). */
+const pageNow = () => performance.now() / 1000;
 
 export interface ReactionEngine {
   /** Runs once per animation frame while the player is live and not frozen. */
@@ -136,6 +142,48 @@ export function startReactions(host: ReactionHost): ReactionEngine {
     gen === prepareGen && prepared === id;
   let queue = initialQueue(host.frozen());
   let rotGate = initialRotationGate();
+  // E2 egg (M4), outside the queue. Hotspot visits come from the event
+  // wiring (M5); a completed sequence arms the nod on the next frame,
+  // once the queue has scheduled T6 (so the nod waits for its end).
+  let egg = initialEgg();
+
+  // Hero polish (Ari t1040s5679): the cooldown ledger and the egg's poster
+  // visit belong to the page load, not to this mount. Restore what the
+  // visit's last engine saved onto this mount's clock: an age measured on
+  // the old clock (paused time excluded, as before) plus the page time
+  // since then (time with no player mounted counts). A start is rounded UP
+  // to the start of a frame of this clock (frame-quantized, live-review
+  // S1), so a cooldown can only end up to one frame later, never earlier.
+  const saved = host.visit?.ledger;
+  if (saved) {
+    const now = clock.now();
+    const gone = Math.max(0, pageNow() - saved.at);
+    const at = (age: number) =>
+      Math.ceil((now - age - gone) * FPS - FRAME_EPS) / FPS;
+    const lastStart: Partial<Record<string, number>> = {};
+    for (const [k, age] of Object.entries(saved.lastStart))
+      if (age !== undefined) lastStart[k] = at(age);
+    queue = {
+      ...queue,
+      lastStart,
+      starts: saved.starts.filter((a) => a + gone < 60).map(at),
+    };
+    if (saved.eggFirst !== undefined)
+      egg = { first: now - saved.eggFirst - gone };
+  }
+  const saveLedger = () => {
+    if (!host.visit) return;
+    const now = clock.now();
+    const lastStart: Partial<Record<string, number>> = {};
+    for (const [k, t] of Object.entries(queue.lastStart))
+      if (t !== undefined) lastStart[k] = now - t;
+    host.visit.ledger = {
+      at: pageNow(),
+      lastStart,
+      starts: queue.starts.map((t) => now - t),
+      eggFirst: egg.first === undefined ? undefined : now - egg.first,
+    };
+  };
 
   const srcOf = (clip: Clip) =>
     clip.sources.find((s) => s.codec === budget.codec) ?? clip.sources[0];
@@ -283,10 +331,6 @@ export function startReactions(host: ReactionHost): ReactionEngine {
   // Frame up to which a live rotation clip or committed egg nod holds the
   // stage (from the last tick), for planning a reaction's join.
   let busyUntil = 0;
-  // E2 egg (M4), outside the queue. Hotspot visits come from the event
-  // wiring (M5); a completed sequence arms the nod on the next frame,
-  // once the queue has scheduled T6 (so the nod waits for its end).
-  let egg = initialEgg();
   let eggPending = false;
   const hotspotIntent = (id: string) => {
     if (eggWouldComplete(egg, id, clock.now())) fetchClip(EGG.action);
@@ -502,6 +546,7 @@ export function startReactions(host: ReactionHost): ReactionEngine {
       setShown("base");
     },
     dispose() {
+      saveLedger();
       disposed = true;
       offReaction();
       offHotspot();

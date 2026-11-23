@@ -10,6 +10,7 @@ import {
   requestHeroReaction,
 } from "~/scene/hero/reaction-bus";
 import { FETCH_LEAD_FRAMES } from "~/scene/hero/reactions";
+import { resetHeroVisitForTests } from "~/scene/hero/visit-media";
 
 import HeroPlayer from "./hero-player";
 import {
@@ -330,8 +331,10 @@ describe("HeroPlayer remount in the same visit (visit-media.ts)", () => {
   it("the per-visit cap spans remounts: never more than 3 hotspot variants, sent bytes <= 993,280", async () => {
     for (let i = 0; i < 6; i++) {
       const m = await mountHero(<HeroPlayer />);
-      tick(i * 3_000); // a different join each time
-      glance(); // a fresh mount has a fresh queue: no 30 s cooldown here
+      // Past the 30 s cooldown (it now spans remounts, hero polish), and a
+      // different join each time.
+      tick(31_000 + i * 3_000);
+      glance();
       await run(4_000);
       m.unmount();
     }
@@ -1049,5 +1052,88 @@ describe("HeroPlayer fallback guards (review R3)", () => {
     rejectOld!(new DOMException("late", "NotAllowedError"));
     await settle(3);
     expect(root.dataset.state).toBe("live");
+  });
+});
+
+describe("HeroPlayer reaction ledger per page load (hero polish, Ari t1040s5679)", () => {
+  const reaction = (root: HTMLElement) => root.dataset.reaction;
+
+  it("the 30 s same-reaction cooldown survives a remount", async () => {
+    const first = await mountHero(<HeroPlayer />);
+    glance(); // s1a.k36 at f36 (3 s)
+    await run(3_500);
+    expect(reaction(first.root)).toBe("glance-up:s1a.k36");
+    first.unmount();
+    const again = await mountHero(<HeroPlayer />);
+    glance();
+    expect(reaction(again.root)).toBe("glance-up:cooldown");
+    expect(variants()).toEqual(["s1a.k36"]);
+    // Page time keeps counting while nothing is mounted, too: 26.5 s after
+    // the start it is still cooling down, 30.5 s after it is not.
+    again.unmount();
+    tick(26_000);
+    const later = await mountHero(<HeroPlayer />);
+    glance();
+    expect(reaction(later.root)).toBe("glance-up:cooldown");
+    later.unmount();
+    tick(4_000);
+    const last = await mountHero(<HeroPlayer />);
+    glance();
+    expect(reaction(last.root)).toMatch(/^glance-up:s1a\.k/);
+  });
+
+  it("the T6 cooldown (30 s) survives a remount", async () => {
+    const first = await mountHero(<HeroPlayer />);
+    headphones(); // t6.k36 at f36
+    await run(3_500);
+    expect(reaction(first.root)).toBe("speaker:t6.k36");
+    first.unmount();
+    const again = await mountHero(<HeroPlayer />);
+    headphones();
+    expect(reaction(again.root)).toBe("speaker:cooldown");
+    expect(variants()).toEqual(["t6.k36"]);
+  });
+
+  it("the 6 s gap survives a remount: the next reaction waits for its join", async () => {
+    const first = await mountHero(<HeroPlayer />);
+    glance(); // s1a.k36 starts at 3 s
+    await run(3_500);
+    first.unmount();
+    const again = await mountHero(<HeroPlayer />);
+    // 0.5 s after the glance: a fresh queue would take the f36 join (3 s on
+    // the new clock, 3.5 s after the glance); the gap needs >= 6 s, so f72.
+    headphones();
+    expect(reaction(again.root)).toBe("speaker:t6.k72");
+  });
+
+  it("an E2 poster visit before a remount completes with headphones after it (nod fetched)", async () => {
+    const first = await mountHero(<HeroPlayer />);
+    act(() => heroHotspot("queen-poster", "visit"));
+    tick(2_000);
+    first.unmount();
+    await mountHero(<HeroPlayer />);
+    headphones();
+    expect(net.fetched()).toContain("nod.k180");
+  });
+
+  it("the egg's 10 s window still runs out while nothing is mounted", async () => {
+    const first = await mountHero(<HeroPlayer />);
+    act(() => heroHotspot("queen-poster", "visit"));
+    first.unmount();
+    tick(11_000);
+    await mountHero(<HeroPlayer />);
+    headphones();
+    expect(net.fetched()).not.toContain("nod.k180");
+  });
+
+  it("a new page load (new visit) starts with a fresh ledger", async () => {
+    const first = await mountHero(<HeroPlayer />);
+    glance();
+    await run(3_500);
+    first.unmount();
+    resetHeroVisitForTests();
+    const again = await mountHero(<HeroPlayer />);
+    glance();
+    expect(reaction(again.root)).toMatch(/^glance-up:s1a\.k/);
   });
 });

@@ -17,6 +17,13 @@
  * Nothing here is persisted: a reload or a new tab is a new visit with a
  * new budget (and a new network gate decision). The blobs are kept until
  * the page goes away (at most the visit's budget, < 1 MB).
+ *
+ * The reaction ledger (hero polish, Ari t1040s5679) lives here too: the
+ * reactions engine saves its cooldown starts and the E2 egg's first visit
+ * when it is disposed and the next engine of the visit restores them, so a
+ * remount no longer resets the 30 s same-reaction cooldown, the 6 s gap,
+ * the 6-per-minute cap or a poster visit the egg is waiting on. Only the
+ * type is here (the logic is in the lazy reactions chunk).
  */
 import type { ClipSource } from "./base-loop";
 import { createBudget, type Budget } from "./budget";
@@ -27,6 +34,23 @@ export interface VisitMedia {
   store: ClipStore;
   /** The loop source in use (after any AV1 -> H.264 fallback), once picked. */
   source?: ClipSource;
+  /** Reaction ledger saved by the last disposed reactions engine. */
+  ledger?: VisitLedger;
+}
+
+/**
+ * Cooldown starts and the egg's first visit, as AGES in seconds of the
+ * saved engine's clock at `at` (page time, seconds): clock times don't
+ * carry over, each mount has its own clock starting at 0.
+ */
+export interface VisitLedger {
+  at: number;
+  /** Age of each cooldown key's last start (every key, for once-per-visit). */
+  lastStart: Partial<Record<string, number>>;
+  /** Ages of the starts of the last minute, oldest first. */
+  starts: number[];
+  /** Age of the E2 poster visit the egg is waiting on, if any. */
+  eggFirst?: number;
 }
 
 let visit: VisitMedia | undefined;
