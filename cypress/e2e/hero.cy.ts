@@ -1130,3 +1130,185 @@ describe("hero motion (stub clips)", () => {
     });
   });
 });
+
+/* Hero polish (Ari t1040s5679): the reaction ledger and the egg last the
+   page load; another tab's pause applies at once and the hidden status
+   follows it; leaving home aborts reaction downloads in flight. */
+describe("hero polish (stub clips)", () => {
+  const status = () => cy.get(".scene_stage [role=status]");
+  const poster = () => cy.get(POSTER).first();
+  const resizeRoundTrip = () => {
+    cy.viewport(1000, 900);
+    cy.get(".hero").should("not.exist");
+    cy.viewport(1440, 900);
+    cy.get(LIVE, { timeout: 15000 });
+  };
+  const otherTab = (value: string | null) =>
+    cy.window().then((w) => {
+      if (value === null) w.localStorage.removeItem("hero:frozen");
+      else w.localStorage.setItem("hero:frozen", value);
+      w.dispatchEvent(new w.StorageEvent("storage", { key: "hero:frozen" }));
+    });
+  const tapStart = (requested: string[]) => {
+    gate().should("eq", "frozen:inconclusive");
+    cy.get(".scene_frame").click(300, 650, { force: true });
+    cy.get(LIVE, { timeout: 15000 });
+    cy.wrap(requested).should("deep.equal", ["typing"]);
+  };
+
+  it("the 30 s glance cooldown survives a resize remount (no new S1a request)", () => {
+    const requested = visitHome({ effectiveType: "4g" }, { pinnedClock: true });
+    cy.get(LIVE, { timeout: 15000 });
+    setHeroMs(msAtFrame(40));
+    poster().focus();
+    // eslint-disable-next-line cypress/no-unnecessary-waiting -- the 250 ms dwell runs on real timers
+    cy.wait(400);
+    due(72);
+    waitDecodable("s1a.k72");
+    setHeroMs(msAtFrame(72)); // the glance starts
+    cy.get(".hero", { timeout: 5000 }).should(
+      "have.attr",
+      "data-shown",
+      "s1a.k72",
+    );
+    resizeRoundTrip(); // the hidden hotspot lost focus: focus it again
+    poster().focus();
+    // eslint-disable-next-line cypress/no-unnecessary-waiting -- the 250 ms dwell runs on real timers
+    cy.wait(400);
+    cy.get(".hero").should("have.attr", "data-reaction", "glance-up:cooldown");
+    cy.wrap(requested).should((r) =>
+      expect(r.filter((id) => id.startsWith("s1a."))).to.deep.equal([
+        "s1a.k72",
+      ]),
+    );
+  });
+
+  it("an E2 poster visit (hover) before a resize completes with the headphones after it: the nod is fetched", () => {
+    // A mouse stays over the scene through a resize; keyboard focus on a
+    // hotspot hidden below 1025 px is lost, which leaves the scene and
+    // disarms the egg by design (triggers.ts), so this is the hover case.
+    const requested = visitHome(
+      { effectiveType: "4g" },
+      { pinnedClock: true, hover: true },
+    );
+    cy.get(LIVE, { timeout: 15000 });
+    setHeroMs(msAtFrame(100));
+    hoverOver(POSTER);
+    // eslint-disable-next-line cypress/no-unnecessary-waiting -- the 250 ms dwell runs on real timers
+    cy.wait(400);
+    resizeRoundTrip();
+    hoverOver(HEADPHONES);
+    cy.wrap(requested, { timeout: 5000 }).should("include", "nod.k180");
+  });
+
+  for (const value of ["v2:keyboard", "v2:control"])
+    it(`a ${value} pause stored by another tab while narrow: back at laptop width the status says paused, not a stale playing`, () => {
+      const requested = visitHome(null, { noTiming: true });
+      tapStart(requested);
+      status().should("have.text", "Scene animation playing");
+      cy.viewport(1000, 900);
+      cy.get(".hero").should("not.exist");
+      cy.window().then((w) => w.localStorage.setItem("hero:frozen", value));
+      cy.viewport(1440, 900);
+      cy.get(".scene_pause").should("have.attr", "aria-pressed", "true");
+      status().should("have.text", "Scene animation paused");
+      cy.wrap(requested).should("deep.equal", ["typing"]);
+    });
+
+  it("another tab's pause applies at once (storage event); another tab playing never starts this one", () => {
+    const requested = visitHome(null, { noTiming: true });
+    tapStart(requested);
+    otherTab("v2:keyboard");
+    cy.get(".hero").should("have.attr", "data-frozen");
+    cy.get(".scene_pause").should("have.attr", "aria-pressed", "true");
+    status().should("have.text", "Scene animation paused");
+    otherTab(null);
+    // eslint-disable-next-line cypress/no-unnecessary-waiting -- asserting it stays paused over a window
+    cy.wait(500);
+    cy.get(".hero").should("have.attr", "data-frozen");
+    cy.get(".scene_frame").click(300, 650, { force: true });
+    cy.get(".scene_pause").should("have.attr", "aria-pressed", "true");
+    // The keyboard still plays it.
+    cy.get(".scene_frame[role=group]").focus();
+    cy.focused().type("{enter}");
+    cy.get(".hero").should("not.have.attr", "data-frozen");
+    status().should("have.text", "Scene animation playing");
+    cy.wrap(requested).should("deep.equal", ["typing"]);
+  });
+
+  it("reduced motion: another tab's pause loads nothing", () => {
+    cy.then(() =>
+      Cypress.automation("remote:debugger:protocol", {
+        command: "Emulation.setEmulatedMedia",
+        params: {
+          features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+        },
+      }),
+    );
+    const requested = visitHome({ effectiveType: "4g" });
+    cy.get(".scene-still_img").should("be.visible");
+    otherTab("v2:keyboard");
+    otherTab(null);
+    // eslint-disable-next-line cypress/no-unnecessary-waiting -- asserting that nothing is requested over a window
+    cy.wait(1500);
+    cy.get(".hero").should("not.exist");
+    cy.wrap(requested).should("have.length", 0);
+    cy.then(() =>
+      Cypress.automation("remote:debugger:protocol", {
+        command: "Emulation.setEmulatedMedia",
+        params: { features: [] },
+      }),
+    );
+  });
+
+  it("leaving home aborts a reaction download in flight; back home the clip is requested again (not joined, not refused)", () => {
+    const all = visitHome({ effectiveType: "4g" }, { pinnedClock: true });
+    // After visitHome's own .mp4 stub: the newest intercept answers first.
+    const requested: string[] = [];
+    cy.intercept({ method: "GET", url: /\/s1a\.k72\.[^/]*\.mp4/ }, (req) => {
+      requested.push("s1a.k72");
+      req.reply({
+        fixture: "hero-stub.av1.mp4,null",
+        headers: { "content-type": "video/mp4" },
+        delay: 10_000, // still in flight when the visitor leaves
+      });
+    });
+    cy.get(LIVE, { timeout: 15000 });
+    cy.get(".hero").invoke("attr", "data-bytes").then(Number).as("typing");
+    setHeroMs(msAtFrame(40));
+    poster().focus();
+    // eslint-disable-next-line cypress/no-unnecessary-waiting -- the 250 ms dwell runs on real timers
+    cy.wait(400);
+    due(72); // s1a.k72 requested, held for 10 s
+    cy.wrap(requested).should("deep.equal", ["s1a.k72"]);
+    cy.get("a.scene_hit[href='/about']")
+      .filter(":visible")
+      .first()
+      .click({ force: true });
+    cy.location("pathname").should("eq", "/about");
+    cy.go("back");
+    cy.location("pathname").should("eq", "/");
+    cy.get(LIVE, { timeout: 15000 });
+    cy.get("@typing").then((typing) =>
+      cy
+        .get(".hero")
+        .invoke("attr", "data-bytes")
+        .then(Number)
+        .should("eq", typing),
+    );
+    // The new mount's clock starts at the pinned value it mounted at.
+    const base = msAtFrame(72 - FETCH_LEAD);
+    setHeroMs(base + msAtFrame(40));
+    poster().focus();
+    // eslint-disable-next-line cypress/no-unnecessary-waiting -- the 250 ms dwell runs on real timers
+    cy.wait(400);
+    setHeroMs(base + msAtFrame(72 - FETCH_LEAD));
+    cy.wrap(requested, { timeout: 5000 }).should("deep.equal", [
+      "s1a.k72",
+      "s1a.k72",
+    ]);
+    cy.wrap(all).should((r) =>
+      expect(r.filter((id) => id === "typing")).to.have.length(1),
+    );
+  });
+});
