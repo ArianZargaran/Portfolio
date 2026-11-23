@@ -1185,4 +1185,32 @@ describe("HeroPlayer leaving home (hero polish, Ari t1040s5679)", () => {
     expect(net.fetched()).toEqual(["typing"]);
     expect(bytes(back.root)).toBe(H264.typing);
   });
+
+  it("a fetch joined at a remount that is then aborted stays askable: not refused like a failure (kills the abort-as-failure mutation)", async () => {
+    const first = await mountHero(<HeroPlayer />);
+    net.hold = true;
+    await run(1_700);
+    glance();
+    expect(variants()).toEqual(["s1a.k36"]);
+    first.unmount(); // a resize: the fetch stays in flight
+    const again = await mountHero(<HeroPlayer />); // joins it
+    // An abort reaching the joined fetch while this mount is live (the
+    // leave handler is the abort path that reaches joined fetches).
+    heroLeft();
+    await settle(3);
+    expect(net.calls.find((c) => c.id === "s1a.k36")!.aborted).toBe(true);
+    expect(bytes(again.root)).toBe(H264.typing);
+    net.hold = false;
+    // Past the 30 s cooldown (in case the glance started) and back at the
+    // same point of the 18 s loop (37.7 s = 2 loops + 1.7 s): the same f36
+    // join, so the very clip whose joined fetch was aborted is asked for.
+    tick(37_700);
+    glance();
+    await run(3_500);
+    expect(variants()).toEqual(["s1a.k36", "s1a.k36"]);
+    expect(clipEl(again.container, "s1a.k36")).toHaveAttribute(
+      "src",
+      expect.stringMatching(/^blob:/),
+    );
+  });
 });
