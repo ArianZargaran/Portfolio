@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useRouteLoaderData } from "react-router";
 
 import { HeroMount } from "~/components/scene/hero-mount";
@@ -20,6 +20,10 @@ import {
   zoomOrigin,
 } from "~/scene/hit-areas";
 import { STILL_SOURCES } from "~/scene/still";
+
+/** The polite status after a pause or play. */
+const statusText = (frozen: boolean) =>
+  frozen ? "Scene animation paused" : "Scene animation playing";
 
 /**
  * The still-frame scene: server-rendered v3.2 still plus a link hit area per
@@ -55,13 +59,17 @@ export function SceneShell({
   const frameRef = useRef<HTMLDivElement>(null);
   const [announcement, setAnnouncement] = useState("");
   const announce = useCallback(
-    (frozen: boolean) =>
-      setAnnouncement(
-        frozen ? "Scene animation paused" : "Scene animation playing",
-      ),
+    (frozen: boolean) => setAnnouncement(statusText(frozen)),
     [],
   );
   const frozen = useSceneFreezeHandlers(frameRef, animated, announce);
+  // Hero polish (Ari t1040s5679): a status already said keeps matching the
+  // scene when it changes without a toggle here (another tab's pause, now
+  // or at a remount after a resize, or the F5 control): never a stale
+  // "playing". Nothing is said before the visitor's first toggle.
+  useEffect(() => {
+    setAnnouncement((a) => (a ? statusText(frozen) : a));
+  }, [frozen]);
   /* One origin per breakpoint as CSS vars; scene.css picks the matching one
      with the same media queries as the <picture> sources. Static transform,
      no transition: deep links land already zoomed, motion-free. */

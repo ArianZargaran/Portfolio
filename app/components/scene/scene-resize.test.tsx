@@ -242,3 +242,85 @@ describe("resize refreeze fix: a started scene stays started this visit", () => 
     expect(net.fetched()).toEqual([]);
   });
 });
+
+describe("another tab's pause (hero polish, Ari t1040s5679)", () => {
+  const status = () => screen.getByRole("status");
+  const otherTab = (value: string | null) =>
+    act(() => {
+      if (value === null) window.localStorage.removeItem(FREEZE_STORAGE_KEY);
+      else window.localStorage.setItem(FREEZE_STORAGE_KEY, value);
+      window.dispatchEvent(
+        new StorageEvent("storage", { key: FREEZE_STORAGE_KEY }),
+      );
+    });
+
+  it.each(["v2:keyboard", "v2:control"])(
+    "a %s pause stored while narrow takes over at the remount: the status says paused, not a stale playing",
+    async (value) => {
+      const { container } = await tapStarted();
+      expect(status()).toHaveTextContent("Scene animation playing");
+      await setMq(LAPTOP, false);
+      // Stored without an event reaching this tab (e.g. it was in the
+      // background cache): picked up when motion comes back.
+      window.localStorage.setItem(FREEZE_STORAGE_KEY, value);
+      await setMq(LAPTOP, true);
+      expect(heroFreeze().get()).toBe(true);
+      expect(screen.getByRole("group")).toHaveAccessibleName(/paused/);
+      expect(status()).toHaveTextContent("Scene animation paused");
+      expect(net.fetched()).toEqual(["typing"]);
+      expect(hero(container)).toHaveAttribute("data-frozen");
+    },
+  );
+
+  it("a pause stored by another tab while playing applies at once (player held, status paused, nothing fetched)", async () => {
+    const { container } = await tapStarted();
+    otherTab("v2:keyboard");
+    await wait(50);
+    expect(heroFreeze().get()).toBe(true);
+    expect(hero(container)).toHaveAttribute("data-frozen");
+    expect(screen.getByRole("group")).toHaveAccessibleName(/paused/);
+    expect(status()).toHaveTextContent("Scene animation paused");
+    expect(net.fetched()).toEqual(["typing"]);
+    // A tap doesn't undo it; the keyboard does.
+    fireEvent.click(container.querySelector(".scene-still_img")!);
+    expect(heroFreeze().get()).toBe(true);
+    fireEvent.keyDown(screen.getByRole("group"), { key: "Enter" });
+    await wait(400);
+    expectPlayingNoRefetch(container);
+    expect(status()).toHaveTextContent("Scene animation playing");
+  });
+
+  it("another tab playing never starts this one", async () => {
+    const { container } = await tapStarted();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(heroFreeze().get()).toBe(true);
+    otherTab(null);
+    await wait(50);
+    expect(heroFreeze().get()).toBe(true);
+    expect(hero(container)).toHaveAttribute("data-frozen");
+    expect(status()).toHaveTextContent("Scene animation paused");
+  });
+
+  it("a gate-frozen scene the visitor never started: another tab's pause loads nothing and a tap can't start it", async () => {
+    const { container } = await gateFrozen();
+    otherTab("v2:control");
+    await wait(400);
+    expect(heroFreeze().gateOnly()).toBe(false);
+    otherTab(null); // even once the other tab plays again
+    fireEvent.click(container.querySelector(".scene-still_img")!);
+    await wait(400);
+    expect(heroFreeze().get()).toBe(true);
+    expect(hero(container)).toBeNull();
+    expect(net.fetched()).toEqual([]);
+  });
+
+  it("reduced motion: another tab's pause or play mounts and fetches nothing", async () => {
+    const { container } = await tapStarted();
+    await setMq(REDUCE, true);
+    otherTab("v2:keyboard");
+    otherTab(null);
+    await wait(400);
+    expect(hero(container)).toBeNull();
+    expect(net.fetched()).toEqual(["typing"]);
+  });
+});
