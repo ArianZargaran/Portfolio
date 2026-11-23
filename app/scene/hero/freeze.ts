@@ -26,6 +26,13 @@
  * so on first read it is treated as a legacy click freeze and removed (the
  * visitor gets motion back; a keyboard user re-pauses once with Esc, which
  * is then stored tagged). Any other unknown value is removed the same way.
+ *
+ * Other tabs (hero polish, Ari t1040s5679): a tagged freeze another tab
+ * stores applies here at once (the page store listens for `storage`
+ * events; before, only at the next player mount). It only ever freezes:
+ * another tab playing (the key removed) never starts this one, and a
+ * freeze never loads anything (reduced motion, Save-Data, off laptop and a
+ * never-started stored freeze still mount no player).
  */
 
 export const FREEZE_STORAGE_KEY = "hero:frozen";
@@ -65,6 +72,12 @@ export interface FreezeStore {
   startFromTap(): boolean;
   /** Frozen by the network gate only (no user freeze since). */
   gateOnly(): boolean;
+  /**
+   * Another tab changed the stored freeze: a tagged v2 freeze freezes this
+   * page now (a gate freeze becomes a user freeze); anything else, the key
+   * removed included, changes nothing (never a start).
+   */
+  syncStored(): void;
   toggle(source?: FreezeSource): boolean;
   /** Returns an unsubscribe function. */
   subscribe(listener: () => void): () => void;
@@ -148,6 +161,17 @@ export function createFreezeStore(
       return true;
     },
     gateOnly: () => frozen && byGate,
+    syncStored() {
+      if (frozen && !byGate) return;
+      try {
+        if (!readStoredFreeze(storage)) return;
+      } catch {
+        return; // unreadable: nothing to honour
+      }
+      frozen = true;
+      byGate = false;
+      listeners.forEach((l) => l());
+    },
     toggle(source) {
       store.set(!frozen, source);
       return frozen;
@@ -161,13 +185,26 @@ export function createFreezeStore(
 }
 
 let pageStore: FreezeStore | undefined;
+let onStorage: ((e: StorageEvent) => void) | undefined;
 /** The page's shared store (created lazily on the client). */
 export function heroFreeze(): FreezeStore {
-  pageStore ??= createFreezeStore();
+  if (!pageStore) {
+    const store = (pageStore = createFreezeStore());
+    if (typeof window !== "undefined") {
+      // Fired in the OTHER tabs of this origin when one writes storage
+      // (key null: storage cleared).
+      onStorage = (e) => {
+        if (e.key === FREEZE_STORAGE_KEY || e.key === null) store.syncStored();
+      };
+      window.addEventListener("storage", onStorage);
+    }
+  }
   return pageStore;
 }
 /** Tests only: drop the page store so the next call re-reads storage. */
 export function resetHeroFreezeForTests(): void {
+  if (onStorage) window.removeEventListener("storage", onStorage);
+  onStorage = undefined;
   pageStore = undefined;
 }
 

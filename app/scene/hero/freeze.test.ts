@@ -5,7 +5,9 @@ import {
   LEGACY_FREEZE_VALUE,
   readStoredFreeze,
   escAppliesToScene,
+  heroFreeze,
   overlayOpen,
+  resetHeroFreezeForTests,
 } from "./freeze";
 
 const memoryStorage = (init: Record<string, string> = {}) => {
@@ -491,5 +493,92 @@ describe("a start is remembered for the page load", () => {
     b.freezeForPage();
     expect(b.get()).toBe(true);
     expect(b.gateOnly()).toBe(true);
+  });
+});
+
+describe("another tab's freeze applies at once (hero polish, Ari t1040s5679)", () => {
+  const other = (key: string | null) =>
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  beforeEach(() => {
+    window.localStorage.clear();
+    resetHeroFreezeForTests();
+  });
+  afterEach(() => resetHeroFreezeForTests());
+
+  it.each(["v2:keyboard", "v2:control"])(
+    "a %s freeze stored by another tab freezes a playing page now",
+    (value) => {
+      const store = heroFreeze();
+      const seen = vi.fn();
+      store.subscribe(seen);
+      expect(store.get()).toBe(false);
+      window.localStorage.setItem(FREEZE_STORAGE_KEY, value);
+      other(FREEZE_STORAGE_KEY);
+      expect(store.get()).toBe(true);
+      expect(store.gateOnly()).toBe(false);
+      expect(seen).toHaveBeenCalledTimes(1);
+      // A tap can't start it; only the keyboard (or F5) plays it.
+      expect(store.startFromTap()).toBe(false);
+      expect(store.get()).toBe(true);
+    },
+  );
+
+  it("never starts: another tab playing (key removed or storage cleared) leaves this page frozen", () => {
+    window.localStorage.setItem(FREEZE_STORAGE_KEY, "v2:keyboard");
+    const store = heroFreeze();
+    expect(store.get()).toBe(true);
+    window.localStorage.removeItem(FREEZE_STORAGE_KEY);
+    other(FREEZE_STORAGE_KEY);
+    other(null);
+    expect(store.get()).toBe(true);
+    // A gate freeze stays a gate freeze too.
+    resetHeroFreezeForTests();
+    window.localStorage.clear();
+    const gated = heroFreeze();
+    gated.freezeForPage();
+    other(FREEZE_STORAGE_KEY);
+    expect(gated.gateOnly()).toBe(true);
+  });
+
+  it("a gate freeze becomes a user freeze: a tap no longer starts it", () => {
+    const store = heroFreeze();
+    store.freezeForPage();
+    expect(store.gateOnly()).toBe(true);
+    window.localStorage.setItem(FREEZE_STORAGE_KEY, "v2:control");
+    other(FREEZE_STORAGE_KEY);
+    expect(store.gateOnly()).toBe(false);
+    window.localStorage.removeItem(FREEZE_STORAGE_KEY);
+    expect(store.startFromTap()).toBe(false);
+    expect(store.get()).toBe(true);
+  });
+
+  it("ignores untagged values and other keys", () => {
+    const store = heroFreeze();
+    window.localStorage.setItem(FREEZE_STORAGE_KEY, LEGACY_FREEZE_VALUE);
+    other(FREEZE_STORAGE_KEY);
+    expect(store.get()).toBe(false);
+    window.localStorage.setItem(FREEZE_STORAGE_KEY, "v2:keyboard");
+    other("something-else");
+    expect(store.get()).toBe(false);
+  });
+
+  it("an unreadable storage changes nothing", () => {
+    const store = createFreezeStore({
+      getItem: () => {
+        throw new Error("denied");
+      },
+      setItem: () => undefined,
+      removeItem: () => undefined,
+    });
+    store.syncStored();
+    expect(store.get()).toBe(false);
+  });
+
+  it("the listener goes with the page store (tests' reset)", () => {
+    const store = heroFreeze();
+    resetHeroFreezeForTests();
+    window.localStorage.setItem(FREEZE_STORAGE_KEY, "v2:keyboard");
+    other(FREEZE_STORAGE_KEY);
+    expect(store.get()).toBe(false);
   });
 });
