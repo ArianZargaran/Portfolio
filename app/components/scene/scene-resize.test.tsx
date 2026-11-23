@@ -18,6 +18,7 @@ import {
   heroFreeze,
   resetHeroFreezeForTests,
 } from "~/scene/hero/freeze";
+import { onHeroLeave } from "~/scene/hero/leave";
 import { resetHeroGateForTests } from "~/scene/hero/net-gate-store";
 import { resetHeroVisitForTests } from "~/scene/hero/visit-media";
 
@@ -322,5 +323,25 @@ describe("another tab's pause (hero polish, Ari t1040s5679)", () => {
     await wait(400);
     expect(hero(container)).toBeNull();
     expect(net.fetched()).toEqual(["typing"]);
+  });
+});
+
+describe("leaving home vs a resize (hero polish, Ari t1040s5679)", () => {
+  it("a resize does not count as leaving home; a hotspot page does", async () => {
+    const { container, group } = await tapStarted();
+    const left = vi.fn();
+    onHeroLeave(left);
+    await narrowAndBack(container);
+    expect(left).not.toHaveBeenCalled();
+    await setMq(REDUCE, true);
+    await setMq(REDUCE, false);
+    expect(left).not.toHaveBeenCalled();
+    fireEvent.click(
+      Array.from(group.querySelectorAll("a")).find(
+        (a) => a.textContent === "About me",
+      )!,
+    );
+    expect(await screen.findByText("About page")).toBeInTheDocument();
+    expect(left).toHaveBeenCalledTimes(1);
   });
 });

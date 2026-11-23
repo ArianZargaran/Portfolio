@@ -31,6 +31,7 @@ import {
   initialEgg,
   stepEgg,
 } from "./egg";
+import { onHeroLeave } from "./leave";
 import { onHeroHotspot, onHeroReaction } from "./reaction-bus";
 import {
   abandonedFetches,
@@ -257,9 +258,9 @@ export function startReactions(host: ReactionHost): ReactionEngine {
           // earlier, and show the refund. The mount that started the fetch
           // registered its handler first (same promise), so its refund to
           // what arrived has already run when this one syncs data-bytes.
-          // An abort is not a failure: the clip may be asked for again.
-          if (store.state(s.src) !== "failed") return;
-          failedClips.add(s.src);
+          // An abort is not a failure: the clip may be asked for again
+          // (whoever aborted it refunded it first; show that too).
+          if (store.state(s.src) === "failed") failedClips.add(s.src);
           if (!disposed) syncData();
         },
       );
@@ -327,6 +328,22 @@ export function startReactions(host: ReactionHost): ReactionEngine {
       syncData();
     }
   };
+
+  // Hero polish (Ari t1040s5679): leaving home aborts every reaction, egg
+  // or rotation clip of this visit still downloading (this engine's or one
+  // an earlier mount started), refunded down to the bytes that arrived, as
+  // for an abandoned fetch. An abort is not a failure: the clip may be
+  // fetched again back home. The typing loop is left to finish: it is
+  // needed the moment the visitor is back, and a second download of it
+  // would be charged again. Registered per engine, but it only uses the
+  // visit's budget and store, so it still works after dispose().
+  onHeroLeave(() => {
+    for (const a of Object.values(ACTIONS)) {
+      const src = srcOf(a.clip).src;
+      if (store.state(src) === "fetching")
+        budget.refund(a.clip, store.abort(src));
+    }
+  });
 
   // Frame up to which a live rotation clip or committed egg nod holds the
   // stage (from the last tick), for planning a reaction's join.

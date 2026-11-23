@@ -4,6 +4,7 @@
 import { act, render } from "@testing-library/react";
 
 import { ACTIONS } from "~/scene/hero/actions";
+import { heroLeft } from "~/scene/hero/leave";
 import {
   heroHotspot,
   intentHeroReaction,
@@ -1135,5 +1136,53 @@ describe("HeroPlayer reaction ledger per page load (hero polish, Ari t1040s5679)
     const again = await mountHero(<HeroPlayer />);
     glance();
     expect(reaction(again.root)).toMatch(/^glance-up:s1a\.k/);
+  });
+});
+
+describe("HeroPlayer leaving home (hero polish, Ari t1040s5679)", () => {
+  const s1aCut = (bytes: number) => (c: { id: string }) =>
+    c.id === "s1a.k36" ? { bytes, end: "stall" as const } : undefined;
+
+  it("aborts a reaction download in flight, charged only the bytes that arrived; back home it is fetched again (an abort is not a failure)", async () => {
+    const first = await mountHero(<HeroPlayer />);
+    net.hold = true;
+    await run(1_700); // the f36 join is due
+    glance();
+    expect(variants()).toEqual(["s1a.k36"]);
+    net.partial = s1aCut(30_000);
+    net.calls.filter((c) => c.id === "s1a.k36").forEach((c) => c.resolve());
+    await settle(2);
+    first.unmount();
+    heroLeft(); // HeroMount's unmount (a hotspot page)
+    await settle(2);
+    expect(net.calls.find((c) => c.id === "s1a.k36")!.aborted).toBe(true);
+    net.hold = false;
+    net.partial = undefined;
+    tick(31_000); // past the glance's 30 s cooldown (it may have started)
+    const back = await mountHero(<HeroPlayer />);
+    expect(bytes(back.root)).toBe(H264.typing + 30_000);
+    expect(net.sent()).toBe(bytes(back.root));
+    tick(1_700);
+    glance();
+    await run(3_500);
+    expect(variants()).toEqual(["s1a.k36", "s1a.k36"]);
+    expect(bytes(back.root)).toBe(H264.typing + 30_000 + H264.s1aK36);
+    expect(net.sent()).toBe(bytes(back.root));
+    expect(net.sent()).toBeLessThanOrEqual(993_280);
+  });
+
+  it("lets the typing loop download finish (needed back home; a second download would be charged again)", async () => {
+    net.hold = true;
+    const view = render(<HeroPlayer />);
+    await settle(2);
+    expect(net.fetched()).toEqual(["typing"]);
+    view.unmount();
+    heroLeft();
+    expect(net.calls[0].aborted).toBe(false);
+    net.calls[0].resolve();
+    net.hold = false;
+    const back = await mountHero(<HeroPlayer />);
+    expect(net.fetched()).toEqual(["typing"]);
+    expect(bytes(back.root)).toBe(H264.typing);
   });
 });

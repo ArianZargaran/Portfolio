@@ -8,6 +8,7 @@ import {
   heroFreeze,
   resetHeroFreezeForTests,
 } from "~/scene/hero/freeze";
+import { onHeroLeave } from "~/scene/hero/leave";
 import { resetHeroGateForTests } from "~/scene/hero/net-gate-store";
 
 import { HeroMount } from "./hero-mount";
@@ -61,6 +62,17 @@ describe("HeroMount", () => {
     const { container } = render(<HeroMount />);
     await flush();
     expect(container.querySelector("video")).toBeNull();
+  });
+
+  it("leaving home (HeroMount unmounts) calls the leave handler once (hero polish)", async () => {
+    mockMatchMedia({ "(min-width: 1025px)": false });
+    const left = vi.fn();
+    onHeroLeave(left);
+    const view = render(<HeroMount />);
+    await flush();
+    expect(left).not.toHaveBeenCalled();
+    view.unmount();
+    expect(left).toHaveBeenCalledTimes(1);
   });
 
   it("renders nothing on the tablet/mobile compositions", async () => {

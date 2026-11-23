@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 
 import { useHeroFreeze } from "~/components/scene/use-hero-freeze";
 import { useMotionAllowed } from "~/components/scene/use-motion-allowed";
+import { heroLeft } from "~/scene/hero/leave";
 
 const HeroPlayer = lazy(() => import("./hero-player"));
 
@@ -55,6 +56,9 @@ export function HeroMount({
   const show = ready && allowed && (!frozen || mounted);
 
   useEffect(() => afterLoadAndIdle(() => setReady(true)), []);
+  // Leaving home (this component unmounts; a resize only unmounts the
+  // player): reaction downloads in flight are aborted (scene/hero/leave.ts).
+  useEffect(() => heroLeft, []);
   useEffect(() => {
     if (show) setMounted(true);
   }, [show]);
