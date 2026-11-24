@@ -1135,19 +1135,21 @@ describe("HeroPlayer reaction ledger per page load (hero polish, Ari t1040s5679)
     await run(3_500);
     expect(reaction(first.root)).toBe("glance-up:s1a.k36");
     first.unmount();
-    // 40 ms (0.48 frame) more: mount B's frame grid is off A's by half a
-    // frame, so the start lands at -0.54 s on B's clock, mid-frame.
-    tick(40);
+    // 60 ms (0.72 frame) more: mount B's frame grid is off A's by 0.72
+    // frame, so the start lands at -0.56 s on B's clock (-6.72 frames), in
+    // the LOWER half of a frame: rounding up gives -6 frames, while
+    // rounding to the nearest frame or down both give -7.
+    tick(60);
     const b0 = performance.now();
-    expect(b0 - a0).toBe(3_540);
+    expect(b0 - a0).toBe(3_560);
     const again = await mountHero(<HeroPlayer />);
-    // Exact end 29.46 s on B's clock; rounded up (start -0.5 s): 29.5 s;
-    // rounded down (start -7/12 s): 29.417 s.
+    // Exact end 29.44 s on B's clock; rounded up (start -0.5 s): 29.5 s;
+    // rounded to nearest or down (start -7/12 s): 29.417 s.
     const at = (s: number) => tick(b0 + s * 1000 - performance.now());
-    at(29.44); // after a rounded-down end, before the exact one
+    at(29.43); // after a nearest/rounded-down end, before the exact one
     glance();
     expect(reaction(again.root)).toBe("glance-up:cooldown");
-    at(29.48); // after the exact end, before the frame it was rounded up to
+    at(29.47); // after the exact end, before the frame it was rounded up to
     glance();
     expect(reaction(again.root)).toBe("glance-up:cooldown");
     at(29.52); // past the rounded-up end
