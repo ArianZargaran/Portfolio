@@ -191,10 +191,11 @@ export function heroFreeze(): FreezeStore {
   if (!pageStore) {
     const store = (pageStore = createFreezeStore());
     if (typeof window !== "undefined") {
-      // Fired in the OTHER tabs of this origin when one writes storage
-      // (key null: storage cleared).
+      // Fired in the OTHER tabs of this origin when one writes storage.
+      // A cleared storage (key null) is not listened for: with nothing
+      // stored it could never freeze, and nothing here ever starts.
       onStorage = (e) => {
-        if (e.key === FREEZE_STORAGE_KEY || e.key === null) store.syncStored();
+        if (e.key === FREEZE_STORAGE_KEY) store.syncStored();
       };
       window.addEventListener("storage", onStorage);
     }
