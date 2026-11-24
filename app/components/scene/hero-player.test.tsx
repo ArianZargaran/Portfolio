@@ -1127,6 +1127,34 @@ describe("HeroPlayer reaction ledger per page load (hero polish, Ari t1040s5679)
     expect(net.fetched()).not.toContain("nod.k180");
   });
 
+  it("a restored start is rounded UP to a frame of the new clock: the cooldown never ends earlier, and ends on a frame boundary (review N1)", async () => {
+    // Mount A's clock starts at a0; the glance starts at its f36 = 3.0 s.
+    const a0 = performance.now();
+    const first = await mountHero(<HeroPlayer />);
+    glance();
+    await run(3_500);
+    expect(reaction(first.root)).toBe("glance-up:s1a.k36");
+    first.unmount();
+    // 40 ms (0.48 frame) more: mount B's frame grid is off A's by half a
+    // frame, so the start lands at -0.54 s on B's clock, mid-frame.
+    tick(40);
+    const b0 = performance.now();
+    expect(b0 - a0).toBe(3_540);
+    const again = await mountHero(<HeroPlayer />);
+    // Exact end 29.46 s on B's clock; rounded up (start -0.5 s): 29.5 s;
+    // rounded down (start -7/12 s): 29.417 s.
+    const at = (s: number) => tick(b0 + s * 1000 - performance.now());
+    at(29.44); // after a rounded-down end, before the exact one
+    glance();
+    expect(reaction(again.root)).toBe("glance-up:cooldown");
+    at(29.48); // after the exact end, before the frame it was rounded up to
+    glance();
+    expect(reaction(again.root)).toBe("glance-up:cooldown");
+    at(29.52); // past the rounded-up end
+    glance();
+    expect(reaction(again.root)).toMatch(/^glance-up:s1a\.k/);
+  });
+
   it("a new page load (new visit) starts with a fresh ledger", async () => {
     const first = await mountHero(<HeroPlayer />);
     glance();
