@@ -1199,6 +1199,50 @@ describe("HeroPlayer leaving home (hero polish, Ari t1040s5679)", () => {
     expect(net.sent()).toBeLessThanOrEqual(993_280);
   });
 
+  it("leaving home with one clip finished and one in flight: only the in-flight one is refunded; the finished one stays charged and the cap holds later (review N2)", async () => {
+    const view = await mountHero(<HeroPlayer />);
+    glance(); // s1a.k36, downloaded in full
+    await run(3_500);
+    expect(net.fetched()).toEqual(["typing", "s1a.k36"]);
+    // The egg nod (poster visit, then headphones intent) starts downloading
+    // and stalls after 20,000 B.
+    net.hold = true;
+    net.partial = (c) =>
+      c.id === "nod.k180" ? { bytes: 20_000, end: "stall" } : undefined;
+    act(() => heroHotspot("queen-poster", "visit"));
+    act(() => heroHotspot("headphones", "intent"));
+    expect(net.fetched()).toEqual(["typing", "s1a.k36", "nod.k180"]);
+    net.calls.find((c) => c.id === "nod.k180")!.resolve();
+    await settle(2);
+    view.unmount();
+    heroLeft();
+    await settle(2);
+    expect(net.calls.find((c) => c.id === "s1a.k36")!.aborted).toBe(false);
+    expect(net.calls.find((c) => c.id === "nod.k180")!.aborted).toBe(true);
+    net.hold = false;
+    net.partial = undefined;
+    const back = await mountHero(<HeroPlayer />);
+    expect(bytes(back.root)).toBe(H264.typing + H264.s1aK36 + 20_000);
+    expect(net.sent()).toBe(bytes(back.root));
+    // The finished clip is still attached (not refetched) ...
+    await settle(2);
+    expect(clipEl(back.container, "s1a.k36").preload).toBe("auto");
+    // ... and every later glance (past each cooldown, at varied joins) plus
+    // the egg nod stays inside the cap, counted exactly.
+    for (let i = 0; i < 6; i++) {
+      tick(31_000 + i * 3_000);
+      glance();
+      await run(4_000);
+    }
+    act(() => heroHotspot("queen-poster", "visit"));
+    act(() => heroHotspot("headphones", "intent"));
+    await settle(3);
+    expect(new Set(variants()).size).toBe(variants().length);
+    expect(variants().length).toBeLessThanOrEqual(3);
+    expect(net.sent()).toBe(bytes(back.root));
+    expect(net.sent()).toBeLessThanOrEqual(993_280);
+  });
+
   it("lets the typing loop download finish (needed back home; a second download would be charged again)", async () => {
     net.hold = true;
     const view = render(<HeroPlayer />);
