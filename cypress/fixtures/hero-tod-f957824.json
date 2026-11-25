@@ -6,12 +6,8 @@
   "views": {
     "laptop": {
       "still": "laptop-1440.webp",
-      "images": [
-        "laptop-1440.webp"
-      ],
-      "clips": [
-        "typing.av1-BzditHgz.mp4"
-      ],
+      "images": ["laptop-1440.webp"],
+      "clips": ["typing.av1-BzditHgz.mp4"],
       "other": [
         "/__manifest?paths=%2Fabout%2C%2Farticles%2C%2Fcase-studies%2C%2Fcontact%2C%2Fpodcast%2C%2Fresume%2C%2Fwork&version=<build>"
       ],
@@ -20,10 +16,7 @@
     },
     "tablet": {
       "still": "tablet-820.webp",
-      "images": [
-        "tablet-820.webp",
-        "laptop-1440.webp"
-      ],
+      "images": ["tablet-820.webp", "laptop-1440.webp"],
       "clips": [],
       "other": [
         "/__manifest?paths=%2Fabout%2C%2Farticles%2C%2Fcase-studies%2C%2Fcontact%2C%2Fpodcast%2C%2Fresume%2C%2Fwork&version=<build>"
@@ -33,10 +26,7 @@
     },
     "mobile": {
       "still": "mobile-390.webp",
-      "images": [
-        "mobile-390.webp",
-        "laptop-1440.webp"
-      ],
+      "images": ["mobile-390.webp", "laptop-1440.webp"],
       "clips": [],
       "other": [
         "/__manifest?paths=%2Fabout%2C%2Farticles%2C%2Fcase-studies%2C%2Fcontact%2C%2Fpodcast%2C%2Fresume%2C%2Fwork&version=<build>"
