@@ -94,8 +94,11 @@ describe("hero pack registry guard (review N4)", () => {
   });
 
   it("the type admits motion only on the dusk entry (compile-time)", () => {
+    // Entry 0 is HERO_PACKS[0] (typed as DUSK), so the only possible error
+    // is the second entry's motion: weakening StillOnlyHeroPack to HeroPack
+    // makes this @ts-expect-error unused and fails tsc (review2 N1).
     // @ts-expect-error a second pack may not use the dusk motion
-    const bad: HeroPackRegistry = [FALLBACK_HERO_PACK, still("m", "dusk")];
+    const bad: HeroPackRegistry = [HERO_PACKS[0], still("m", "dusk")];
     const ok: HeroPackRegistry = [
       HERO_PACKS[0],
       { ...still("m"), motion: null },
