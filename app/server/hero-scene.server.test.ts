@@ -126,7 +126,7 @@ describe("what an empty calendar resolves to (docs/hero-player.md)", () => {
     },
   );
 
-  it("with desk packs for morning, noon and night, only morning (and dusk) show them on an empty calendar (review S2)", async () => {
+  it("with desk packs for morning, noon and night, an empty calendar shows them at their phase (desk fallback, t1049s5736)", async () => {
     noNet();
     const got: Record<string, string | undefined> = {};
     for (const [phase, h, mi] of PHASE_TIMES)
@@ -136,12 +136,12 @@ describe("what an empty calendar resolves to (docs/hero-player.md)", () => {
         registry: FUTURE,
       });
     expect(got).toEqual({
-      dawn: DUSK_ID, // window.thinking: no art
-      morning: "desk-morning", // desk.coding.morning: painted
-      noon: DUSK_ID, // kitchen.eating, not desk: S2
-      afternoon: DUSK_ID, // desk.designing: no art
+      dawn: DUSK_ID, // window.thinking, and no dawn desk pack
+      morning: "desk-morning", // desk.coding.morning: exact
+      noon: "desk-noon", // kitchen.eating: no art -> noon desk (was dusk, S2)
+      afternoon: DUSK_ID, // desk.designing, and no afternoon desk pack
       dusk: DUSK_ID,
-      night: DUSK_ID, // couch.resting, not desk: S2
+      night: "desk-night", // couch.resting: no art -> night desk (was dusk, S2)
     });
   });
 
@@ -173,6 +173,96 @@ describe("what an empty calendar resolves to (docs/hero-player.md)", () => {
         registry: FUTURE,
       }),
     ).toBe("desk-noon");
+  });
+});
+
+describe("desk fallback per phase (Ari card t1049s5736, option B)", () => {
+  /** A test desk pack for every phase; dusk's is DUSK itself (entry 0). */
+  const DESK: Record<TimeOfDay, string> = {
+    dawn: "test-desk-dawn",
+    morning: "test-desk-morning",
+    noon: "test-desk-noon",
+    afternoon: "test-desk-afternoon",
+    dusk: DUSK_ID,
+    night: "test-desk-night",
+  };
+  const deskPacks = (except?: TimeOfDay) =>
+    PHASE_TIMES.filter(([t]) => t !== "dusk" && t !== except).map(([t]) =>
+      pack(DESK[t], "desk", "coding", t),
+    );
+  const resolveAt = (
+    h: number,
+    mi: number,
+    registry: readonly HeroPack[],
+    deps: SceneDeps = emptyCalendarDeps(),
+  ) => resolveHeroPack({ now: () => at(h, mi), deps: () => deps, registry });
+  /** An all-day calendar event naming `summary`. */
+  const eventDeps = (summary: string) => ({
+    ...emptyCalendarDeps(),
+    calendar: new MockCalendarProvider([
+      { summary, start: at(0), end: at(23, 59) },
+    ]),
+  });
+  /** Scenes with no art at any phase (kitchen, couch, window, office, car). */
+  const NO_ART = [
+    "home-office.kitchen.eating",
+    "home-office.couch.resting",
+    "home-office.window.thinking",
+    "office.desk.coding",
+    "car.seat.commuting",
+  ];
+
+  it.each(PHASE_TIMES)(
+    "%s (%i:%i CT), empty calendar: that phase's desk pack; dusk without one",
+    async (phase, h, mi) => {
+      noNet();
+      expect(await resolveAt(h, mi, [...HERO_PACKS, ...deskPacks()])).toBe(
+        DESK[phase],
+      );
+      // Without this phase's desk pack (the others present): dusk.
+      expect(await resolveAt(h, mi, [...HERO_PACKS, ...deskPacks(phase)])).toBe(
+        DUSK_ID,
+      );
+    },
+  );
+
+  it.each(PHASE_TIMES)(
+    "%s (%i:%i CT), an event naming a no-art scene: that phase's desk pack; dusk without one",
+    async (phase, h, mi) => {
+      noNet();
+      for (const scene of NO_ART) {
+        // "*" time follows the clock; weather is live (clear here).
+        const d = eventDeps(`${scene}.*.*.v1`);
+        const state = await resolveScene(at(h, mi), d);
+        // The API still reports the real scene; only the hero differs.
+        expect(state).toMatchObject({
+          sceneId: `${scene}.${phase}.clear.v1`,
+          source: "calendar",
+        });
+        expect(await resolveAt(h, mi, [...HERO_PACKS, ...deskPacks()], d)).toBe(
+          DESK[phase],
+        );
+        expect(
+          await resolveAt(h, mi, [...HERO_PACKS, ...deskPacks(phase)], d),
+        ).toBe(DUSK_ID);
+      }
+    },
+  );
+
+  it("an event's own phase picks the desk pack, not the clock", async () => {
+    noNet();
+    const d = eventDeps("home-office.couch.resting.night.rain.v1");
+    expect(await resolveAt(9, 0, [...HERO_PACKS, ...deskPacks()], d)).toBe(
+      "test-desk-night",
+    );
+  });
+
+  it("a painted exact scene wins over the desk pack", async () => {
+    noNet();
+    const kitchenNoon = pack("test-kitchen-noon", "kitchen", "eating", "noon");
+    expect(
+      await resolveAt(12, 30, [...HERO_PACKS, ...deskPacks(), kitchenNoon]),
+    ).toBe("test-kitchen-noon");
   });
 });
 

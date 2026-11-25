@@ -1,5 +1,6 @@
 import {
   FALLBACK_HERO_PACK,
+  HERO_DESK_FALLBACK,
   HERO_PACKS,
   heroPackById,
   heroPacksCanVary,
@@ -125,17 +126,16 @@ describe("pickHeroPack (scene ID -> pack)", () => {
     expect(
       pickHeroPack("home-office.desk.coding.noon.clear.v1", WITH_FUTURE).id,
     ).toBe(DUSK_ID);
-    // Same phase, other spot/activity: no substitution (review S2).
-    expect(
-      pickHeroPack("home-office.desk.designing.morning.clear.v1", WITH_FUTURE)
-        .id,
-    ).toBe(DUSK_ID);
-    expect(
-      pickHeroPack("home-office.kitchen.eating.noon.rain.v1", WITH_FUTURE).id,
-    ).toBe(DUSK_ID);
-    expect(
-      pickHeroPack("office.desk.coding.morning.clear.v1", WITH_FUTURE).id,
-    ).toBe(DUSK_ID);
+    // Without the desk fallback (HERO_DESK_FALLBACK = null): no
+    // substitution, another spot/activity/base shows dusk.
+    for (const id of [
+      "home-office.desk.designing.morning.clear.v1",
+      "home-office.kitchen.eating.noon.rain.v1",
+      "office.desk.coding.morning.clear.v1",
+    ])
+      expect(pickHeroPack(id, WITH_FUTURE, FALLBACK_HERO_PACK, null).id).toBe(
+        DUSK_ID,
+      );
   });
 
   it("first match wins, and the fallback is injectable", () => {
@@ -145,6 +145,88 @@ describe("pickHeroPack (scene ID -> pack)", () => {
         .id,
     ).toBe("first");
     expect(pickHeroPack("nope", [], MORNING)).toBe(MORNING);
+  });
+});
+
+describe("desk fallback (Ari card t1049s5736, option B)", () => {
+  it("the policy is the home-office desk.coding pack of the same phase", () => {
+    expect(HERO_DESK_FALLBACK).toEqual({
+      base: "home-office",
+      spot: "desk",
+      activity: "coding",
+    });
+  });
+
+  it("no art for the scene -> the desk pack of the scene's phase and weather", () => {
+    for (const w of WEATHERS)
+      for (const id of [
+        `home-office.desk.designing.morning.${w}.v1`,
+        `home-office.window.thinking.morning.${w}.v1`,
+        `home-office.couch.resting.morning.${w}.v1`,
+        `office.desk.coding.morning.${w}.v1`,
+        `car.seat.commuting.morning.${w}.v2`,
+      ])
+        expect(pickHeroPack(id, WITH_FUTURE)).toBe(MORNING);
+    // The scene's phase, not the clock: a kitchen noon in the rain gets the
+    // rain noon desk pack; a clear one has no desk pack for its weather.
+    expect(
+      pickHeroPack("home-office.kitchen.eating.noon.rain.v1", WITH_FUTURE),
+    ).toBe(NOON_DESK_RAIN);
+    expect(
+      pickHeroPack("home-office.kitchen.eating.noon.clear.v1", WITH_FUTURE).id,
+    ).toBe(DUSK_ID);
+  });
+
+  it("no desk pack for that phase -> dusk; never another phase's desk pack", () => {
+    for (const t of TIMES.filter((t) => t !== "morning" && t !== "noon"))
+      for (const w of WEATHERS)
+        expect(
+          pickHeroPack(`home-office.couch.resting.${t}.${w}.v1`, WITH_FUTURE)
+            .id,
+        ).toBe(DUSK_ID);
+  });
+
+  it("the exact pack wins over the desk pack", () => {
+    const kitchen: HeroPack = {
+      ...MORNING,
+      id: "kitchen-eating-morning",
+      serves: { ...MORNING.serves, spot: "kitchen", activity: "eating" },
+    };
+    for (const reg of [
+      [...WITH_FUTURE, kitchen],
+      [...HERO_PACKS, kitchen, MORNING],
+    ])
+      expect(
+        pickHeroPack("home-office.kitchen.eating.morning.fog.v1", reg),
+      ).toBe(kitchen);
+  });
+
+  it("wildcards and unparseable IDs still go straight to dusk", () => {
+    for (const id of [
+      "home-office.kitchen.eating.morning.*.v1",
+      "home-office.kitchen.eating.*.clear.v1",
+      "Lunch with Bob",
+    ])
+      expect(pickHeroPack(id, WITH_FUTURE).id).toBe(DUSK_ID);
+  });
+
+  it("is injectable: another desk scene, or null to turn it off", () => {
+    const reading: HeroPack = {
+      ...MORNING,
+      id: "bed-reading-morning",
+      serves: { ...MORNING.serves, spot: "bed", activity: "reading" },
+    };
+    const reg = [...HERO_PACKS, MORNING, reading];
+    const id = "home-office.kitchen.eating.morning.clear.v1";
+    expect(pickHeroPack(id, reg)).toBe(MORNING);
+    expect(
+      pickHeroPack(id, reg, FALLBACK_HERO_PACK, {
+        base: "home-office",
+        spot: "bed",
+        activity: "reading",
+      }),
+    ).toBe(reading);
+    expect(pickHeroPack(id, reg, FALLBACK_HERO_PACK, null).id).toBe(DUSK_ID);
   });
 });
 

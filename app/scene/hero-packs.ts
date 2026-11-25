@@ -142,28 +142,63 @@ export const heroPacksCanVary = (registry: readonly HeroPack[] = HERO_PACKS) =>
   registry.some((p) => p.id !== FALLBACK_HERO_PACK.id);
 
 /**
- * The pack for a resolved scene ID: same base, spot, activity and time,
- * and the same weather (or a "*" pack). Anything else, including an
- * unparseable ID, gets the dusk fallback. No spot/activity substitution:
- * an empty-calendar noon (kitchen) or night (couch) stays on dusk even if
- * a desk pack for that phase exists (docs/hero-player.md, "Time of day").
+ * Hero fallback policy (Ari card t1049s5736, desk-fallback option B,
+ * /workspace/review-tod/PROPOSAL-desk-fallback.md). When no pack paints the
+ * resolved scene, the hero shows the home-office desk pack of the SAME phase
+ * (the scene ID's time, weather matched as usual: equal or a "*" pack)
+ * before falling back to dusk:
+ *
+ *   exact pack -> same-phase desk pack -> FALLBACK_HERO_PACK (dusk)
+ *
+ * It applies to empty-calendar defaults and to calendar events alike, for
+ * any scene without art (Ari: every time of day should always have its own
+ * desk version, t1048u). Hero only: resolveScene() and /api/scene-state
+ * keep reporting the real scene. To change the policy, edit this one
+ * constant (another desk spot/activity, or `null` = exact pack, then dusk).
+ * docs/hero-player.md "Time of day" has the per-phase table.
+ */
+export const HERO_DESK_FALLBACK: HeroDeskFallback | null = {
+  base: "home-office",
+  spot: "desk",
+  activity: "coding",
+};
+
+/** The scene (minus time and weather) whose same-phase pack stands in. */
+export interface HeroDeskFallback {
+  base: Base;
+  spot: Spot;
+  activity: Activity;
+}
+
+/**
+ * The pack for a resolved scene ID. First the pack that paints it: same
+ * base, spot, activity and time, and the same weather (or a "*" pack).
+ * Then, per HERO_DESK_FALLBACK, the desk pack for the scene's phase and
+ * weather. Anything else, including an unparseable or wildcard ID, gets
+ * the dusk fallback. First match wins at each step.
  */
 export function pickHeroPack(
   sceneId: string | null | undefined,
   registry: readonly HeroPack[] = HERO_PACKS,
   fallback: HeroPack = FALLBACK_HERO_PACK,
+  deskFallback: HeroDeskFallback | null = HERO_DESK_FALLBACK,
 ): HeroPack {
   const p = parseScenePattern(sceneId);
   if (!p || p.time === "*" || p.weather === "*") return fallback;
+  const paints = (
+    s: HeroPack["serves"],
+    { base, spot, activity }: { base: Base; spot: Spot; activity: Activity },
+  ) =>
+    s.base === base &&
+    s.spot === spot &&
+    s.activity === activity &&
+    s.time === p.time &&
+    (s.weather === "*" || s.weather === p.weather);
   return (
-    registry.find(
-      ({ serves: s }) =>
-        s.base === p.base &&
-        s.spot === p.spot &&
-        s.activity === p.activity &&
-        s.time === p.time &&
-        (s.weather === "*" || s.weather === p.weather),
-    ) ?? fallback
+    registry.find(({ serves }) => paints(serves, p)) ??
+    (deskFallback &&
+      registry.find(({ serves }) => paints(serves, deskFallback))) ??
+    fallback
   );
 }
 
