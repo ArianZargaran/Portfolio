@@ -17,6 +17,46 @@ How the painted hero character plays on the laptop home scene, how visitors paus
 | `app/scene/hero/hero-reactions.ts`       | The reaction engine (lazy chunk `hero-reactions-*.js`, change 1): registry, queue, egg, triggers, warm pool, action `<video>`s, fetch deferral and aborts                                                                         |
 | `app/scene/hero/clip-store.ts`           | Fetch-once clip store (change 2): one request per clip per visit, `blob:` URLs, streamed byte counts, abort; `pickSource`                                                                                                         |
 | `app/scene/hero/base-loop.ts`, `caps.ts` | The typing loop and the per-visit caps, importable without the action registry (keeps it out of the critical path)                                                                                                                |
+| `app/scene/hero-packs.ts`                | Time of day: typed hero pack registry (scene -> laptop still + motion), dusk fallback; see "Time of day" below                                                                                                                    |
+| `app/server/hero-scene.server.ts`        | Picks the pack once per document (root loader) via `resolveScene()`; dormant while only dusk exists                                                                                                                               |
+| `app/components/scene/use-hero-pack.ts`  | Client: the server-picked pack id from the root loader data -> pack (unknown -> dusk)                                                                                                                                             |
+
+## Time of day (Ari card t1046s5717)
+
+The hero reads the time-of-day picker (`resolveScene()`, `app/server/scene-state.server.ts`) through a **hero pack registry**. Only the dusk/clear pack exists today, so at every phase the hero is exactly the f957824 hero: same SSR markup, same still, same clips, same budgets (proved by `scene-tod.test.tsx` and `cypress/e2e/hero-tod.cy.ts`, see Tests below).
+
+**Pack.** `HeroPack` in `app/scene/hero-packs.ts`: `id`; `serves` (base, spot, activity, time, weather or `"*"`); the 1440x900 laptop still (`srcSet`, `alt`); `motion` (`"dusk"`, the only motion set, or `null` = still only); `lock` (audit). The dusk pack is built from the same `STILL_SOURCES`/`STILL_ALTS` objects as before. Tablet and mobile always show the v3.2 collages; packs only change the laptop composition.
+
+**Mapping.** `pickHeroPack(sceneId)`: the first pack whose base, spot, activity and time equal the resolved scene ID's, and whose weather equals it (or is `"*"`). The version suffix is ignored. No match, an unparseable ID or wildcards -> `FALLBACK_HERO_PACK` (dusk). There is no spot/activity substitution (see "Empty calendar" below).
+
+**SSR and hydration.** The pack is picked on the server, once per document request, in the root loader (`resolveHeroPack()`), and only the pack **id** reaches the client, inside the loader data. `useHeroPack()` maps it back with `heroPackById()` (unknown -> dusk). Server render and hydration read the same serialized value and nothing on the client reads the clock, so they cannot disagree. A client-side navigation keeps the first load's pack (the root loader does not revalidate on plain navigations); the next document load re-resolves. HTML is not CDN-cached (`vercel.json` caches `/assets/` only).
+
+**Dormant until a second pack exists.** `heroPacksCanVary()` is false with dusk alone, so `resolveHeroPack()` returns `undefined` without calling `resolveScene()`: no calendar or weather fetch, no latency, and the root loader data (and so the HTML payload) is unchanged. Once a second pack is registered it calls `resolveScene(now, deps)` with an injectable clock and deps and a **400 ms budget** (`HERO_RESOLVE_BUDGET_MS`); a slower or failing backend logs and shows dusk, never a late or blank page.
+
+**Motion follows the pack.** `SceneShell` mounts `HeroMount` (and the pause UI) only for a pack with `motion`. A still-only pack (`motion: null`) shows its still with the hit areas and no player, so the dusk character clip is never laid over a different painting; reduced motion, Save-Data/2G, the network gate, freeze (`hero:frozen` v2), N2 tap-to-start, the clips and the budgets are untouched code paths.
+
+**Adding a morning, noon or night pack** (after its art is locked):
+
+1. Put the laptop stills in `public/scene/<scene dir>/` (960 and 1440 px WebP, like the dusk ones) and write the alt text.
+2. Add ONE entry to `HERO_PACKS` (the commented example in `hero-packs.ts`) with `motion: null`. The server starts resolving automatically.
+3. Motion for that pack later needs a second motion set (its own loop/clips, budgets, join tables): a new `HeroMotionId` and a player change. That is not "just assets" and is out of scope here.
+
+**Empty calendar (what each phase resolves to).** With no event (or an outage, or no valid scene ID), `resolveScene()` returns `DEFAULT_SCENES[slot]` (`app/server/scene-state.server.ts`, architecture 4.2), with live Dallas weather where the ID has `*` (else `clear`):
+
+| Phase (slot) | Resolved scene ID                                          | Hero today | With a desk pack for that phase         |
+| ------------ | ---------------------------------------------------------- | ---------- | --------------------------------------- |
+| dawn         | `home-office.window.thinking.dawn.<weather>.v1`            | dusk       | dusk (window.thinking, no desk)         |
+| morning      | `home-office.desk.coding.morning.<weather>.v1`             | dusk       | **the morning desk pack**               |
+| noon         | `home-office.kitchen.eating.noon.<weather>.v1`             | dusk       | **dusk**: kitchen, not desk (review S2) |
+| afternoon    | `home-office.desk.designing.afternoon.<weather>.v1`        | dusk       | dusk (designing, not coding)            |
+| dusk         | `home-office.desk.coding.dusk.clear.v3.2` (weather pinned) | dusk       | dusk                                    |
+| night        | `home-office.couch.resting.night.<weather>.v1`             | dusk       | **dusk**: couch, not desk (review S2)   |
+
+So a noon or night desk pack only shows on an empty calendar after a product call: change `DEFAULT_SCENES.noon` / `.night`, or add a desk fallback rule. That change is proposed to Atlas separately and **not applied**; `graph.yaml` (`scene.default`) is unchanged. A calendar event naming a painted scene (e.g. `home-office.desk.coding.night.clear.v1`, or `home-office.desk.coding.*.*.v1` at night) shows its pack at any time.
+
+Not implemented (architecture 4.2 plan): the time-of-day **tint** over the fallback still; there is no `scene.config.json` in this tree.
+
+**Tests.** `app/scene/hero-packs.test.ts` (registry, mapping, fallback, future packs), `app/server/hero-scene.server.test.ts` (dormant path never calls `resolveScene`/deps/clock; the empty-calendar table above at an injected clock per phase; desk packs at morning/noon/night; time budget, failures; no network: `fetch` throws in these tests), `app/components/scene/scene-tod.test.tsx` (SSR markup byte-identical to `__fixtures__/scene-ssr.f957824.json`, rendered from f957824 through the same harness `test/ssr-harness.tsx`, for every root-data case; hydration reports no error, with a control that it would), `scene-tod-pack.test.tsx` (a still-only pack swaps only the laptop still/alt and never mounts the player). `cypress/e2e/hero-tod.cy.ts` (production build at the real server phase, logged): per viewport, SSR scene markup, stills and clips fetched, per-visit bytes and non-asset requests equal `cypress/fixtures/hero-tod-f957824.json`, recorded by the same spec on f957824 (`CYPRESS_HERO_TOD_RECORD=1`); no hydration error.
 
 ## Pausing (WCAG 2.2.2 Pause, Stop, Hide)
 

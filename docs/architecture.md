@@ -197,6 +197,8 @@ Used for an empty slot, an unparseable event or a calendar outage. Weather is st
 | night | `home-office.couch.resting.night.<weather>.v1` | no |
 Until other art exists, **every slot falls back to the approved v3.2 scene** with the time-of-day tint from `scene.config.json` `timeOfDay` (dawn/day/dusk/night). Resolution order: exact scene → same base/spot/activity with any time/weather art + tint → v3.2 + tint.
 
+**What ships (branch `feat/hero-tod`, card t1046s5717, local only).** The laptop hero reads `resolveScene()` through the hero pack registry (`app/scene/hero-packs.ts`, `app/server/hero-scene.server.ts`; details and the per-phase empty-calendar table in [hero-player.md "Time of day"](./hero-player.md#time-of-day-ari-card-t1046s5717)). Resolution order today: a pack for the exact base/spot/activity/time and weather (or `*`) → the dusk pack (V12 + painted character, f957824's hero). There is no tint and no same-base/spot/activity "any time" step yet. Only the dusk pack exists, so every slot shows the dusk hero, and the server does not call `resolveScene()` for the hero until a second pack is registered. Tablet and mobile keep the v3.2 collages. Note (review S2 of `more_scenes_2026-11-25`): the noon (kitchen) and night (couch) defaults are not desk scenes, so desk packs for those phases would not show on an empty calendar without a default/fallback rule change (proposed to Atlas, not applied).
+
 ### 4.3 DRAFT: calendar event format
 
 Schema: `docs/calendar-event.schema.json`.
