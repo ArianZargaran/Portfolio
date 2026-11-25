@@ -201,6 +201,46 @@ describe("desk fallback (Ari card t1049s5736, option B)", () => {
       ).toBe(kitchen);
   });
 
+  describe("decoys one field off are never picked (review3 S1, N1)", () => {
+    const scene = "home-office.kitchen.eating.morning.clear.v1";
+    const decoy = (
+      id: string,
+      off: Partial<Pick<HeroPack["serves"], "base" | "spot" | "activity">>,
+    ): HeroPack => ({ ...MORNING, id, serves: { ...MORNING.serves, ...off } });
+    // Desk step: each differs from the real desk pack (MORNING,
+    // home-office.desk.coding.morning.*) in exactly one field.
+    const deskDecoys = [
+      decoy("desk-decoy-spot", { spot: "window" }),
+      decoy("desk-decoy-activity", { activity: "designing" }),
+      decoy("desk-decoy-base", { base: "office" }),
+    ];
+    // Exact step: differs from the scene (home-office.kitchen.eating) in
+    // exactly one field.
+    const exactDecoys = [
+      decoy("exact-decoy-spot", { spot: "couch", activity: "eating" }),
+      decoy("exact-decoy-activity", { spot: "kitchen", activity: "resting" }),
+      decoy("exact-decoy-base", {
+        base: "office",
+        spot: "kitchen",
+        activity: "eating",
+      }),
+    ];
+
+    it.each([...deskDecoys, ...exactDecoys].map((d) => [d.id, d] as const))(
+      "%s: listed before the desk pack -> the desk pack; alone -> dusk",
+      (_id, d) => {
+        expect(pickHeroPack(scene, [...HERO_PACKS, d, MORNING])).toBe(MORNING);
+        expect(pickHeroPack(scene, [...HERO_PACKS, d]).id).toBe(DUSK_ID);
+      },
+    );
+
+    it("all decoys together, before the desk pack -> the desk pack", () => {
+      const reg = [...HERO_PACKS, ...deskDecoys, ...exactDecoys];
+      expect(pickHeroPack(scene, [...reg, MORNING])).toBe(MORNING);
+      expect(pickHeroPack(scene, reg).id).toBe(DUSK_ID);
+    });
+  });
+
   it("wildcards and unparseable IDs still go straight to dusk", () => {
     for (const id of [
       "home-office.kitchen.eating.morning.*.v1",
