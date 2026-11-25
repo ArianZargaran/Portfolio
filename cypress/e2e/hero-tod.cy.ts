@@ -1,0 +1,178 @@
+/* Time of day (Ari card t1046s5717): the hero now follows the
+   server-resolved pack, and with only the dusk pack installed it must look
+   and load EXACTLY as f957824 did, at whatever phase the server clock is in
+   (the run logs the Chicago time). The fixture hero-tod-f957824.json was
+   recorded by this same spec against a production build of f957824
+   (CYPRESS_HERO_TOD_RECORD=1); here every field is compared to it.
+
+   Per viewport: the server-rendered scene markup, the stills and clips the
+   browser fetched (hashed names, so the bytes are the same files), the
+   hero's per-visit byte count, no extra document/data requests, and no
+   hydration error.
+
+   Note: under Cypress the tablet and mobile visits also list
+   laptop-1440.webp (an artefact of the AUT iframe, on f957824 too); a
+   Playwright Chromium/WebKit load at 390 and 820 px fetches only the
+   collage still. */
+
+type Snapshot = {
+  ssr: Record<string, string>;
+  views: Record<
+    string,
+    {
+      still: string;
+      images: string[];
+      clips: string[];
+      other: string[];
+      hero: string | null;
+      bytes: string | null;
+    }
+  >;
+};
+
+const RECORD = !!Cypress.env("HERO_TOD_RECORD");
+const FIXTURE = "cypress/fixtures/hero-tod-f957824.json";
+const VIEWS = {
+  laptop: [1440, 900],
+  tablet: [820, 1180],
+  mobile: [390, 844],
+} as const;
+const snap: Snapshot = { ssr: {}, views: {} };
+const base = (u: string) => u.split("?")[0].split("/").pop()!;
+const HYDRATION = /Minified React error #(418|423|425)|hydrat|did not match/i;
+
+const chicagoNow = () =>
+  new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date());
+
+describe("hero time of day: identical to f957824 at the current phase", () => {
+  before(() => {
+    cy.task("log", `hero-tod: server clock ${chicagoNow()} CT`);
+  });
+
+  it("server-rendered scene markup: home and a deep link", () => {
+    for (const url of ["/", "/resume"])
+      cy.request(url).then((res) => {
+        const doc = new DOMParser().parseFromString(res.body, "text/html");
+        const scene = doc.querySelector(".scene");
+        expect(scene !== null, `${url} has .scene`).to.eq(true);
+        snap.ssr[url] = scene!.outerHTML;
+      });
+  });
+
+  for (const [name, [w, h]] of Object.entries(VIEWS))
+    it(`${name} ${w}x${h}: same still, same media, no hydration error`, () => {
+      const clips: string[] = [];
+      cy.intercept({ method: "GET", url: /\.mp4($|\?)/ }, (req) => {
+        clips.push(base(req.url));
+        req.continue();
+      });
+      cy.viewport(w, h);
+      cy.visit("/", {
+        onBeforeLoad(win) {
+          win.localStorage.clear();
+          Object.defineProperty(win.navigator, "connection", {
+            configurable: true,
+            get: () => ({ effectiveType: "4g" }),
+          });
+          cy.spy(win.console, "error").as("consoleError");
+          // Cypress injects a document.domain <script> (plus a space) at
+          // the top of <head>, which alone makes React's whole-document
+          // hydration report #418, on f957824 too. onBeforeLoad runs from
+          // inside that script, so drop it (it has already run) before the
+          // app hydrates: a #418 here is then a real mismatch.
+          const injected = win.document.currentScript;
+          if (injected && /parent\.Cypress/.test(injected.textContent ?? "")) {
+            const before = injected.previousSibling;
+            if (before?.nodeType === 3 && !before.textContent?.trim())
+              before.remove();
+            injected.remove();
+          }
+        },
+      });
+      cy.get(".scene-still_img").should(
+        ($img) =>
+          expect(($img[0] as HTMLImageElement).complete && $img[0].currentSrc)
+            .to.be.ok,
+      );
+      if (name === "laptop")
+        cy.get(".hero[data-state=live][data-reactions=ready]", {
+          timeout: 20_000,
+        });
+      // eslint-disable-next-line cypress/no-unnecessary-waiting -- a quiet window: nothing else may be requested
+      cy.wait(1500);
+      cy.window().then((win) => {
+        const own = win.performance
+          .getEntriesByType("resource")
+          .map((e) => e.name)
+          .filter((n) => n.startsWith(win.location.origin));
+        const hero = win.document.querySelector(".hero");
+        snap.views[name] = {
+          still: base(
+            (win.document.querySelector(".scene-still_img") as HTMLImageElement)
+              .currentSrc,
+          ),
+          images: own
+            .filter((n) => /\.(webp|png|jpe?g|avif)/.test(n))
+            .map(base),
+          clips: [...clips],
+          // Anything that is not a static asset: data loaders, APIs.
+          other: own
+            .filter(
+              (n) =>
+                !/\/assets\/|\.(webp|png|jpe?g|avif|mp4|woff2?|svg|ico)(\?|$)/.test(
+                  n,
+                ),
+            )
+            .map((n) =>
+              // The route manifest URL carries the build version.
+              n
+                .slice(win.location.origin.length)
+                .replace(/([?&]version=)[\w-]+/, "$1<build>"),
+            ),
+          hero: hero?.getAttribute("data-state") ?? null,
+          bytes: hero?.getAttribute("data-bytes") ?? null,
+        };
+      });
+      cy.get("@consoleError").then((spy) => {
+        const calls = (spy as unknown as sinon.SinonSpy).getCalls();
+        expect(
+          calls.map((c) => String(c.args[0])).filter((m) => HYDRATION.test(m)),
+        ).to.deep.eq([]);
+      });
+    });
+
+  it(
+    RECORD ? "records the f957824 fixture" : "matches the f957824 fixture",
+    () => {
+      if (RECORD) {
+        cy.writeFile(FIXTURE, snap);
+        return;
+      }
+      cy.readFile<Snapshot>(FIXTURE).then((was) => {
+        expect(snap.ssr).to.deep.eq(was.ssr);
+        for (const name of Object.keys(VIEWS))
+          expect(snap.views[name], name).to.deep.eq(was.views[name]);
+        // What the fixture pins, so a re-record can't silently drift.
+        expect(was.views.laptop.still).to.match(/^laptop-(960|1440)\.webp$/);
+        expect(was.views.laptop.clips).to.have.length(1);
+        expect(was.views.laptop.clips[0]).to.match(/^typing\.(av1|h264)-/);
+        expect(Number(was.views.laptop.bytes)).to.be.within(1, 768_000);
+        for (const v of ["tablet", "mobile"]) {
+          expect(was.views[v].still).to.match(/^(tablet|mobile)-\d+\.webp$/);
+          expect(was.views[v].clips).to.deep.eq([]);
+          expect(was.views[v].hero).to.eq(null);
+        }
+        // Only React Router's lazy route-manifest lookup for the hotspot
+        // links: no .data loader request, no /api/scene-state.
+        for (const v of Object.keys(VIEWS))
+          for (const o of was.views[v].other)
+            expect(o, v).to.match(/^\/__manifest\?paths=/);
+      });
+    },
+  );
+});
