@@ -84,5 +84,64 @@ describe.skipIf(!hasPython || !existsSync(path.join(BRAIN, "tools")))(
         rmSync(tmp, { recursive: true, force: true });
       }
     }, 70_000);
+
+    it("checks locks_now31 (71 records) and the T6 headphones record: a rename of the same lock (t1043s5696)", () => {
+      const tmp = mkdtempSync(path.join(tmpdir(), "verify-locks-"));
+      try {
+        const r = spawnSync(
+          "python3",
+          [SCRIPT, "--brain", BRAIN, "--report", tmp],
+          {
+            cwd: path.dirname(SCRIPT),
+            encoding: "utf8",
+            env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" },
+            timeout: 60_000,
+          },
+        );
+        expect(r.status).toBe(0);
+        const out = JSON.parse(
+          readFileSync(path.join(tmp, "lock_check.json"), "utf8"),
+        ) as {
+          result: string;
+          lists: Record<string, { entries: number; sha256: string }>;
+          locks: Record<
+            string,
+            {
+              sha256: string;
+              in_lists: Record<string, boolean | string>;
+              files?: number;
+              mismatch_count?: number;
+            }
+          >;
+          t6_rename: Record<string, boolean>;
+        };
+        expect(out.result).toBe("PASS");
+        expect(out.lists["tools/locks_now31.sha"]).toEqual({
+          entries: 71,
+          sha256:
+            "0f94ad6a7fa4902da0e3ce43801627d194815b722b2d98822858d4e846aaf25e",
+        });
+        const hp = Object.entries(out.locks).find(([p]) =>
+          p.endsWith("/LOCK_PAINTED_CHAR_ACTION_T6_HEADPHONES_GROOVE_V3.json"),
+        )?.[1];
+        expect(hp).toMatchObject({
+          sha256:
+            "2b9fe39264043bca3f975c652118f7b1f28d3090c4b33de0ac780774e0d30e69",
+          files: 1408,
+          mismatch_count: 0,
+        });
+        expect(hp?.in_lists["31"]).toBe(true);
+        expect(hp?.in_lists["30"]).toBe("absent");
+        expect(out.t6_rename).toEqual({
+          same_files: true,
+          same_file_count: true,
+          same_digest: true,
+          supersedes_speaker_sha: true,
+          superseded_list: true,
+        });
+      } finally {
+        rmSync(tmp, { recursive: true, force: true });
+      }
+    }, 70_000);
   },
 );
