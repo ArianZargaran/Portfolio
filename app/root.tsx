@@ -13,6 +13,7 @@ import MainMenuNav from "~/components/main-menu-nav/main-menu-nav";
 import { menuOptionsFor } from "~/constants/main-menu-options";
 import { DEFAULT_FEATURES, readFeatures } from "~/features";
 import { useNonce } from "~/nonce";
+import { resolveHeroPack } from "~/server/hero-scene.server";
 import borderStylesheet from "~/stylesheets/border.css?url";
 import colorsStylesheet from "~/stylesheets/colors.css?url";
 import elevationStylesheet from "~/stylesheets/elevation.css?url";
@@ -57,8 +58,14 @@ export const meta: MetaFunction = ({ location }) => {
   ];
 };
 
-/** Exposes only the feature flags (booleans) to the client. */
-export const loader = () => ({ features: readFeatures() });
+/** Exposes only the feature flags (booleans) to the client, plus the hero
+    pack id once the phase can change the hero (hero-scene.server.ts). */
+export const loader = async () => {
+  const heroPack = await resolveHeroPack();
+  return heroPack
+    ? { features: readFeatures(), heroPack }
+    : { features: readFeatures() };
+};
 
 export const links: LinksFunction = () => [
   { rel: "stylesheet", href: resetStylesheet },
