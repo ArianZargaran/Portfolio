@@ -68,6 +68,18 @@ const DUSK = {
   lock: "LOCK_ROOM_M2_V12 + LOCK_PAINTED_CHAR_STILL_POLISH_V5",
 } as const satisfies HeroPack;
 
+/** A pack without its own motion: still only (no player, no pause UI). */
+export type StillOnlyHeroPack = HeroPack & { motion: null };
+
+/**
+ * Review N4: the dusk player may only ever play over the dusk still. The
+ * type admits `motion: "dusk"` only on the first entry, DUSK itself; every
+ * other entry must be still-only until it has its own motion set (a new
+ * HeroMotionId plus a player change). validateHeroRegistry() checks the
+ * same at runtime in the tests.
+ */
+export type HeroPackRegistry = readonly [typeof DUSK, ...StillOnlyHeroPack[]];
+
 /*
  * The registry. Add a pack here (one entry) when its art is LOCKED, e.g.:
  *   {
@@ -86,7 +98,39 @@ const DUSK = {
  *   },
  * First match wins, so list specific weathers before "*".
  */
-export const HERO_PACKS: readonly HeroPack[] = [DUSK];
+export const HERO_PACKS: HeroPackRegistry = [DUSK];
+
+/**
+ * Registry invariants (review N4), as a list of problems (empty = valid):
+ * unique ids; the fallback is the first entry; `motion: "dusk"` only on a
+ * pack whose laptop still IS the dusk still; every srcSet is /scene/...webp,
+ * ascending widths, ending at the 1440 px composition; a non-empty alt.
+ * Pure, used by the tests (not shipped: nothing in the app imports it).
+ */
+export function validateHeroRegistry(
+  registry: readonly HeroPack[],
+  fallback: HeroPack = FALLBACK_HERO_PACK,
+): string[] {
+  const errors: string[] = [];
+  const ids = registry.map((p) => p.id);
+  if (new Set(ids).size !== ids.length) errors.push("duplicate pack ids");
+  if (registry[0] !== fallback) errors.push("the fallback must be entry 0");
+  const duskStill = JSON.stringify(DUSK.laptop.srcSet);
+  for (const p of registry) {
+    if (p.motion === "dusk" && JSON.stringify(p.laptop.srcSet) !== duskStill)
+      errors.push(`${p.id}: motion "dusk" over a non-dusk still`);
+    const ws = p.laptop.srcSet.map((s) => s.width);
+    if (!ws.length || ws.at(-1) !== LAPTOP.width)
+      errors.push(`${p.id}: srcSet must end at ${LAPTOP.width} px`);
+    if (ws.some((w, i) => i > 0 && w <= ws[i - 1]))
+      errors.push(`${p.id}: srcSet widths must ascend`);
+    for (const { src } of p.laptop.srcSet)
+      if (!/^\/scene\/[\w.-]+\/[\w.-]+\.webp$/.test(src))
+        errors.push(`${p.id}: ${src} is not a /scene/<dir>/<file>.webp still`);
+    if (!p.laptop.alt.trim()) errors.push(`${p.id}: empty alt`);
+  }
+  return errors;
+}
 
 /** Shown whenever no pack paints the resolved scene. */
 export const FALLBACK_HERO_PACK: HeroPack = DUSK;
