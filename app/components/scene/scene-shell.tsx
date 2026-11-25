@@ -10,6 +10,7 @@ import {
   useSceneFreezeHandlers,
 } from "~/components/scene/scene-freeze";
 import { SceneStill } from "~/components/scene/scene-still";
+import { useHeroPack } from "~/components/scene/use-hero-pack";
 import { useMotionAllowed } from "~/components/scene/use-motion-allowed";
 import { DEFAULT_FEATURES, type Features } from "~/features";
 import { heroFreeze } from "~/scene/hero/freeze";
@@ -55,7 +56,12 @@ export function SceneShell({
     useRouteLoaderData<{ features: Features }>("root")?.features ??
     DEFAULT_FEATURES;
   const allowed = useMotionAllowed();
-  const animated = motion && !focused && allowed;
+  // Time of day (t1046s5717): the server-resolved pack picks the laptop
+  // still; only a pack with motion painted for it gets the player (and
+  // so the pause UI). Today every phase resolves to the dusk pack.
+  const pack = useHeroPack();
+  const hasMotion = motion && !focused && pack.motion !== null;
+  const animated = hasMotion && allowed;
   const frameRef = useRef<HTMLDivElement>(null);
   const [announcement, setAnnouncement] = useState("");
   const announce = useCallback(
@@ -110,8 +116,12 @@ export function SceneShell({
               }
             : {})}
         >
-          <SceneStill decorative={decorative} priority={!decorative} />
-          {motion && !focused ? (
+          <SceneStill
+            decorative={decorative}
+            priority={!decorative}
+            pack={pack}
+          />
+          {hasMotion ? (
             <HeroMount
               rotationPrefetch={features.heroRotationPrefetch}
               rotationNod={features.heroRotationNod}

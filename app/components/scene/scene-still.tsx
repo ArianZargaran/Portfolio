@@ -1,3 +1,4 @@
+import { FALLBACK_HERO_PACK, type HeroPack } from "~/scene/hero-packs";
 import { STILL_ALTS, STILL_SOURCES, srcSetAttr } from "~/scene/still";
 
 const LAPTOP = STILL_SOURCES.find((s) => s.breakpoint === "laptop")!;
@@ -13,16 +14,24 @@ const LAPTOP = STILL_SOURCES.find((s) => s.breakpoint === "laptop")!;
  * its own composition via <picture>; the box reserves its aspect ratio per
  * breakpoint in scene.css so nothing shifts when the image (or later the
  * three.js canvas) arrives.
+ *
+ * The laptop painting (srcSet + its alt) comes from the hero pack the
+ * server resolved (scene/hero-packs.ts; dusk unless another pack paints
+ * the current scene). Tablet and mobile always show the v3.2 collages.
  */
 export function SceneStill({
   decorative = false,
   priority = false,
+  pack = FALLBACK_HERO_PACK,
 }: {
+  /** Hero pack whose laptop still to show. */
+  pack?: HeroPack;
   /** True when a nearby text alternative already describes the scene. */
   decorative?: boolean;
   /** LCP image: load eagerly with high fetch priority. */
   priority?: boolean;
 }) {
+  const laptop = { ...LAPTOP, srcSet: pack.laptop.srcSet };
   const picture = (
     <picture className="scene-still_picture">
       {STILL_SOURCES.filter((s) => s !== LAPTOP).map((s) => (
@@ -38,8 +47,8 @@ export function SceneStill({
       ))}
       <img
         className="scene-still_img"
-        src={LAPTOP.srcSet[LAPTOP.srcSet.length - 1].src}
-        srcSet={srcSetAttr(LAPTOP)}
+        src={laptop.srcSet[laptop.srcSet.length - 1].src}
+        srcSet={srcSetAttr(laptop)}
         sizes="100vw"
         width={LAPTOP.width}
         height={LAPTOP.height}
@@ -59,7 +68,11 @@ export function SceneStill({
         <span
           key={s.breakpoint}
           role="img"
-          aria-label={STILL_ALTS[s.breakpoint]}
+          aria-label={
+            s.breakpoint === "laptop"
+              ? pack.laptop.alt
+              : STILL_ALTS[s.breakpoint]
+          }
           className={`scene-still_alt scene-still_alt--${s.breakpoint}`}
           data-breakpoint={s.breakpoint}
         />
