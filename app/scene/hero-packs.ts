@@ -104,7 +104,8 @@ export const HERO_PACKS: HeroPackRegistry = [DUSK];
  * Registry invariants (review N4), as a list of problems (empty = valid):
  * unique ids; the fallback is the first entry; `motion: "dusk"` only on a
  * pack whose laptop still IS the dusk still; every srcSet is /scene/...webp,
- * ascending widths, ending at the 1440 px composition; a non-empty alt.
+ * ascending widths, with a 960 px still and ending at the 1440 px
+ * composition (review2 N2); a non-empty alt.
  * Pure, used by the tests (not shipped: nothing in the app imports it).
  */
 export function validateHeroRegistry(
@@ -122,6 +123,7 @@ export function validateHeroRegistry(
     const ws = p.laptop.srcSet.map((s) => s.width);
     if (!ws.length || ws.at(-1) !== LAPTOP.width)
       errors.push(`${p.id}: srcSet must end at ${LAPTOP.width} px`);
+    if (!ws.includes(960)) errors.push(`${p.id}: srcSet needs a 960 px still`);
     if (ws.some((w, i) => i > 0 && w <= ws[i - 1]))
       errors.push(`${p.id}: srcSet widths must ascend`);
     for (const { src } of p.laptop.srcSet)

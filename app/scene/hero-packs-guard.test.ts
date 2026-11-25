@@ -93,6 +93,19 @@ describe("hero pack registry guard (review N4)", () => {
     ]);
   });
 
+  it("rejects a pack without a 960 px still (review2 N2)", () => {
+    const only1440: HeroPack = {
+      ...still("c"),
+      laptop: {
+        srcSet: [{ src: "/scene/c/laptop-1440.webp", width: 1440 }],
+        alt: "Painted scene (c)",
+      },
+    };
+    expect(validateHeroRegistry([...HERO_PACKS, only1440])).toEqual([
+      "c: srcSet needs a 960 px still",
+    ]);
+  });
+
   it("the type admits motion only on the dusk entry (compile-time)", () => {
     // Entry 0 is HERO_PACKS[0] (typed as DUSK), so the only possible error
     // is the second entry's motion: weakening StillOnlyHeroPack to HeroPack
