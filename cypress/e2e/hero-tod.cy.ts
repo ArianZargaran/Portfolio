@@ -10,25 +10,24 @@
    hero's per-visit byte count, no extra document/data requests, and no
    hydration error.
 
-   Note: under Cypress the tablet and mobile visits also list
-   laptop-1440.webp (an artefact of the AUT iframe, on f957824 too); a
-   Playwright Chromium/WebKit load at 390 and 820 px fetches only the
-   collage still. */
+   Note: under Cypress a visit can also fetch the still of another
+   breakpoint (the AUT iframe can start at the previous size; seen on
+   f957824 too), so image requests are checked as "the shown still plus
+   only other stills". A Playwright Chromium/WebKit load at 390 and 820 px
+   fetches only the collage still. */
 
-type Snapshot = {
+interface View {
+  still: string;
+  images: string[];
+  clips: string[];
+  other: string[];
+  hero: string | null;
+  bytes: string | null;
+}
+interface Snapshot {
   ssr: Record<string, string>;
-  views: Record<
-    string,
-    {
-      still: string;
-      images: string[];
-      clips: string[];
-      other: string[];
-      hero: string | null;
-      bytes: string | null;
-    }
-  >;
-};
+  views: Record<string, View>;
+}
 
 const RECORD = !!Cypress.env("HERO_TOD_RECORD");
 const FIXTURE = "cypress/fixtures/hero-tod-f957824.json";
@@ -94,11 +93,10 @@ describe("hero time of day: identical to f957824 at the current phase", () => {
           }
         },
       });
-      cy.get(".scene-still_img").should(
-        ($img) =>
-          expect(($img[0] as HTMLImageElement).complete && $img[0].currentSrc)
-            .to.be.ok,
-      );
+      cy.get(".scene-still_img").should(($img) => {
+        const img = $img[0] as HTMLImageElement;
+        expect(img.complete && img.currentSrc).to.be.ok;
+      });
       if (name === "laptop")
         cy.get(".hero[data-state=live][data-reactions=ready]", {
           timeout: 20_000,
@@ -155,8 +153,19 @@ describe("hero time of day: identical to f957824 at the current phase", () => {
       }
       cy.readFile<Snapshot>(FIXTURE).then((was) => {
         expect(snap.ssr).to.deep.eq(was.ssr);
-        for (const name of Object.keys(VIEWS))
-          expect(snap.views[name], name).to.deep.eq(was.views[name]);
+        // `images` is compared as "the shown still + only other stills":
+        // the AUT iframe sometimes starts at the previous viewport and the
+        // browser fetches that breakpoint's still too (see the note above).
+        const STILLS =
+          /^(laptop-(960|1440)|tablet-820|mobile-(390|780))\.webp$/;
+        for (const name of Object.keys(VIEWS)) {
+          const { images, ...now } = snap.views[name];
+          const { images: _was, ...then } = was.views[name];
+          expect(now, name).to.deep.eq(then);
+          expect(images, name).to.include(now.still);
+          for (const i of [...images, ..._was])
+            expect(i, name).to.match(STILLS);
+        }
         // What the fixture pins, so a re-record can't silently drift.
         expect(was.views.laptop.still).to.match(/^laptop-(960|1440)\.webp$/);
         expect(was.views.laptop.clips).to.have.length(1);
