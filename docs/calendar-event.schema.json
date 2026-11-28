@@ -10,7 +10,7 @@
     "summary": {
       "description": "Exactly one scene ID, nothing else. <base>.<spot>.<activity>.<time>.<weather>.v<n>. <time> and <weather> may be '*' to mean 'resolve live' (Chicago slot / real weather).",
       "type": "string",
-      "pattern": "^(home-office|office|car|plane)\\.(desk|window|bed|couch|kitchen|seat|dock|balcony)\\.(coding|designing|reading|listening|resting|eating|commuting|thinking)\\.(dawn|morning|noon|afternoon|dusk|night|\\*)\\.(clear|cloudy|rain|storm|snow|fog|\\*)\\.v[0-9]+(\\.[0-9]+)?$"
+      "pattern": "^(home-office|office|car|plane)\\.(desk|window|bed|couch|kitchen|seat|dock|balcony)\\.(coding|designing|reading|listening|resting|eating|commuting|thinking)\\.(dawn|morning|noon|afternoon|golden-hour|dusk|night|\\*)\\.(clear|cloudy|rain|storm|snow|fog|\\*)\\.v[0-9]+(\\.[0-9]+)?$"
     },
     "start": {
       "type": "string",

@@ -1,5 +1,8 @@
 /** Scene vocabulary, mirrored from portfolio-brain/graph.yaml (signed-off
-    nodes vocab.*). The graph is canonical; update both together. */
+    nodes vocab.*). The graph is canonical; update both together.
+    Multi-word values use a hyphen (home-office, golden-hour). TIMES is in
+    day order; golden-hour (the hour before sunset) sits between afternoon
+    and dusk (Ari t1051s5828; graph.yaml vocab.time is updated by the PM). */
 export const BASES = ["home-office", "office", "car", "plane"] as const;
 export const SPOTS = [
   "desk",
@@ -26,6 +29,7 @@ export const TIMES = [
   "morning",
   "noon",
   "afternoon",
+  "golden-hour",
   "dusk",
   "night",
 ] as const;

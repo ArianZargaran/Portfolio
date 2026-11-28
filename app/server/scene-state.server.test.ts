@@ -49,7 +49,17 @@ const ev = (
 describe("resolveScene", () => {
   it("empty slot -> time-of-day default with live weather", async () => {
     const { d } = deps();
-    const s = await resolveScene(chi(13, 18, 30), d);
+    // Oct 13 18:30 was dusk before golden hour existed; it is now inside
+    // golden hour (17:57-18:57), whose default follows live weather.
+    const g = await resolveScene(chi(13, 18, 30), d);
+    expect(g).toMatchObject({
+      source: "default",
+      time: "golden-hour",
+      weather: "cloudy",
+      sceneId: "home-office.desk.coding.golden-hour.cloudy.v1",
+    });
+    // Dusk (18:57-19:42): the dusk default stays pinned clear.
+    const s = await resolveScene(chi(13, 19, 10), d);
     expect(s).toMatchObject({
       source: "default",
       time: "dusk",
@@ -64,6 +74,71 @@ describe("resolveScene", () => {
       sceneId: "home-office.desk.coding.morning.cloudy.v1",
     });
   });
+
+  it("golden hour: empty calendar with a weather outage -> default clear", async () => {
+    const { d } = deps({
+      weather: vi.fn(async () => {
+        throw new Error("down");
+      }),
+    });
+    expect(await resolveScene(chi(13, 18, 30), d)).toMatchObject({
+      source: "default",
+      time: "golden-hour",
+      weather: "clear",
+      sceneId: "home-office.desk.coding.golden-hour.clear.v1",
+    });
+  });
+
+  it("golden hour: a * event resolves to golden-hour at that clock", async () => {
+    const cal = new MockCalendarProvider([
+      ev("home-office.desk.coding.*.*.v1", chi(13, 17), chi(13, 20)),
+    ]);
+    expect(await resolveScene(chi(13, 18, 30), deps({}, cal).d)).toMatchObject({
+      source: "calendar",
+      time: "golden-hour",
+      weather: "cloudy",
+      sceneId: "home-office.desk.coding.golden-hour.cloudy.v1",
+    });
+  });
+
+  it("an explicit golden-hour event is used as written, at any clock", async () => {
+    const cal = new MockCalendarProvider([
+      ev(
+        "home-office.desk.coding.golden-hour.rain.v1",
+        chi(13, 8),
+        chi(13, 12),
+      ),
+    ]);
+    const { d } = deps({}, cal);
+    expect(await resolveScene(chi(13, 9), d)).toMatchObject({
+      source: "calendar",
+      time: "golden-hour",
+      weather: "rain",
+      sceneId: "home-office.desk.coding.golden-hour.rain.v1",
+    });
+    expect(d.weather).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "home-office.desk.coding.golden_hour.rain.v1",
+    "home-office.desk.coding.goldenhour.rain.v1",
+  ])(
+    "invalid golden-hour spelling %s is skipped, logged, default used",
+    async (summary) => {
+      const cal = new MockCalendarProvider([
+        ev(summary, chi(13, 8), chi(13, 20)),
+      ]);
+      const { d, log } = deps({}, cal);
+      expect(await resolveScene(chi(13, 18, 30), d)).toMatchObject({
+        source: "default",
+        time: "golden-hour",
+        sceneId: "home-office.desk.coding.golden-hour.cloudy.v1",
+      });
+      expect(log).toHaveBeenCalledWith(
+        expect.stringMatching(/no valid scene id/),
+      );
+    },
+  );
 
   it("uses the calendar event, resolving * time/weather live", async () => {
     const cal = new MockCalendarProvider([
@@ -233,22 +308,24 @@ describe("resolveScene", () => {
   it("output is a strict whitelist (no event data leaks)", async () => {
     const cal = new MockCalendarProvider([
       {
-        ...ev("home-office.desk.coding.*.*.v3", chi(13, 8), chi(13, 12), {
+        ...ev("home-office.desk.coding.*.*.v3", chi(13, 8), chi(13, 20), {
           location: "40.0,-3.0",
         }),
         description: "TICKET-9 secret",
         attendees: ["ari.port.folio.calendar@gmail.com"],
       },
     ]);
-    const s = await resolveScene(chi(13, 9), deps({}, cal).d);
-    expect(Object.keys(s).sort()).toEqual([
-      "expiresAt",
-      "sceneId",
-      "source",
-      "time",
-      "weather",
-    ]);
-    expect(JSON.stringify(s)).not.toMatch(/TICKET|secret|gmail|40\.0/);
+    for (const at of [chi(13, 9), chi(13, 18, 30)]) {
+      const s = await resolveScene(at, deps({}, cal).d);
+      expect(Object.keys(s).sort()).toEqual([
+        "expiresAt",
+        "sceneId",
+        "source",
+        "time",
+        "weather",
+      ]);
+      expect(JSON.stringify(s)).not.toMatch(/TICKET|secret|gmail|40\.0/);
+    }
   });
 
   it("DST: same wall-clock time resolves the same slot on both sides of fall-back", async () => {

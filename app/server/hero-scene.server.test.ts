@@ -20,13 +20,15 @@ const CHI = "America/Chicago";
 const at = (h: number, mi = 0) =>
   zonedWallTimeToDate(2026, 11, 25, h, mi, 0, CHI);
 
-/** One clock time per phase on Nov 25 2026 (Dallas sun: ~7:14 / ~17:22). */
+/** One clock time per phase on Nov 25 2026 (Dallas sun: 07:06 / 17:22, so
+    golden hour 16:22-17:22, dusk 17:22-18:07, night from 18:07). */
 const PHASE_TIMES: [TimeOfDay, number, number][] = [
   ["dawn", 7, 0],
   ["morning", 9, 0],
   ["noon", 12, 30],
   ["afternoon", 15, 0],
-  ["dusk", 17, 0],
+  ["golden-hour", 16, 45],
+  ["dusk", 17, 30],
   ["night", 21, 0],
 ];
 
@@ -102,6 +104,7 @@ describe("what an empty calendar resolves to (docs/hero-player.md)", () => {
         morning: "home-office.desk.coding.morning.rain.v1",
         noon: "home-office.kitchen.eating.noon.rain.v1",
         afternoon: "home-office.desk.designing.afternoon.rain.v1",
+        "golden-hour": "home-office.desk.coding.golden-hour.rain.v1",
         // The dusk default pins clear (no live weather).
         dusk: "home-office.desk.coding.dusk.clear.v3.2",
         night: "home-office.couch.resting.night.rain.v1",
@@ -140,6 +143,7 @@ describe("what an empty calendar resolves to (docs/hero-player.md)", () => {
       morning: "desk-morning", // desk.coding.morning: exact
       noon: "desk-noon", // kitchen.eating: no art -> noon desk (was dusk, S2)
       afternoon: DUSK_ID, // desk.designing, and no afternoon desk pack
+      "golden-hour": DUSK_ID, // desk.coding.golden-hour, and no such pack here
       dusk: DUSK_ID,
       night: "desk-night", // couch.resting: no art -> night desk (was dusk, S2)
     });
@@ -183,6 +187,7 @@ describe("desk fallback per phase (Ari card t1049s5736, option B)", () => {
     morning: "test-desk-morning",
     noon: "test-desk-noon",
     afternoon: "test-desk-afternoon",
+    "golden-hour": "test-desk-golden-hour",
     dusk: DUSK_ID,
     night: "test-desk-night",
   };

@@ -19,13 +19,15 @@ const has = <T extends string>(list: readonly T[], v: string): v is T =>
   (list as readonly string[]).includes(v);
 
 /** Parse a scene ID or calendar pattern (wildcards allowed for time/weather).
-    Returns null for anything that doesn't match the vocabulary exactly. */
+    Returns null for anything that doesn't match the vocabulary exactly.
+    The time group admits "-" for golden-hour; the TIMES allowlist still
+    rejects golden_hour, goldenhour or any other spelling. */
 export function parseScenePattern(
   input: string | undefined | null,
 ): SceneParts | null {
   if (!input) return null;
   const m =
-    /^([a-z-]+)\.([a-z-]+)\.([a-z-]+)\.([a-z*]+)\.([a-z*]+)\.v(\d+(?:\.\d+)?)$/.exec(
+    /^([a-z-]+)\.([a-z-]+)\.([a-z-]+)\.([a-z*-]+)\.([a-z*]+)\.v(\d+(?:\.\d+)?)$/.exec(
       input.trim(),
     );
   if (!m) return null;
