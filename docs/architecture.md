@@ -180,9 +180,10 @@ Sun times computed for the active location (Dallas by default, the event locatio
 | morning | sunrise + 45 min | 11:30 |
 | noon | 11:30 | 14:00 |
 | afternoon | 14:00 | sunset − 60 min |
-| dusk | sunset − 60 min | sunset + 45 min |
+| golden-hour | sunset − 60 min | sunset |
+| dusk | sunset | sunset + 45 min |
 | night | sunset + 45 min | next sunrise − 45 min |
-Fallback if the sun calculation fails: fixed 06:00 / 08:00 / 11:30 / 14:00 / 18:00 / 20:30. Edge case: if sunrise + 45 min is later than 11:30 (never in Dallas), morning collapses to zero.
+Fallback if the sun calculation fails: fixed 06:00 / 08:00 / 11:30 / 14:00 / 17:00 / 18:00 / 20:30. Edge case: if sunrise + 45 min is later than 11:30 (never in Dallas), morning collapses to zero.
 
 ### 4.2 DRAFT: default scene per slot
 
@@ -190,14 +191,15 @@ Used for an empty slot, an unparseable event or a calendar outage. Weather is st
 | Slot | Default scene | Art exists? |
 |---|---|---|
 | dawn | `home-office.window.thinking.dawn.<weather>.v1` | no |
-| morning | `home-office.desk.coding.morning.<weather>.v1` | no |
+| morning | `home-office.desk.coding.morning.<weather>.v1` | yes |
 | noon | `home-office.kitchen.eating.noon.<weather>.v1` | no |
 | afternoon | `home-office.desk.designing.afternoon.<weather>.v1` | no |
+| golden-hour | `home-office.desk.coding.golden-hour.<weather>.v1` | yes |
 | dusk | `home-office.desk.coding.dusk.clear.v3.2` | **yes (approved baseline)** |
 | night | `home-office.couch.resting.night.<weather>.v1` | no |
 Until other art exists, **every slot falls back to the approved v3.2 scene** with the time-of-day tint from `scene.config.json` `timeOfDay` (dawn/day/dusk/night). Resolution order (planned, with the tint; not built yet): exact scene → same base/spot/activity with any time/weather art + tint → v3.2 + tint. The order that ships today for the laptop hero, with no tint and with the desk fallback instead of the "any time" step, is in "What ships" below.
 
-**What ships (branch `feat/hero-tod`, card t1046s5717, local only).** The laptop hero reads `resolveScene()` through the hero pack registry (`app/scene/hero-packs.ts`, `app/server/hero-scene.server.ts`; details and the per-phase empty-calendar table in [hero-player.md "Time of day"](./hero-player.md#time-of-day-ari-card-t1046s5717)). Resolution order: a pack for the exact base/spot/activity/time and weather (or `*`) → the `home-office.desk.coding` pack for the scene's own phase and weather (desk fallback, Ari card t1049s5736; one policy constant, `HERO_DESK_FALLBACK`) → the dusk pack (V12 + painted character, f957824's hero). The desk step covers empty-calendar defaults and calendar events naming a scene without art, so the noon (kitchen) and night (couch) defaults (review S2 of `more_scenes_2026-11-25`) show a noon or night desk pack once one exists. It is hero only: `resolveScene()`, `/api/scene-state`, `DEFAULT_SCENES` and `graph.yaml` (`scene.default`) are unchanged. There is no tint and no same-base/spot/activity "any time" step yet. Only the dusk pack exists, so every slot shows the dusk hero, and the server does not call `resolveScene()` for the hero until a second pack is registered. Tablet and mobile keep the v3.2 collages.
+**What ships (branch `feat/hero-tod`, card t1046s5717, local only).** The laptop hero reads `resolveScene()` through the hero pack registry (`app/scene/hero-packs.ts`, `app/server/hero-scene.server.ts`; details and the per-phase empty-calendar table in [hero-player.md "Time of day"](./hero-player.md#time-of-day-ari-card-t1046s5717)). Resolution order: a pack for the exact base/spot/activity/time and weather (or `*`) → the `home-office.desk.coding` pack for the scene's own phase and weather (desk fallback, Ari card t1049s5736; one policy constant, `HERO_DESK_FALLBACK`) → the dusk pack (V12 + painted character, f957824's hero). The desk step covers empty-calendar defaults and calendar events naming a scene without art, so the noon (kitchen) and night (couch) defaults (review S2 of `more_scenes_2026-11-25`) show a noon or night desk pack once one exists. The desk fallback is hero only: `resolveScene()` and `/api/scene-state` keep reporting the real scene. `DEFAULT_SCENES` gains the golden-hour slot (`home-office.desk.coding.golden-hour.*.v1`, Ari card t1051s5828); the PM updates `graph.yaml` (`vocab.time`, `scene.default`). There is no tint and no same-base/spot/activity "any time" step yet. Seven packs ship (cards t1051s5818 / t1051s5828): dusk, plus a still-only `home-office.desk.coding` pack (weather `*`) for dawn, morning, noon, afternoon, golden-hour and night, so every slot shows its own desk still (morning and golden-hour exact, the others via the desk fallback; dusk keeps its motion). Because the registry varies, the server calls `resolveScene()` for the hero on every document request (400 ms budget, dusk on timeout; no weather lookup while every desk pack is weather `*`). Tablet and mobile keep the v3.2 collages.
 
 ### 4.3 DRAFT: calendar event format
 
