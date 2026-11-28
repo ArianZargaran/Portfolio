@@ -1,4 +1,8 @@
-import type { LinksFunction, MetaFunction } from "react-router";
+import type {
+  LinksFunction,
+  MetaFunction,
+  ShouldRevalidateFunction,
+} from "react-router";
 import {
   Links,
   Meta,
@@ -66,6 +70,13 @@ export const loader = async () => {
     ? { features: readFeatures(), heroPack }
     : { features: readFeatures() };
 };
+
+/** Review N3: the root loader data (feature flags + the hero pack id) is
+    fixed for the document. Never re-run it on the client (search-param
+    changes, same-URL navigations, after actions): a revalidation would
+    resolve the scene again and could swap the hero mid-visit. The next full
+    document load re-resolves. */
+export const shouldRevalidate: ShouldRevalidateFunction = () => false;
 
 export const links: LinksFunction = () => [
   { rel: "stylesheet", href: resetStylesheet },

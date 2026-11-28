@@ -7,7 +7,11 @@ import {
 import type { TimeOfDay } from "~/scene/vocab";
 
 import { MockCalendarProvider, NoCalendarProvider } from "./calendar/mock";
-import { HERO_RESOLVE_BUDGET_MS, resolveHeroPack } from "./hero-scene.server";
+import {
+  HERO_RESOLVE_BUDGET_MS,
+  heroNeedsWeather,
+  resolveHeroPack,
+} from "./hero-scene.server";
 import {
   resolveScene,
   type SceneDeps,
@@ -357,7 +361,16 @@ describe("resolveHeroPack: active registry, failure modes", () => {
       await resolveHeroPack({ now, resolve, deps, registry: FUTURE }),
     ).toBe("desk-morning");
     expect(now).toHaveBeenCalledTimes(1);
-    expect(resolve).toHaveBeenCalledWith(at(9), deps.mock.results[0].value);
+    // The same deps, except the weather lookup (S2-2: no pack but dusk
+    // depends on the weather, so the hero skips it).
+    const built = deps.mock.results[0].value as SceneDeps;
+    expect(resolve).toHaveBeenCalledWith(at(9), {
+      ...built,
+      weather: expect.any(Function),
+    });
+    const passed = (resolve.mock.calls[0] as unknown[])[1] as SceneDeps;
+    expect(passed.weather).not.toBe(built.weather);
+    expect(await passed.weather(DALLAS)).toBeNull();
   });
 
   it(`a backend slower than ${HERO_RESOLVE_BUDGET_MS} ms -> dusk, logged, no unhandled rejection`, async () => {
@@ -419,5 +432,104 @@ describe("resolveHeroPack: active registry, failure modes", () => {
     });
     expect(out).toBe("desk-morning");
     expect(typeof out).toBe("string");
+  });
+});
+
+describe("review S2-2: the hero's latency budget on the document request", () => {
+  const slow = <T>(ms: number, v: T) =>
+    new Promise<T>((done) => setTimeout(() => done(v), ms));
+  const rainNoon: HeroPack = {
+    ...pack("test-desk-noon-rain", "desk", "coding", "noon"),
+    serves: { ...pack("x", "desk", "coding", "noon").serves, weather: "rain" },
+  };
+
+  it("heroNeedsWeather: only a non-fallback pack with a specific weather", () => {
+    expect(heroNeedsWeather(HERO_PACKS)).toBe(false); // dusk is clear, but the fallback
+    expect(heroNeedsWeather(DUSK_ONLY)).toBe(false);
+    expect(heroNeedsWeather(FUTURE)).toBe(false);
+    expect(heroNeedsWeather([...HERO_PACKS, rainNoon])).toBe(true);
+  });
+
+  it("the real registry never calls the weather for the hero; a slow weather can't delay it", async () => {
+    noNet();
+    const d = emptyCalendarDeps(() => new Promise(() => undefined)); // never answers
+    const t0 = performance.now();
+    expect(
+      await resolveHeroPack({
+        now: () => at(9),
+        deps: () => d,
+        budgetMs: 2_000,
+      }),
+    ).toBe(REAL.morning);
+    expect(performance.now() - t0).toBeLessThan(500);
+    expect(d.weather).not.toHaveBeenCalled();
+  });
+
+  it("a weather-specific pack turns the lookup back on (and is picked)", async () => {
+    noNet();
+    const d = emptyCalendarDeps(async () => "rain");
+    expect(
+      await resolveHeroPack({
+        now: () => at(12, 30),
+        deps: () => d,
+        registry: [...DUSK_ONLY, rainNoon],
+      }),
+    ).toBe("test-desk-noon-rain");
+    expect(d.weather).toHaveBeenCalledTimes(1);
+  });
+
+  it("/api/scene-state (resolveScene) still uses the real weather", async () => {
+    noNet();
+    const d = emptyCalendarDeps(async () => "rain");
+    expect((await resolveScene(at(9), d)).weather).toBe("rain");
+    expect(d.weather).toHaveBeenCalledTimes(1);
+  });
+
+  it("a never-resolving calendar -> dusk within the budget (+ slack), real timers", async () => {
+    noNet();
+    const log = vi.fn();
+    const d = {
+      ...emptyCalendarDeps(),
+      calendar: {
+        name: "mock" as const,
+        eventsAt: () => new Promise<never>(() => undefined),
+      },
+    };
+    const t0 = performance.now();
+    expect(
+      await resolveHeroPack({
+        now: () => at(9),
+        deps: () => d,
+        budgetMs: 60,
+        log,
+      }),
+    ).toBe(DUSK_ID);
+    const took = performance.now() - t0;
+    expect(took).toBeGreaterThanOrEqual(55);
+    expect(took).toBeLessThan(60 + 250);
+    expect(log).toHaveBeenCalledWith(expect.stringMatching(/took > 60 ms/));
+  });
+
+  it("a calendar inside the budget shows the phase's pack, not dusk", async () => {
+    noNet();
+    const d = {
+      ...emptyCalendarDeps(),
+      calendar: {
+        name: "mock" as const,
+        eventsAt: () =>
+          slow(30, [] as Awaited<ReturnType<NoCalendarProvider["eventsAt"]>>),
+      },
+    };
+    expect(
+      await resolveHeroPack({
+        now: () => at(21),
+        deps: () => d,
+        budgetMs: 400,
+      }),
+    ).toBe(REAL.night);
+  });
+
+  it(`the default budget stays ${HERO_RESOLVE_BUDGET_MS} ms and dusk on timeout`, () => {
+    expect(HERO_RESOLVE_BUDGET_MS).toBe(400);
   });
 });

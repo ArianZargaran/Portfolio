@@ -2,6 +2,7 @@ import { LinksFunction, MetaFunction, useRouteLoaderData } from "react-router";
 
 import { PauseAnimationsControl } from "~/components/scene/scene-freeze";
 import { SceneShell } from "~/components/scene/scene-shell";
+import { useHeroPack } from "~/components/scene/use-hero-pack";
 import { DEFAULT_FEATURES, type Features } from "~/features";
 import routePage from "~/stylesheets/route-page.css?url";
 import scene from "~/stylesheets/scene.css?url";
@@ -22,6 +23,8 @@ export default function IndexPage() {
   const features =
     useRouteLoaderData<{ features: Features }>("root")?.features ??
     DEFAULT_FEATURES;
+  // Review N6: a still-only pack has nothing to pause.
+  const hasMotion = useHeroPack().motion !== null;
   return (
     <main aria-labelledby="home-title">
       <h1 id="home-title" className="visually-hidden">
@@ -29,8 +32,10 @@ export default function IndexPage() {
       </h1>
       <SceneShell motion />
       {/* F5 hook (FEATURE_HERO_PAUSE_LINK, off): the site has no footer yet,
-          so the control sits right below the scene. */}
-      {features.heroPauseLink ? <PauseAnimationsControl /> : null}
+          so the control sits right below the scene. Only when the hero pack
+          has motion (review N6): a still-only pack shows no "Pause
+          animations" button that would pause nothing. */}
+      {features.heroPauseLink && hasMotion ? <PauseAnimationsControl /> : null}
     </main>
   );
 }
