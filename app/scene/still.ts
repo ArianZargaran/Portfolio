@@ -61,13 +61,23 @@ export const STILL_SOURCES: StillSource[] = [
    breakpoint actually shows. The laptop V12 room has no speaker (the
    Podcast hotspot is his on-head headphones); tablet and mobile are
    still the v3.2 placeholder collages. */
-const ALT_V12_LAPTOP =
-  "Painted scene at dusk: in his home office, Arian sits in a gaming chair at " +
-  "his desk, headphones on, typing on a laptop beside a window onto trees in " +
-  "pink evening light. On the desk: a navy tumbler, a phone on a stand and a " +
-  "notebook. On the walls: a Queen concert poster, a framed, signed number 7 " +
-  "jersey and a glowing bat-shaped light, above a cabinet of books, family " +
-  "photos, figures and an X-Wing diorama.";
+/**
+ * Text alternative of a V12 laptop still: the same room and character in
+ * every phase; only the phase, the window and whether the bat-shaped wall
+ * light is lit change (each checked against its painting).
+ */
+export const v12LaptopAlt = (when: string, view: string, bat = "a glowing") =>
+  `Painted scene ${when}: in his home office, Arian sits in a gaming chair at ` +
+  `his desk, headphones on, typing on a laptop beside ${view}. On the desk: ` +
+  `a navy tumbler, a phone on a stand and a notebook. On the walls: a Queen ` +
+  `concert poster, a framed, signed number 7 jersey and ${bat} bat-shaped ` +
+  `light, above a cabinet of books, family photos, figures and an X-Wing ` +
+  `diorama.`;
+
+const ALT_V12_LAPTOP = v12LaptopAlt(
+  "at dusk",
+  "a window onto trees in pink evening light",
+);
 
 const ALT_V32_COLLAGE =
   "Painted scene at dusk: Arian sits in a red gaming chair coding at his " +

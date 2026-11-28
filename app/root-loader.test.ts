@@ -1,38 +1,21 @@
 /* Review S2-1 (feat/hero-tod): the root loader's output is part of every
-   document (turbo-stream payload) and of /_root.data. With today's registry
-   (dusk only) it must stay EXACTLY { features }, with no heroPack key at
-   all, as on f957824. With a second pack it adds the server-picked pack id.
-   No network: the dormant path builds no deps, and the active test injects
-   them (sceneDepsFromEnv mocked) with a pinned clock. */
+   document (turbo-stream payload) and of /_root.data. With the real
+   registry (dusk + six desk packs, t1051s5818 / t1051s5828) it carries the
+   server-picked pack id at every phase, dusk included. With the dusk pack
+   alone it stays EXACTLY { features }, with no heroPack key, as on f957824.
+   No network: sceneDepsFromEnv is mocked and the clock is pinned. */
 import { DEFAULT_FEATURES } from "~/features";
 import type { HeroPack } from "~/scene/hero-packs";
 import { NoCalendarProvider } from "~/server/calendar/mock";
 import { zonedWallTimeToDate } from "~/server/time.server";
 
-const h = vi.hoisted(() => ({ twoPacks: false }));
+const h = vi.hoisted(() => ({ duskOnly: false }));
 
-const MORNING: HeroPack = vi.hoisted(() => ({
-  id: "desk-coding-morning-any",
-  serves: {
-    base: "home-office",
-    spot: "desk",
-    activity: "coding",
-    time: "morning",
-    weather: "*",
-  },
-  laptop: {
-    srcSet: [{ src: "/scene/test.morning/laptop-1440.webp", width: 1440 }],
-    alt: "Painted scene in the morning (test pack)",
-  },
-  motion: null,
-  lock: "TEST",
-}));
-
-/* The registry the server module reads: today's, or today's + MORNING. */
+/* The registry the server module reads: the real one, or the dusk pack alone. */
 vi.mock("~/scene/hero-packs", async (orig) => {
   const real = await orig<typeof import("~/scene/hero-packs")>();
-  const two = [...real.HERO_PACKS, MORNING];
-  const reg = () => (h.twoPacks ? two : real.HERO_PACKS);
+  const duskOnly = [real.FALLBACK_HERO_PACK];
+  const reg = () => (h.duskOnly ? duskOnly : real.HERO_PACKS);
   return {
     ...real,
     get HERO_PACKS() {
@@ -66,15 +49,28 @@ const noNet = () =>
   });
 
 afterEach(() => {
-  h.twoPacks = false;
+  h.duskOnly = false;
   deps.built = 0;
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
+const CHI = "America/Chicago";
+/** One clock per phase on Nov 25 2026 (Dallas: golden 16:22, sunset 17:22). */
+const PHASES: [string, number, number, string][] = [
+  ["dawn", 7, 0, "desk-coding-dawn-any"],
+  ["morning", 9, 0, "desk-coding-morning-any"],
+  ["noon", 12, 30, "desk-coding-noon-any"],
+  ["afternoon", 15, 0, "desk-coding-afternoon-any"],
+  ["golden-hour", 16, 45, "desk-coding-golden-hour-any"],
+  ["dusk", 17, 30, "desk-coding-dusk-clear"],
+  ["night", 21, 0, "desk-coding-night-any"],
+];
+
 describe("root loader (hero pack, review S2-1)", () => {
-  it("today's registry: exactly { features }, no heroPack key, no deps built", async () => {
+  it("dusk pack alone: exactly { features }, no heroPack key, no deps built", async () => {
     const fetchSpy = noNet();
+    h.duskOnly = true;
     const out = await loader();
     expect(out).toStrictEqual({ features: DEFAULT_FEATURES });
     expect(Object.keys(out)).toEqual(["features"]);
@@ -83,26 +79,17 @@ describe("root loader (hero pack, review S2-1)", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("two packs: adds the pack the server picked for the current phase", async () => {
-    noNet();
-    h.twoPacks = true;
-    vi.useFakeTimers({ toFake: ["Date"] });
-    // 9:00 CT on Nov 25 2026: morning; empty calendar -> desk.coding.morning.
-    vi.setSystemTime(
-      zonedWallTimeToDate(2026, 11, 25, 9, 0, 0, "America/Chicago"),
-    );
-    expect(await loader()).toStrictEqual({
-      features: DEFAULT_FEATURES,
-      heroPack: MORNING.id,
-    });
-    // 21:00 CT: night -> couch default, no pack -> the dusk pack id.
-    vi.setSystemTime(
-      zonedWallTimeToDate(2026, 11, 25, 21, 0, 0, "America/Chicago"),
-    );
-    expect(await loader()).toStrictEqual({
-      features: DEFAULT_FEATURES,
-      heroPack: "desk-coding-dusk-clear",
-    });
-    expect(deps.built).toBe(2);
-  });
+  it.each(PHASES)(
+    "real registry, %s (%i:%i CT, empty calendar): { features, heroPack: %s }",
+    async (_phase, hh, mm, id) => {
+      const fetchSpy = noNet();
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(zonedWallTimeToDate(2026, 11, 25, hh, mm, 0, CHI));
+      const out = await loader();
+      expect(out).toStrictEqual({ features: DEFAULT_FEATURES, heroPack: id });
+      expect(Object.keys(out)).toEqual(["features", "heroPack"]);
+      expect(deps.built).toBe(1);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    },
+  );
 });

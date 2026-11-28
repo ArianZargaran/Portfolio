@@ -5,17 +5,33 @@ import {
   heroPackById,
   heroPacksCanVary,
   pickHeroPack,
+  validateHeroRegistry,
   type HeroPack,
 } from "./hero-packs";
-import { STILL_ALTS, STILL_SOURCES } from "./still";
-import { TIMES, WEATHERS } from "./vocab";
+import { STILL_ALTS, STILL_SOURCES, v12LaptopAlt } from "./still";
+import { TIMES, WEATHERS, type TimeOfDay } from "./vocab";
 
-/* Time of day (t1046s5717): the typed pack registry and its mapping. */
+/* Time of day (t1046s5717): the typed pack registry and its mapping.
+   The real registry holds dusk + six still-only desk packs (t1051s5818 /
+   t1051s5828). The synthetic-registry tests below start from the dusk pack
+   alone (DUSK_ONLY), so they keep testing the mapping rules regardless of
+   which real packs exist. */
 
 const DUSK_ID = "desk-coding-dusk-clear";
-/** A pretend morning still-only pack, as a future registry entry would be. */
+const DUSK_ONLY: readonly HeroPack[] = [FALLBACK_HERO_PACK];
+/** The real pack id per phase (dusk = the dusk pack, entry 0). */
+const REAL: Record<TimeOfDay, string> = {
+  dawn: "desk-coding-dawn-any",
+  morning: "desk-coding-morning-any",
+  noon: "desk-coding-noon-any",
+  afternoon: "desk-coding-afternoon-any",
+  "golden-hour": "desk-coding-golden-hour-any",
+  dusk: DUSK_ID,
+  night: "desk-coding-night-any",
+};
+/** A pretend morning still-only pack (synthetic registries only). */
 const MORNING: HeroPack = {
-  id: "desk-coding-morning-any",
+  id: "test-desk-morning",
   serves: {
     base: "home-office",
     spot: "desk",
@@ -35,13 +51,99 @@ const NOON_DESK_RAIN: HeroPack = {
   id: "desk-coding-noon-rain",
   serves: { ...MORNING.serves, time: "noon", weather: "rain" },
 };
-const WITH_FUTURE = [...HERO_PACKS, MORNING, NOON_DESK_RAIN];
+const WITH_FUTURE = [...DUSK_ONLY, MORNING, NOON_DESK_RAIN];
 
 describe("hero pack registry", () => {
-  it("holds exactly today's dusk pack, which is also the fallback", () => {
-    expect(HERO_PACKS.map((p) => p.id)).toEqual([DUSK_ID]);
+  it("holds dusk (the fallback) then the six desk packs in day order", () => {
+    expect(HERO_PACKS.map((p) => p.id)).toEqual([
+      DUSK_ID,
+      "desk-coding-dawn-any",
+      "desk-coding-morning-any",
+      "desk-coding-noon-any",
+      "desk-coding-afternoon-any",
+      "desk-coding-golden-hour-any",
+      "desk-coding-night-any",
+    ]);
+    expect(HERO_PACKS[0]).toBe(FALLBACK_HERO_PACK);
     expect(FALLBACK_HERO_PACK.id).toBe(DUSK_ID);
     expect(FALLBACK_HERO_PACK.motion).toBe("dusk");
+  });
+
+  it("each desk pack: desk/coding at its phase, any weather, still only, its own files and lock", () => {
+    const lockName: Record<string, string> = {
+      dawn: "DAWN",
+      morning: "MORNING",
+      noon: "MIDDAY",
+      afternoon: "AFTERNOON",
+      "golden-hour": "GOLDEN_HOUR",
+      night: "NIGHT",
+    };
+    for (const p of HERO_PACKS.slice(1)) {
+      const t = p.serves.time;
+      expect(p.id).toBe(REAL[t]);
+      expect(p.serves).toEqual({
+        base: "home-office",
+        spot: "desk",
+        activity: "coding",
+        time: t,
+        weather: "*",
+      });
+      expect(p.motion).toBeNull();
+      expect(p.laptop.srcSet).toEqual([
+        {
+          src: `/scene/home-office.desk.coding.${t}.clear/laptop-960.webp`,
+          width: 960,
+        },
+        {
+          src: `/scene/home-office.desk.coding.${t}.clear/laptop-1440.webp`,
+          width: 1440,
+        },
+      ]);
+      expect(p.lock).toBe(
+        `LOCK_PAINTED_CHAR_TOD_${lockName[t]}_STILL (+ LOCK_ROOM_M2_V12)`,
+      );
+    }
+  });
+
+  it("every alt is the dusk description with only the phase, window and bat light changed", () => {
+    // The dusk alt is still the exact f957824 string.
+    expect(STILL_ALTS.laptop).toBe(
+      "Painted scene at dusk: in his home office, Arian sits in a gaming chair at " +
+        "his desk, headphones on, typing on a laptop beside a window onto trees in " +
+        "pink evening light. On the desk: a navy tumbler, a phone on a stand and a " +
+        "notebook. On the walls: a Queen concert poster, a framed, signed number 7 " +
+        "jersey and a glowing bat-shaped light, above a cabinet of books, family " +
+        "photos, figures and an X-Wing diorama.",
+    );
+    const alt = Object.fromEntries(
+      HERO_PACKS.map((p) => [p.serves.time, p.laptop.alt]),
+    );
+    const trees = "a window onto trees in";
+    expect(alt).toEqual({
+      dawn: v12LaptopAlt("at dawn", `${trees} pale blue first light`),
+      morning: v12LaptopAlt(
+        "in the morning",
+        `${trees} bright morning light`,
+        "a",
+      ),
+      noon: v12LaptopAlt("at noon", `${trees} clear midday light`, "a"),
+      afternoon: v12LaptopAlt(
+        "in the afternoon",
+        `${trees} warm afternoon light`,
+        "a",
+      ),
+      "golden-hour": v12LaptopAlt(
+        "at golden hour",
+        `${trees} low golden sunlight`,
+        "a",
+      ),
+      dusk: STILL_ALTS.laptop,
+      night: v12LaptopAlt(
+        "at night",
+        "a dark window onto trees under a starry sky",
+      ),
+    });
+    expect(new Set(Object.values(alt)).size).toBe(7);
   });
 
   it("the dusk pack is byte-for-byte the f957824 laptop still and alt", () => {
@@ -70,26 +172,78 @@ describe("hero pack registry", () => {
     }
   });
 
-  it("can only vary once a second pack exists", () => {
-    expect(heroPacksCanVary()).toBe(false);
-    expect(heroPacksCanVary(HERO_PACKS)).toBe(false);
+  it("can only vary once a second pack exists (the real registry does)", () => {
+    expect(heroPacksCanVary(DUSK_ONLY)).toBe(false);
+    expect(heroPacksCanVary()).toBe(true);
+    expect(heroPacksCanVary(HERO_PACKS)).toBe(true);
     expect(heroPacksCanVary(WITH_FUTURE)).toBe(true);
+  });
+
+  it("validateHeroRegistry(HERO_PACKS) finds no problem", () => {
+    expect(validateHeroRegistry(HERO_PACKS)).toEqual([]);
   });
 });
 
 describe("pickHeroPack (scene ID -> pack)", () => {
-  it("today: every phase x weather of every base/spot/activity shows dusk", () => {
+  it("real registry: every phase x weather of the desk scene shows that phase's pack", () => {
+    for (const t of TIMES)
+      for (const w of WEATHERS)
+        expect(pickHeroPack(`home-office.desk.coding.${t}.${w}.v1`).id).toBe(
+          // dusk: only the dusk/clear pack exists, so a dusk in rain falls
+          // back to it as well.
+          REAL[t],
+        );
+  });
+
+  it("real registry: scenes without art show that phase's desk pack (desk fallback)", () => {
     for (const t of TIMES)
       for (const w of WEATHERS)
         for (const scene of [
-          "home-office.desk.coding",
           "home-office.window.thinking",
           "home-office.kitchen.eating",
           "home-office.desk.designing",
           "home-office.couch.resting",
           "office.desk.coding",
+          "car.seat.commuting",
         ])
-          expect(pickHeroPack(`${scene}.${t}.${w}.v1`).id).toBe(DUSK_ID);
+          expect(pickHeroPack(`${scene}.${t}.${w}.v1`).id).toBe(REAL[t]);
+  });
+
+  it("real registry with HERO_DESK_FALLBACK = null: exact desk pack, else dusk", () => {
+    for (const t of TIMES) {
+      expect(
+        pickHeroPack(
+          `home-office.desk.coding.${t}.rain.v1`,
+          HERO_PACKS,
+          FALLBACK_HERO_PACK,
+          null,
+        ).id,
+      ).toBe(REAL[t]);
+      expect(
+        pickHeroPack(
+          `home-office.kitchen.eating.${t}.rain.v1`,
+          HERO_PACKS,
+          FALLBACK_HERO_PACK,
+          null,
+        ).id,
+      ).toBe(DUSK_ID);
+    }
+  });
+
+  it("golden-hour decoys: an afternoon pack never serves golden hour, and vice versa", () => {
+    const golden = HERO_PACKS.find((p) => p.serves.time === "golden-hour")!;
+    const afternoon = HERO_PACKS.find((p) => p.serves.time === "afternoon")!;
+    const g = "home-office.desk.coding.golden-hour.clear.v1";
+    const a = "home-office.desk.coding.afternoon.clear.v1";
+    expect(pickHeroPack(g, [...DUSK_ONLY, afternoon]).id).toBe(DUSK_ID);
+    expect(pickHeroPack(a, [...DUSK_ONLY, golden]).id).toBe(DUSK_ID);
+    expect(pickHeroPack(g, [...DUSK_ONLY, afternoon, golden])).toBe(golden);
+    expect(pickHeroPack(a, [...DUSK_ONLY, golden, afternoon])).toBe(afternoon);
+    // Invalid spellings never reach a pack.
+    for (const bad of ["golden_hour", "goldenhour"])
+      expect(pickHeroPack(`home-office.desk.coding.${bad}.clear.v1`).id).toBe(
+        DUSK_ID,
+      );
   });
 
   it("the dusk default ID (v3.2) and any desk.coding dusk clear version map to dusk", () => {
@@ -194,7 +348,7 @@ describe("desk fallback (Ari card t1049s5736, option B)", () => {
     };
     for (const reg of [
       [...WITH_FUTURE, kitchen],
-      [...HERO_PACKS, kitchen, MORNING],
+      [...DUSK_ONLY, kitchen, MORNING],
     ])
       expect(
         pickHeroPack("home-office.kitchen.eating.morning.fog.v1", reg),
@@ -229,13 +383,13 @@ describe("desk fallback (Ari card t1049s5736, option B)", () => {
     it.each([...deskDecoys, ...exactDecoys].map((d) => [d.id, d] as const))(
       "%s: listed before the desk pack -> the desk pack; alone -> dusk",
       (_id, d) => {
-        expect(pickHeroPack(scene, [...HERO_PACKS, d, MORNING])).toBe(MORNING);
-        expect(pickHeroPack(scene, [...HERO_PACKS, d]).id).toBe(DUSK_ID);
+        expect(pickHeroPack(scene, [...DUSK_ONLY, d, MORNING])).toBe(MORNING);
+        expect(pickHeroPack(scene, [...DUSK_ONLY, d]).id).toBe(DUSK_ID);
       },
     );
 
     it("all decoys together, before the desk pack -> the desk pack", () => {
-      const reg = [...HERO_PACKS, ...deskDecoys, ...exactDecoys];
+      const reg = [...DUSK_ONLY, ...deskDecoys, ...exactDecoys];
       expect(pickHeroPack(scene, [...reg, MORNING])).toBe(MORNING);
       expect(pickHeroPack(scene, reg).id).toBe(DUSK_ID);
     });
@@ -256,7 +410,7 @@ describe("desk fallback (Ari card t1049s5736, option B)", () => {
       id: "bed-reading-morning",
       serves: { ...MORNING.serves, spot: "bed", activity: "reading" },
     };
-    const reg = [...HERO_PACKS, MORNING, reading];
+    const reg = [...DUSK_ONLY, MORNING, reading];
     const id = "home-office.kitchen.eating.morning.clear.v1";
     expect(pickHeroPack(id, reg)).toBe(MORNING);
     expect(
@@ -273,6 +427,7 @@ describe("desk fallback (Ari card t1049s5736, option B)", () => {
 describe("heroPackById (client)", () => {
   it("known ids resolve; unknown, empty and missing ids give dusk", () => {
     expect(heroPackById(DUSK_ID)).toBe(FALLBACK_HERO_PACK);
+    for (const p of HERO_PACKS) expect(heroPackById(p.id)).toBe(p);
     expect(heroPackById(MORNING.id, WITH_FUTURE)).toBe(MORNING);
     for (const id of [undefined, null, "", MORNING.id, "<script>"])
       expect(heroPackById(id).id).toBe(DUSK_ID);

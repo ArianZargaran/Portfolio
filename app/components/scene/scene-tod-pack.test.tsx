@@ -1,44 +1,19 @@
 import { DEFAULT_FEATURES } from "~/features";
-import type { HeroPack } from "~/scene/hero-packs";
+import { FALLBACK_HERO_PACK, HERO_PACKS } from "~/scene/hero-packs";
 
 import { hydrate, ssr } from "../../../test/ssr-harness";
 
 import baseline from "./__fixtures__/scene-ssr.f957824.json";
 import { SceneShell } from "./scene-shell";
 
-/* Time of day (t1046s5717): what a FUTURE still-only pack does, with the
-   registry extended the way a new entry would extend it (one object). */
+/* Time of day: the six real still-only desk packs (t1051s5818 /
+   t1051s5828) in the server HTML. Each swaps only the laptop still and its
+   alt, never mounts the dusk player, and the dusk pack's HTML stays
+   byte-identical to f957824. */
 
-const MORNING: HeroPack = vi.hoisted(() => ({
-  id: "desk-coding-morning-any",
-  serves: {
-    base: "home-office",
-    spot: "desk",
-    activity: "coding",
-    time: "morning",
-    weather: "*",
-  },
-  laptop: {
-    srcSet: [
-      { src: "/scene/test.morning/laptop-960.webp", width: 960 },
-      { src: "/scene/test.morning/laptop-1440.webp", width: 1440 },
-    ],
-    alt: "Painted scene in the morning (test pack)",
-  },
-  motion: null,
-  lock: "TEST",
-}));
-
-vi.mock("~/scene/hero-packs", async (orig) => {
-  const real = await orig<typeof import("~/scene/hero-packs")>();
-  const registry = [...real.HERO_PACKS, MORNING];
-  return {
-    ...real,
-    HERO_PACKS: registry,
-    heroPackById: (id: string | null | undefined) =>
-      real.heroPackById(id, registry),
-  };
-});
+const STILL_PACKS = HERO_PACKS.slice(1);
+const MORNING = STILL_PACKS.find((p) => p.serves.time === "morning")!;
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 
 const HeroMount = vi.hoisted(() => vi.fn(() => null));
 vi.mock("~/components/scene/hero-mount", () => ({ HeroMount }));
@@ -49,43 +24,77 @@ const pages = [
 ];
 const features = DEFAULT_FEATURES;
 
-describe("a still-only pack (motion: null)", () => {
+describe("the six still-only desk packs (motion: null)", () => {
   beforeEach(() => HeroMount.mockClear());
 
-  it("swaps only the laptop still and its alt; tablet/mobile keep the collage", async () => {
-    const { html } = await ssr("/", { features, heroPack: MORNING.id }, pages);
-    expect(html).toContain(
-      'src="/scene/test.morning/laptop-1440.webp" srcSet="/scene/test.morning/laptop-960.webp 960w, /scene/test.morning/laptop-1440.webp 1440w"',
-    );
-    expect(html).toContain(
-      'aria-label="Painted scene in the morning (test pack)"',
-    );
-    expect(html).not.toContain("home-office.desk.coding.dusk.clear/laptop");
-    const collage = (s: string) =>
-      [...s.matchAll(/<source [^>]*>/g)].map((m) => m[0]);
-    expect(collage(html)).toEqual(collage(baseline["/"]));
-    expect(collage(html)).toHaveLength(2);
-    // The tablet/mobile alt labels are untouched.
-    const labels = (s: string) =>
-      [...s.matchAll(/data-breakpoint="(tablet|mobile)"/g)].length;
-    expect(labels(html)).toBe(2);
-    expect(
-      html.replace(
-        /aria-label="[^"]*" class="scene-still_alt scene-still_alt--laptop"/,
-        "",
-      ),
-    ).toContain("Painted scene at dusk: Arian sits in a red gaming chair");
+  it("are exactly six, one per non-dusk phase", () => {
+    expect(STILL_PACKS.map((p) => p.serves.time)).toEqual([
+      "dawn",
+      "morning",
+      "noon",
+      "afternoon",
+      "golden-hour",
+      "night",
+    ]);
   });
 
-  it("never mounts the dusk player (or its pause UI) over another painting", async () => {
-    const data = { features, heroPack: MORNING.id };
-    const { html, loaderData } = await ssr("/", data, pages);
-    const h = await hydrate("/", data, pages, html, loaderData);
-    expect(h.errors).toEqual([]);
-    expect(HeroMount).not.toHaveBeenCalled();
-    expect(h.container.querySelector("[role=group]")).toBeNull();
-    h.cleanup();
-  });
+  it.each(STILL_PACKS.map((p) => [p.id, p] as const))(
+    "%s: SSR carries its 1440 src, its 960w/1440w srcSet and its alt; tablet/mobile keep the collage",
+    async (_id, pack) => {
+      const { html } = await ssr("/", { features, heroPack: pack.id }, pages);
+      const [s960, s1440] = pack.laptop.srcSet;
+      expect(html).toContain(
+        `src="${s1440.src}" srcSet="${s960.src} 960w, ${s1440.src} 1440w"`,
+      );
+      expect(html).toContain(`aria-label="${esc(pack.laptop.alt)}"`);
+      expect(html).not.toContain("home-office.desk.coding.dusk.clear/laptop");
+      const collage = (s: string) =>
+        [...s.matchAll(/<source [^>]*>/g)].map((m) => m[0]);
+      expect(collage(html)).toEqual(collage(baseline["/"]));
+      expect(collage(html)).toHaveLength(2);
+      // The tablet/mobile alt labels are untouched.
+      const labels = (s: string) =>
+        [...s.matchAll(/data-breakpoint="(tablet|mobile)"/g)].length;
+      expect(labels(html)).toBe(2);
+      expect(
+        html.replace(
+          /aria-label="[^"]*" class="scene-still_alt scene-still_alt--laptop"/,
+          "",
+        ),
+      ).toContain("Painted scene at dusk: Arian sits in a red gaming chair");
+    },
+  );
+
+  it.each(STILL_PACKS.map((p) => [p.id, p] as const))(
+    "%s: never mounts the dusk player (or its pause UI)",
+    async (_id, pack) => {
+      const data = { features, heroPack: pack.id };
+      const { html, loaderData } = await ssr("/", data, pages);
+      const h = await hydrate("/", data, pages, html, loaderData);
+      expect(h.errors).toEqual([]);
+      expect(HeroMount).not.toHaveBeenCalled();
+      expect(h.container.querySelector("[role=group]")).toBeNull();
+      h.cleanup();
+    },
+  );
+
+  it.each(STILL_PACKS.map((p) => [p.id, p] as const))(
+    "%s: otherwise byte-identical to f957824 (only the laptop still dir and alt differ)",
+    async (_id, pack) => {
+      const t = pack.serves.time;
+      for (const url of ["/", "/work"] as const) {
+        const { html } = await ssr(url, { features, heroPack: pack.id }, pages);
+        const swapped = baseline[url]
+          .split("/scene/home-office.desk.coding.dusk.clear/")
+          .join(`/scene/home-office.desk.coding.${t}.clear/`)
+          .replace(
+            `aria-label="${esc(FALLBACK_HERO_PACK.laptop.alt)}"`,
+            `aria-label="${esc(pack.laptop.alt)}"`,
+          );
+        expect(html).toBe(swapped);
+      }
+    },
+  );
 
   it("the dusk pack still mounts the player, in the same registry", async () => {
     const data = { features, heroPack: "desk-coding-dusk-clear" };
@@ -102,7 +111,7 @@ describe("a still-only pack (motion: null)", () => {
       { features, heroPack: MORNING.id },
       pages,
     );
-    expect(html).toContain("/scene/test.morning/laptop-1440.webp");
+    expect(html).toContain(MORNING.laptop.srcSet[1].src);
     expect(html).toContain('class="scene scene--zoomed"');
   });
 });

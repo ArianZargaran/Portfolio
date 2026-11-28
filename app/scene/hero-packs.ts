@@ -4,23 +4,30 @@
  *
  * A pack is one painted character in the V12 room at one phase/weather:
  * the 1440x900 laptop still (srcSet + its text alternative) and, when it
- * has been animated, the hero motion painted for that still. Today only the
- * dusk/clear pack exists (LOCK_PAINTED_CHAR_STILL_POLISH_V5 + the V5.1/5.2
- * typing loops and the S1a/T6/E2 clips), so every scene falls back to it
- * and the hero looks exactly as it did before the wiring.
+ * has been animated, the hero motion painted for that still. Seven packs
+ * ship (Ari cards t1051s5818 / t1051s5828): the dusk/clear pack
+ * (LOCK_PAINTED_CHAR_STILL_POLISH_V5 + the V5.1/5.2 typing loops and the
+ * S1a/T6/E2 clips), and one still-only home-office desk/coding pack per
+ * other phase, dawn, morning, noon, afternoon, golden-hour and night
+ * (LOCK_PAINTED_CHAR_TOD_*_STILL, weather "*"). Because the registry holds
+ * more than one pack, the server resolves the scene for every document
+ * (heroPacksCanVary, app/server/hero-scene.server.ts) and the hero shows
+ * the phase's desk still (HERO_DESK_FALLBACK below); dusk keeps its motion.
  *
- * Adding a morning, noon or night pack later = its still files under
- * public/scene/<dir>/ plus ONE entry in HERO_PACKS below (with
- * `motion: null` until it has its own clips: a still-only pack never mounts
- * the dusk player over a different painting). The server only starts
- * calling resolveScene() once the registry holds a second pack
- * (heroPacksCanVary, app/server/hero-scene.server.ts).
+ * A new pack = its still files under public/scene/<dir>/ plus ONE entry in
+ * HERO_PACKS below (with `motion: null` until it has its own clips: a
+ * still-only pack never mounts the dusk player over a different painting).
  *
  * Tablet and mobile keep the v3.2 collages whatever the pack (still.ts).
  * See docs/hero-player.md "Time of day".
  */
 import { parseScenePattern } from "./scene-id";
-import { STILL_ALTS, STILL_SOURCES, type StillSource } from "./still";
+import {
+  STILL_ALTS,
+  STILL_SOURCES,
+  v12LaptopAlt,
+  type StillSource,
+} from "./still";
 import type { Activity, Base, Spot, TimeOfDay, Weather } from "./vocab";
 
 /** Hero motion sets the player can play. Only the dusk set exists. */
@@ -53,7 +60,7 @@ export interface HeroPack {
 
 const LAPTOP = STILL_SOURCES.find((s) => s.breakpoint === "laptop")!;
 
-/** Today's hero: the V12 dusk room with the polished painted character. */
+/** The dusk hero (and the fallback): the V12 dusk room with the polished painted character and its motion. */
 const DUSK = {
   id: "desk-coding-dusk-clear",
   serves: {
@@ -80,25 +87,78 @@ export type StillOnlyHeroPack = HeroPack & { motion: null };
  */
 export type HeroPackRegistry = readonly [typeof DUSK, ...StillOnlyHeroPack[]];
 
-/*
- * The registry. Add a pack here (one entry) when its art is LOCKED, e.g.:
- *   {
- *     id: "desk-coding-morning-clear",
- *     serves: { base: "home-office", spot: "desk", activity: "coding",
- *               time: "morning", weather: "*" },
- *     laptop: {
- *       srcSet: [
- *         { src: "/scene/home-office.desk.coding.morning.clear/laptop-960.webp", width: 960 },
- *         { src: "/scene/home-office.desk.coding.morning.clear/laptop-1440.webp", width: 1440 },
- *       ],
- *       alt: "Painted scene in the morning: ...",
- *     },
- *     motion: null,
- *     lock: "LOCK_PAINTED_CHAR_STILL_MORNING_V1",
- *   },
- * First match wins, so list specific weathers before "*".
+/**
+ * A still-only home-office desk/coding pack for one phase (any weather):
+ * files in public/scene/home-office.desk.coding.<time>.clear/, copied byte
+ * for byte from the lock record (hero-packs-guard.test.ts pins the sha256).
  */
-export const HERO_PACKS: HeroPackRegistry = [DUSK];
+const deskStill = (
+  time: Exclude<TimeOfDay, "dusk">,
+  lock: string,
+  alt: string,
+): StillOnlyHeroPack => {
+  const dir = `/scene/home-office.desk.coding.${time}.clear`;
+  return {
+    id: `desk-coding-${time}-any`,
+    serves: {
+      base: "home-office",
+      spot: "desk",
+      activity: "coding",
+      time,
+      weather: "*",
+    },
+    laptop: {
+      srcSet: [
+        { src: `${dir}/laptop-960.webp`, width: 960 },
+        { src: `${dir}/laptop-1440.webp`, width: 1440 },
+      ],
+      alt,
+    },
+    motion: null,
+    lock: `LOCK_PAINTED_CHAR_TOD_${lock}_STILL (+ LOCK_ROOM_M2_V12)`,
+  };
+};
+
+const TREES = "a window onto trees in";
+
+/*
+ * The registry, dusk first (the fallback), then day order. Add a pack here
+ * (one entry) when its art is LOCKED. First match wins, so list specific
+ * weathers before "*".
+ */
+export const HERO_PACKS: HeroPackRegistry = [
+  DUSK,
+  deskStill(
+    "dawn",
+    "DAWN",
+    v12LaptopAlt("at dawn", `${TREES} pale blue first light`),
+  ),
+  deskStill(
+    "morning",
+    "MORNING",
+    v12LaptopAlt("in the morning", `${TREES} bright morning light`, "a"),
+  ),
+  deskStill(
+    "noon",
+    "MIDDAY",
+    v12LaptopAlt("at noon", `${TREES} clear midday light`, "a"),
+  ),
+  deskStill(
+    "afternoon",
+    "AFTERNOON",
+    v12LaptopAlt("in the afternoon", `${TREES} warm afternoon light`, "a"),
+  ),
+  deskStill(
+    "golden-hour",
+    "GOLDEN_HOUR",
+    v12LaptopAlt("at golden hour", `${TREES} low golden sunlight`, "a"),
+  ),
+  deskStill(
+    "night",
+    "NIGHT",
+    v12LaptopAlt("at night", "a dark window onto trees under a starry sky"),
+  ),
+];
 
 /**
  * Registry invariants (review N4), as a list of problems (empty = valid):

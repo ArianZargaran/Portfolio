@@ -1,9 +1,16 @@
-/* Time of day (Ari card t1046s5717): the hero now follows the
-   server-resolved pack, and with only the dusk pack installed it must look
-   and load EXACTLY as f957824 did, at whatever phase the server clock is in
-   (the run logs the Chicago time). The fixture hero-tod-f957824.json was
-   recorded by this same spec against a production build of f957824
-   (CYPRESS_HERO_TOD_RECORD=1); here every field is compared to it.
+/* Time of day (Ari cards t1046s5717, t1051s5818 / t1051s5828): the hero
+   follows the server-resolved pack. The run logs the Chicago time, the
+   phase /api/scene-state reports and the pack the server rendered.
+
+   - When the server shows the DUSK pack, the hero must look and load
+     EXACTLY as f957824 did: every field is compared to the fixture
+     hero-tod-f957824.json, recorded by this same spec against a
+     production build of f957824 (CYPRESS_HERO_TOD_RECORD=1).
+   - At any other phase the laptop shows that phase's still-only desk pack
+     (public/scene/home-office.desk.coding.<phase>.clear/): its still, no
+     clip, no player; tablet and mobile still match the fixture exactly
+     (the collages do not change with the phase), and the deep-link markup
+     equals the fixture with only the laptop still and its alt swapped.
 
    Per viewport: the server-rendered scene markup, the stills and clips the
    browser fetched (hashed names, so the bytes are the same files), the
@@ -37,6 +44,11 @@ const VIEWS = {
   mobile: [390, 844],
 } as const;
 const snap: Snapshot = { ssr: {}, views: {} };
+/** The phase of the laptop still the server rendered ("dusk" = dusk pack). */
+let shownPhase = "";
+/** Laptop still directory per phase (the dusk pack's is the f957824 one). */
+const STILL_DIR =
+  /\/scene\/home-office\.desk\.coding\.([a-z-]+)\.clear\/laptop-1440\.webp/;
 const base = (u: string) => u.split("?")[0].split("/").pop()!;
 const HYDRATION = /Minified React error #(418|423|425)|hydrat|did not match/i;
 
@@ -48,9 +60,14 @@ const chicagoNow = () =>
     minute: "2-digit",
   }).format(new Date());
 
-describe("hero time of day: identical to f957824 at the current phase", () => {
+describe("hero time of day: the current phase's pack (dusk = identical to f957824)", () => {
   before(() => {
-    cy.task("log", `hero-tod: server clock ${chicagoNow()} CT`);
+    cy.request("/api/scene-state").then((res) => {
+      cy.task(
+        "log",
+        `hero-tod: server clock ${chicagoNow()} CT; /api/scene-state time ${res.body.time}`,
+      );
+    });
   });
 
   it("server-rendered scene markup: home and a deep link", () => {
@@ -60,7 +77,15 @@ describe("hero time of day: identical to f957824 at the current phase", () => {
         const scene = doc.querySelector(".scene");
         expect(scene !== null, `${url} has .scene`).to.eq(true);
         snap.ssr[url] = scene!.outerHTML;
+        const m = STILL_DIR.exec(scene!.outerHTML);
+        expect(m, `${url} renders a desk.coding laptop still`).to.not.eq(null);
+        if (url === "/") shownPhase = m![1];
+        else
+          expect(m![1], "the deep link shows the same pack").to.eq(shownPhase);
       });
+    cy.then(() =>
+      cy.task("log", `hero-tod: server rendered the ${shownPhase} pack`),
+    );
   });
 
   for (const [name, [w, h]] of Object.entries(VIEWS))
@@ -97,10 +122,18 @@ describe("hero time of day: identical to f957824 at the current phase", () => {
         const img = $img[0] as HTMLImageElement;
         expect(img.complete && img.currentSrc).to.be.ok;
       });
-      if (name === "laptop")
-        cy.get(".hero[data-state=live][data-reactions=ready]", {
-          timeout: 20_000,
+      if (name === "laptop") {
+        if (shownPhase === "dusk")
+          cy.get(".hero[data-state=live][data-reactions=ready]", {
+            timeout: 20_000,
+          });
+        // The shown still is the pack the server rendered.
+        cy.get(".scene-still_img").should(($img) => {
+          expect(($img[0] as HTMLImageElement).currentSrc).to.contain(
+            `/scene/home-office.desk.coding.${shownPhase}.clear/laptop-`,
+          );
         });
+      }
       // eslint-disable-next-line cypress/no-unnecessary-waiting -- a quiet window: nothing else may be requested
       cy.wait(1500);
       cy.window().then((win) => {
@@ -152,12 +185,47 @@ describe("hero time of day: identical to f957824 at the current phase", () => {
         return;
       }
       cy.readFile<Snapshot>(FIXTURE).then((was) => {
+        const STILLS =
+          /^(laptop-(960|1440)|tablet-820|mobile-(390|780))\.webp$/;
+        if (shownPhase !== "dusk") {
+          // A still-only desk pack: same markup with only the laptop still
+          // directory and its alt swapped; no clip, no player on laptop;
+          // tablet and mobile identical to f957824.
+          const swap = (html: string) =>
+            html
+              .split("/scene/home-office.desk.coding.dusk.clear/")
+              .join(`/scene/home-office.desk.coding.${shownPhase}.clear/`)
+              .replace(
+                /aria-label="Painted scene at dusk: in his[^"]*"/,
+                "ALT",
+              );
+          const dropAlt = (html: string) =>
+            html.replace(
+              /aria-label="Painted scene [^"]*: in his[^"]*"/,
+              "ALT",
+            );
+          for (const url of Object.keys(was.ssr))
+            expect(dropAlt(snap.ssr[url]), url).to.eq(swap(was.ssr[url]));
+          const laptop = snap.views.laptop;
+          expect(laptop.still).to.match(/^laptop-(960|1440)\.webp$/);
+          expect(laptop.clips, "no clip for a still-only pack").to.deep.eq([]);
+          expect(laptop.hero, "no player for a still-only pack").to.eq(null);
+          for (const i of laptop.images) expect(i).to.match(STILLS);
+          for (const name of ["tablet", "mobile"]) {
+            const { images, ...now } = snap.views[name];
+            const { images: _was, ...then } = was.views[name];
+            expect(now, name).to.deep.eq(then);
+            expect(images, name).to.include(now.still);
+          }
+          for (const v of Object.keys(VIEWS))
+            for (const o of snap.views[v].other)
+              expect(o, v).to.match(/^\/__manifest\?paths=/);
+          return;
+        }
         expect(snap.ssr).to.deep.eq(was.ssr);
         // `images` is compared as "the shown still + only other stills":
         // the AUT iframe sometimes starts at the previous viewport and the
         // browser fetches that breakpoint's still too (see the note above).
-        const STILLS =
-          /^(laptop-(960|1440)|tablet-820|mobile-(390|780))\.webp$/;
         for (const name of Object.keys(VIEWS)) {
           const { images, ...now } = snap.views[name];
           const { images: _was, ...then } = was.views[name];

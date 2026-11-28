@@ -1,4 +1,9 @@
-import { HERO_PACKS, type HeroPack } from "~/scene/hero-packs";
+import {
+  FALLBACK_HERO_PACK,
+  HERO_PACKS,
+  heroPacksCanVary,
+  type HeroPack,
+} from "~/scene/hero-packs";
 import type { TimeOfDay } from "~/scene/vocab";
 
 import { MockCalendarProvider, NoCalendarProvider } from "./calendar/mock";
@@ -33,6 +38,19 @@ const PHASE_TIMES: [TimeOfDay, number, number][] = [
 ];
 
 const DUSK_ID = "desk-coding-dusk-clear";
+/** The dusk pack alone: the registry before the six desk packs shipped.
+    Synthetic registries start from it so they test the rules, not the art. */
+const DUSK_ONLY: readonly HeroPack[] = [FALLBACK_HERO_PACK];
+/** The real pack per phase (t1051s5818 / t1051s5828). */
+const REAL: Record<TimeOfDay, string> = {
+  dawn: "desk-coding-dawn-any",
+  morning: "desk-coding-morning-any",
+  noon: "desk-coding-noon-any",
+  afternoon: "desk-coding-afternoon-any",
+  "golden-hour": "desk-coding-golden-hour-any",
+  dusk: DUSK_ID,
+  night: "desk-coding-night-any",
+};
 const pack = (
   id: string,
   spot: HeroPack["serves"]["spot"],
@@ -45,9 +63,9 @@ const pack = (
   motion: null,
   lock: "TEST",
 });
-/** Today's registry plus desk packs for morning, noon and night. */
+/** The dusk pack plus test desk packs for morning, noon and night. */
 const FUTURE = [
-  ...HERO_PACKS,
+  ...DUSK_ONLY,
   pack("desk-morning", "desk", "coding", "morning"),
   pack("desk-noon", "desk", "coding", "noon"),
   pack("desk-night", "desk", "coding", "night"),
@@ -75,24 +93,30 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("resolveHeroPack: dormant today (only the dusk pack)", () => {
+describe("resolveHeroPack: dormant with the dusk pack alone", () => {
   it("never calls resolveScene, never builds deps, never reads the clock", async () => {
     const fetchSpy = noNet();
     const resolve = vi.fn();
     const deps = vi.fn();
     const now = vi.fn(() => at(9));
-    expect(await resolveHeroPack({ resolve, deps, now })).toBeUndefined();
-    expect(await resolveHeroPack()).toBeUndefined(); // real defaults
+    expect(
+      await resolveHeroPack({ resolve, deps, now, registry: DUSK_ONLY }),
+    ).toBeUndefined();
     expect(resolve).not.toHaveBeenCalled();
     expect(deps).not.toHaveBeenCalled();
     expect(now).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
+
+  it("the real registry (seven packs) is active", () => {
+    expect(heroPacksCanVary(HERO_PACKS)).toBe(true);
+    expect(heroPacksCanVary()).toBe(true);
+  });
 });
 
 describe("what an empty calendar resolves to (docs/hero-player.md)", () => {
   it.each(PHASE_TIMES)(
-    "%s (%i:%i CT): scene ID per DEFAULT_SCENES; hero = dusk today",
+    "%s (%i:%i CT): scene ID per DEFAULT_SCENES; hero = that phase's pack",
     async (phase, h, mi) => {
       noNet();
       const now = at(h, mi);
@@ -114,16 +138,18 @@ describe("what an empty calendar resolves to (docs/hero-player.md)", () => {
         time: phase,
         source: "default",
       });
-      // Today's registry: dormant, the client renders dusk.
-      expect(
-        await resolveHeroPack({ now: () => now, deps: () => d }),
-      ).toBeUndefined();
-      // Forced through with today's packs only: still dusk.
+      // The real registry: morning and golden-hour are exact packs; dawn,
+      // noon, afternoon and night come through the desk fallback; dusk is
+      // the dusk pack.
+      expect(await resolveHeroPack({ now: () => now, deps: () => d })).toBe(
+        REAL[phase],
+      );
+      // Forced through with the dusk pack alone: dusk.
       expect(
         await resolveHeroPack({
           now: () => now,
           deps: () => d,
-          registry: [...HERO_PACKS, pack("unused", "bed", "resting", "dawn")],
+          registry: [...DUSK_ONLY, pack("unused", "bed", "resting", "dawn")],
         }),
       ).toBe(DUSK_ID);
     },
@@ -180,6 +206,47 @@ describe("what an empty calendar resolves to (docs/hero-player.md)", () => {
   });
 });
 
+describe("real registry: calendar events (golden hour, t1051s5828)", () => {
+  const eventAt = (summary: string) => ({
+    ...emptyCalendarDeps(),
+    calendar: new MockCalendarProvider([
+      { summary, start: at(0), end: at(23, 59) },
+    ]),
+  });
+
+  it("an explicit golden-hour event shows the golden-hour pack at any clock time", async () => {
+    noNet();
+    for (const [h, mi] of [
+      [9, 0],
+      [21, 0],
+    ] as const)
+      expect(
+        await resolveHeroPack({
+          now: () => at(h, mi),
+          deps: () => eventAt("home-office.desk.coding.golden-hour.rain.v1"),
+        }),
+      ).toBe(REAL["golden-hour"]);
+  });
+
+  it("a * event follows the clock into golden hour; a misspelt one is skipped", async () => {
+    noNet();
+    expect(
+      await resolveHeroPack({
+        now: () => at(16, 45),
+        deps: () => eventAt("home-office.couch.resting.*.*.v1"),
+      }),
+    ).toBe(REAL["golden-hour"]);
+    // golden_hour is not a time: the event is skipped and the 09:00 default
+    // (morning) is shown.
+    expect(
+      await resolveHeroPack({
+        now: () => at(9, 0),
+        deps: () => eventAt("home-office.desk.coding.golden_hour.rain.v1"),
+      }),
+    ).toBe(REAL.morning);
+  });
+});
+
 describe("desk fallback per phase (Ari card t1049s5736, option B)", () => {
   /** A test desk pack for every phase; dusk's is DUSK itself (entry 0). */
   const DESK: Record<TimeOfDay, string> = {
@@ -221,11 +288,11 @@ describe("desk fallback per phase (Ari card t1049s5736, option B)", () => {
     "%s (%i:%i CT), empty calendar: that phase's desk pack; dusk without one",
     async (phase, h, mi) => {
       noNet();
-      expect(await resolveAt(h, mi, [...HERO_PACKS, ...deskPacks()])).toBe(
+      expect(await resolveAt(h, mi, [...DUSK_ONLY, ...deskPacks()])).toBe(
         DESK[phase],
       );
       // Without this phase's desk pack (the others present): dusk.
-      expect(await resolveAt(h, mi, [...HERO_PACKS, ...deskPacks(phase)])).toBe(
+      expect(await resolveAt(h, mi, [...DUSK_ONLY, ...deskPacks(phase)])).toBe(
         DUSK_ID,
       );
     },
@@ -244,11 +311,11 @@ describe("desk fallback per phase (Ari card t1049s5736, option B)", () => {
           sceneId: `${scene}.${phase}.clear.v1`,
           source: "calendar",
         });
-        expect(await resolveAt(h, mi, [...HERO_PACKS, ...deskPacks()], d)).toBe(
+        expect(await resolveAt(h, mi, [...DUSK_ONLY, ...deskPacks()], d)).toBe(
           DESK[phase],
         );
         expect(
-          await resolveAt(h, mi, [...HERO_PACKS, ...deskPacks(phase)], d),
+          await resolveAt(h, mi, [...DUSK_ONLY, ...deskPacks(phase)], d),
         ).toBe(DUSK_ID);
       }
     },
@@ -257,7 +324,7 @@ describe("desk fallback per phase (Ari card t1049s5736, option B)", () => {
   it("an event's own phase picks the desk pack, not the clock", async () => {
     noNet();
     const d = eventDeps("home-office.couch.resting.night.rain.v1");
-    expect(await resolveAt(9, 0, [...HERO_PACKS, ...deskPacks()], d)).toBe(
+    expect(await resolveAt(9, 0, [...DUSK_ONLY, ...deskPacks()], d)).toBe(
       "test-desk-night",
     );
   });
@@ -266,7 +333,7 @@ describe("desk fallback per phase (Ari card t1049s5736, option B)", () => {
     noNet();
     const kitchenNoon = pack("test-kitchen-noon", "kitchen", "eating", "noon");
     expect(
-      await resolveAt(12, 30, [...HERO_PACKS, ...deskPacks(), kitchenNoon]),
+      await resolveAt(12, 30, [...DUSK_ONLY, ...deskPacks(), kitchenNoon]),
     ).toBe("test-kitchen-noon");
   });
 });

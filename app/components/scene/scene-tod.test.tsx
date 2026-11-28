@@ -6,9 +6,11 @@ import { hydrate, ssr } from "../../../test/ssr-harness";
 import baseline from "./__fixtures__/scene-ssr.f957824.json";
 import { SceneShell } from "./scene-shell";
 
-/* Time of day (t1046s5717): with only the dusk pack, the hero renders
-   EXACTLY the f957824 markup whatever the server resolved, and hydrates
-   without a mismatch. The baseline is renderToString of f957824's
+/* Time of day (t1046s5717): whenever the hero shows the dusk pack (the
+   server picked dusk, sent no or an unknown pack id, or the error boundary
+   has no root data), it renders EXACTLY the f957824 markup and hydrates
+   without a mismatch. The six still-only packs are in
+   scene-tod-pack.test.tsx. The baseline is renderToString of f957824's
    SceneShell through the same harness (home with motion, /work deep link). */
 
 const pages = [
@@ -17,7 +19,7 @@ const pages = [
 ];
 const features = DEFAULT_FEATURES;
 const ROOT_DATA = {
-  "dormant (no heroPack, today's loader)": { features },
+  "no heroPack key (dusk-only registry)": { features },
   "server picked dusk": { features, heroPack: FALLBACK_HERO_PACK.id },
   "unknown pack id": { features, heroPack: "desk-coding-morning-clear" },
   "error boundary (no root data)": undefined,

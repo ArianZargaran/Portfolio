@@ -1,4 +1,5 @@
-import { existsSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 import {
@@ -17,7 +18,8 @@ import {
      budget. There was no still budget before (check:media covers clips
      only); this one is documented in docs/hero-player.md "Time of day". */
 
-/** Laptop still budget per width, bytes (dusk today: 59,994 / 127,550). */
+/** Laptop still budget per width, bytes (dusk: 59,994 / 127,550; the six
+    desk stills peak at 67,724 / 134,434). */
 const LAPTOP_STILL_BUDGET: Record<number, number> = {
   960: 80_000,
   1440: 160_000,
@@ -46,7 +48,7 @@ const still = (id: string, motion: HeroPack["motion"] = null): HeroPack => ({
 });
 
 describe("hero pack registry guard (review N4)", () => {
-  it("today's registry is valid", () => {
+  it("the registry (dusk + six desk packs) is valid", () => {
     expect(validateHeroRegistry(HERO_PACKS)).toEqual([]);
   });
 
@@ -132,9 +134,56 @@ describe("every pack's laptop still files exist and fit the budget", () => {
         expect(statSync(file).size).toBeGreaterThan(1_000);
       });
 
-  it("covers both dusk stills (960 and 1440 px)", () => {
+  it("covers 14 stills: 960 and 1440 px for each of the seven packs", () => {
     expect(
       HERO_PACKS.flatMap((p) => p.laptop.srcSet.map((s) => s.width)),
-    ).toEqual([960, 1440]);
+    ).toEqual(Array.from({ length: 7 }, () => [960, 1440]).flat());
+  });
+});
+
+/* The six desk stills are copied byte for byte from their lock records
+   (LOCK_PAINTED_CHAR_TOD_*_STILL; handoff v3 sha table). A re-encode,
+   resize or metadata strip changes the hash and fails here. */
+const LOCKED_SHA256: Record<string, string> = {
+  "home-office.desk.coding.dawn.clear/laptop-1440.webp":
+    "b792418d69d441a26d826095d9e9975764c3caddd0b2a42e50c7083d825cf527",
+  "home-office.desk.coding.dawn.clear/laptop-960.webp":
+    "76ff84ee1ade40eefd63621043ba0d30fd60508ee0ff93fd223ceff38fcefd2f",
+  "home-office.desk.coding.morning.clear/laptop-1440.webp":
+    "41381d45729279c5b22e5fe57eedd618f23d5d1b1795b40d178f24b4511c8f91",
+  "home-office.desk.coding.morning.clear/laptop-960.webp":
+    "b5fe86b9d53a3c8cbb4495fc7fa16022f796d2366bc2bd70c72790846883ee9b",
+  "home-office.desk.coding.noon.clear/laptop-1440.webp":
+    "072a37616b40d43f9f1b3eceb919794adcef24874c7bea681587d5049f781c71",
+  "home-office.desk.coding.noon.clear/laptop-960.webp":
+    "2126fe1d47a9cea4465ab4b8c4d1831e78aa72d910edf4fdd42d29b5ce2423fe",
+  "home-office.desk.coding.afternoon.clear/laptop-1440.webp":
+    "cccf4869bc934e2f09ddeb7171b879b6a586b09ffbc41e731650969d87e39fca",
+  "home-office.desk.coding.afternoon.clear/laptop-960.webp":
+    "5e9dbcdb0101685d321e323c433a2653095bc61625fedd211437a6b27e55aef1",
+  "home-office.desk.coding.golden-hour.clear/laptop-1440.webp":
+    "816f96c39fcddd7dab0eba7548761fb2baaff02374a3b80a445e6d7c27245998",
+  "home-office.desk.coding.golden-hour.clear/laptop-960.webp":
+    "32453c1eace8e8a7b9223d1205d4ea8ecbb4c606c3afdf680f4bbc45f6fac7e7",
+  "home-office.desk.coding.night.clear/laptop-1440.webp":
+    "a1bfeb501522849a29a9ea77a14a26b005cdecff9c47437dac3fe66c6e730225",
+  "home-office.desk.coding.night.clear/laptop-960.webp":
+    "134341ba3d3238e76c5e205337b1ea64082258b52f6c1147e7665052f243e0a2",
+};
+
+describe("the six desk stills are the locked bytes (sha256)", () => {
+  it("the registry's non-dusk stills are exactly these 12 files", () => {
+    expect(
+      HERO_PACKS.slice(1)
+        .flatMap((p) =>
+          p.laptop.srcSet.map((s) => s.src.replace("/scene/", "")),
+        )
+        .sort(),
+    ).toEqual(Object.keys(LOCKED_SHA256).sort());
+  });
+
+  it.each(Object.entries(LOCKED_SHA256))("%s", (rel, sha) => {
+    const bytes = readFileSync(path.join(PUBLIC, "scene", rel));
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe(sha);
   });
 });
