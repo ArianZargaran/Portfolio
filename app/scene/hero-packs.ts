@@ -131,7 +131,7 @@ export const HERO_PACKS: HeroPackRegistry = [
   deskStill(
     "dawn",
     "DAWN",
-    v12LaptopAlt("at dawn", `${TREES} pale blue first light`),
+    v12LaptopAlt("at dawn", `${TREES} soft lilac first light`),
   ),
   deskStill(
     "morning",
@@ -151,7 +151,7 @@ export const HERO_PACKS: HeroPackRegistry = [
   deskStill(
     "golden-hour",
     "GOLDEN_HOUR",
-    v12LaptopAlt("at golden hour", `${TREES} low golden sunlight`, "a"),
+    v12LaptopAlt("at golden hour", `${TREES} warm, low light`, "a"),
   ),
   deskStill(
     "night",

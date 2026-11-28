@@ -120,7 +120,7 @@ describe("hero pack registry", () => {
     );
     const trees = "a window onto trees in";
     expect(alt).toEqual({
-      dawn: v12LaptopAlt("at dawn", `${trees} pale blue first light`),
+      dawn: v12LaptopAlt("at dawn", `${trees} soft lilac first light`),
       morning: v12LaptopAlt(
         "in the morning",
         `${trees} bright morning light`,
@@ -134,7 +134,7 @@ describe("hero pack registry", () => {
       ),
       "golden-hour": v12LaptopAlt(
         "at golden hour",
-        `${trees} low golden sunlight`,
+        `${trees} warm, low light`,
         "a",
       ),
       dusk: STILL_ALTS.laptop,
