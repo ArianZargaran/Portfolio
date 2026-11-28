@@ -1,6 +1,8 @@
 /* Time of day (Ari cards t1046s5717, t1051s5818 / t1051s5828): the hero
-   follows the server-resolved pack. The run logs the Chicago time, the
-   phase /api/scene-state reports and the pack the server rendered.
+   follows the server-resolved pack. The run logs the Cypress runner's
+   Chicago time (not the server's: e2e may pin the server Date; see
+   scripts/e2e/), the phase /api/scene-state reports, and the pack the
+   server rendered. The shown pack must equal that phase.
 
    - When the server shows the DUSK pack, the hero must look and load
      EXACTLY as f957824 did: every field is compared to the fixture
@@ -46,6 +48,8 @@ const VIEWS = {
 const snap: Snapshot = { ssr: {}, views: {} };
 /** The phase of the laptop still the server rendered ("dusk" = dusk pack). */
 let shownPhase = "";
+/** The time /api/scene-state reported for this run (the server's slot). */
+let apiTime = "";
 /** Laptop still directory per phase (the dusk pack's is the f957824 one). */
 const STILL_DIR =
   /\/scene\/home-office\.desk\.coding\.([a-z-]+)\.clear\/laptop-1440\.webp/;
@@ -63,9 +67,10 @@ const chicagoNow = () =>
 describe("hero time of day: the current phase's pack (dusk = identical to f957824)", () => {
   before(() => {
     cy.request("/api/scene-state").then((res) => {
+      apiTime = res.body.time as string;
       cy.task(
         "log",
-        `hero-tod: server clock ${chicagoNow()} CT; /api/scene-state time ${res.body.time}`,
+        `hero-tod: runner clock ${chicagoNow()} CT; /api/scene-state time ${apiTime}`,
       );
     });
   });
@@ -79,8 +84,14 @@ describe("hero time of day: the current phase's pack (dusk = identical to f95782
         snap.ssr[url] = scene!.outerHTML;
         const m = STILL_DIR.exec(scene!.outerHTML);
         expect(m, `${url} renders a desk.coding laptop still`).to.not.eq(null);
-        if (url === "/") shownPhase = m![1];
-        else
+        if (url === "/") {
+          shownPhase = m![1];
+          // Desk-coding default or desk fallback: the visible pack's phase
+          // is the slot, not necessarily the resolved scene (kitchen/couch).
+          expect(shownPhase, "shown pack matches /api/scene-state time").to.eq(
+            apiTime,
+          );
+        } else
           expect(m![1], "the deep link shows the same pack").to.eq(shownPhase);
       });
     cy.then(() =>
