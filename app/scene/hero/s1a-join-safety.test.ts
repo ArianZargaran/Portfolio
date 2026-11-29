@@ -39,6 +39,8 @@ import {
 const FPS = BASE_LOOP.fps;
 const N = BASE_LOOP.frames;
 const tOf = (abs: number) => abs / FPS;
+/** S1a is a reaction: its tests run with no auto-rotation clip (S1b) on screen. */
+const NO_ROTATION: Rotation = [null, null, null, null];
 const S1A = Object.fromEntries(
   ENTRY_JOINS.map((k) => [k, ACTIONS[`s1a.k${k}`]]),
 ) as Record<EntryJoin, ActionDef>;
@@ -56,7 +58,8 @@ function simulate(
     reactionId?: "glance-up" | "sip";
   } = {},
 ) {
-  const rotation = opts.rotation ?? heroRotation(false);
+  // These tests are about the S1a reaction: no rotation clip (the S1b bounce) in the way.
+  const rotation = opts.rotation ?? NO_ROTATION;
   const env = opts.env ?? {};
   let q: QueueState = request(
     initialQueue(),
@@ -311,7 +314,7 @@ describe("S1a v2: mutation tests (a wrong-entry S1a is caught)", () => {
     }
   });
 
-  it("the rotation never auto-plays S1a (visitor reaction only)", () => {
+  it("the rotation never auto-plays S1a (visitor reaction only); its only clips are the nod and the S1b bounce", () => {
     for (const r of [heroRotation(false), heroRotation(true)])
       expect(
         r.filter((id): id is ActionId => !!id && id.startsWith("s1a.")),

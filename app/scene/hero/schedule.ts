@@ -27,13 +27,15 @@ export { absFrameAt, driftFrames, frameTime } from "./clock";
  * scene realigns every 72 s.
  *   cycle 0: typing only
  *   cycle 1: typing, music nod cutting in at f180 (clip i60-131) into cycle 2
- *   cycle 2: typing (nod returns at the f36 join); no bounce until S1b locks
+ *   cycle 2: typing (nod returns at the f36 join), then the strong bounce v3
+ *            (S1b, locked t1066s5979) baked for the f72 join: f72-f107, which
+ *            clears the nod's clip (it ends on f35 + 1 = the f36 join)
  * S1a (glance-up) and T6 (speaker groove) are visitor reactions only
  * (queen-poster, headphones), never rotated.
  *   cycle 3: typing only
  */
 export type Rotation = (ActionId | null)[];
-export const HERO_ROTATION: Rotation = [null, "nod.k180", null, null];
+export const HERO_ROTATION: Rotation = [null, "nod.k180", "s1b.k72", null];
 
 /**
  * The rotation the player runs. PLAN §3: E2 (the nod) is out of the

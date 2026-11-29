@@ -112,7 +112,7 @@ const variants = () => net.fetched().filter((id) => /^(s1a|t6)\./.test(id));
 const bytes = (root: HTMLElement) => Number(root.dataset.bytes);
 
 describe("HeroPlayer code split (change 1)", () => {
-  it("renders only the loop; the reactions chunk appends the 13 installed action clips after the first frame", async () => {
+  it("renders only the loop; the reactions chunk appends the 31 installed action clips (nod, 6 each of S1a, T6, S1b, T2 and the unlocked S5) after the first frame", async () => {
     const { container, root } = await mountHero(<HeroPlayer />);
     expect(root.dataset.state).toBe("live");
     expect(root.dataset.reactions).toBe("ready");
@@ -120,8 +120,10 @@ describe("HeroPlayer code split (change 1)", () => {
       (v) => v.dataset.clip,
     );
     expect(clips).toEqual(["base", ...Object.keys(ACTIONS)]);
-    // No S1b / T2 clip (not locked); no action clip has a source yet.
-    expect(clips.some((c) => /^(s1b|t2)\./.test(c ?? ""))).toBe(false);
+    // S1b and T2 (locked) and S5 (unlocked) are in; no action clip has a source yet.
+    expect(clips).toHaveLength(32);
+    for (const f of ["s1b", "t2", "s5"])
+      expect(clips.filter((c) => c?.startsWith(`${f}.`))).toHaveLength(6);
     for (const id of Object.keys(ACTIONS)) {
       const v = clipEl(container, id);
       expect(v.preload).toBe("none");
@@ -641,7 +643,7 @@ describe("HeroPlayer E2 egg (M4)", () => {
 });
 
 describe("HeroPlayer rotation prefetch flag (FEATURE_HERO_ROTATION_PREFETCH)", () => {
-  // Draft rotation [null, "nod.k180", null, null]: the nod's clip starts at
+  // Draft rotation [null, "nod.k180", "s1b.k72", null]: the nod's clip starts at
   // 33 s (cycle 1, f180), so the 6 s look-ahead fetches it from 27 s.
   it("off (default): the rotation never fetches or plays an unfetched clip", async () => {
     const play = vi.fn(() => Promise.resolve());
@@ -660,10 +662,12 @@ describe("HeroPlayer rotation prefetch flag (FEATURE_HERO_ROTATION_PREFETCH)", (
     expect(net.fetched()).toEqual(["typing", "nod.k180"]);
   });
 
-  it("on, default rotation (no nod, review N1): nothing but typing is ever buffered", async () => {
+  it("on, default rotation (no nod, review N1): only the S1b bounce (cycle 2, f72) is buffered, 6 s ahead", async () => {
     await mountHero(<HeroPlayer rotationPrefetch />);
-    tick(80_000);
+    tick(35_000); // the bounce starts at 2 * 18 + 6 = 42 s
     expect(net.fetched()).toEqual(["typing"]);
+    tick(45_000);
+    expect(net.fetched()).toEqual(["typing", "s1b.k72"]);
   });
 });
 

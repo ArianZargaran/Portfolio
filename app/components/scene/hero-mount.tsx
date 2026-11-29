@@ -40,11 +40,14 @@ function afterLoadAndIdle(cb: () => void): () => void {
 export function HeroMount({
   rotationPrefetch = false,
   rotationNod = false,
+  s5Phone = false,
 }: {
   /** FEATURE_HERO_ROTATION_PREFETCH (off by default). */
   rotationPrefetch?: boolean;
   /** FEATURE_HERO_ROTATION_NOD (off by default). */
   rotationNod?: boolean;
+  /** FEATURE_HERO_S5_PHONE (off by default; S5 is not locked). */
+  s5Phone?: boolean;
 }) {
   const [ready, setReady] = useState(false);
   const allowed = useMotionAllowed();
@@ -70,6 +73,7 @@ export function HeroMount({
         frozen={frozen}
         rotationPrefetch={rotationPrefetch}
         rotationNod={rotationNod}
+        s5Phone={s5Phone}
       />
     </Suspense>
   );

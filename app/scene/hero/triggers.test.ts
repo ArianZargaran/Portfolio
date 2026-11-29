@@ -160,13 +160,20 @@ describe("hero triggers (M5)", () => {
     off();
   });
 
-  it("only the poster triggers glance-up; no S1b / T2 triggers are wired", () => {
+  it("only the poster triggers glance-up; S1b has no trigger (rotation only), T2 is a timer, not a hotspot", () => {
     expect(
       Object.entries(HOTSPOT_REACTIONS).filter(([, r]) => r === "glance-up"),
     ).toEqual([["queen-poster", "glance-up"]]);
     expect(Object.values(HOTSPOT_REACTIONS)).not.toContain("strong-bounce");
     expect(Object.values(HOTSPOT_REACTIONS)).not.toContain("doze");
-    expect(Object.keys(TRIGGERS).sort()).toEqual(["dwellMs", "inViewRatio"]);
+    expect(Object.keys(TRIGGERS).sort()).toEqual([
+      "dozeReaction",
+      "dozeS",
+      "dwellMs",
+      "inViewRatio",
+    ]);
+    expect(TRIGGERS.dozeS).toBe(45);
+    expect(TRIGGERS.dozeReaction).toBe("doze");
   });
 
   it("no hover intent on touch or on devices that cannot hover", () => {
@@ -203,9 +210,8 @@ describe("hero triggers (M5)", () => {
     off();
   });
 
-  it("no idle, doze, tab-return, back-in-view or time-on-page requests on this install (S1b/T2 unlocked, sip has no clip)", () => {
-    expect(Object.keys(TRIGGERS).sort()).toEqual(["dwellMs", "inViewRatio"]);
-    const s = sink();
+  describe("doze (T2 v3, locked t1066s5979): 45 s without input while the scene is visible", () => {
+    let hidden = false;
     let cb: IntersectionObserverCallback = () => undefined;
     class FakeIO {
       constructor(c: IntersectionObserverCallback) {
@@ -214,33 +220,98 @@ describe("hero triggers (M5)", () => {
       observe = vi.fn();
       disconnect = vi.fn();
     }
-    const win = Object.assign(Object.create(window), {
-      IntersectionObserver: FakeIO,
-      document,
-    }) as Window;
-    let hidden = false;
-    Object.defineProperty(document, "hidden", {
-      configurable: true,
-      get: () => hidden,
+    const setup = () => {
+      const s = sink();
+      const win = Object.assign(Object.create(window), {
+        IntersectionObserver: FakeIO,
+        document,
+        setTimeout: window.setTimeout.bind(window),
+        clearTimeout: window.clearTimeout.bind(window),
+        addEventListener: window.addEventListener.bind(window),
+        removeEventListener: window.removeEventListener.bind(window),
+      }) as Window;
+      const off = wireTriggers(scene(), s, { hoverOK: false, win });
+      const see = (r: number) =>
+        cb(
+          [{ intersectionRatio: r } as IntersectionObserverEntry],
+          {} as never,
+        );
+      const vis = (h: boolean) => {
+        hidden = h;
+        document.dispatchEvent(new Event("visibilitychange"));
+      };
+      return { s, off, see, vis };
+    };
+    beforeEach(() => {
+      hidden = false;
+      Object.defineProperty(document, "hidden", {
+        configurable: true,
+        get: () => hidden,
+      });
     });
-    const off = wireTriggers(scene(), s, { hoverOK: false, win });
-    const io = {} as IntersectionObserver;
-    const see = (r: number) =>
-      cb([{ intersectionRatio: r } as IntersectionObserverEntry], io);
-    see(1);
-    vi.advanceTimersByTime(120_000); // idle 20 s, doze 45 s, sip 90 s: nothing
-    hidden = true;
-    document.dispatchEvent(new Event("visibilitychange"));
-    vi.advanceTimersByTime(60_000);
-    hidden = false;
-    document.dispatchEvent(new Event("visibilitychange")); // tab return
-    see(0.2);
-    see(0.6); // back in view
-    vi.advanceTimersByTime(120_000);
-    expect(s.request).not.toHaveBeenCalled();
-    expect(s.intent).not.toHaveBeenCalled();
-    off();
-    Reflect.deleteProperty(document, "hidden");
+    afterEach(() => Reflect.deleteProperty(document, "hidden"));
+
+    it("requests the doze at 45 s of quiet, once per quiet period, and nothing else", () => {
+      const { s, off, see } = setup();
+      see(1);
+      vi.advanceTimersByTime(44_999);
+      expect(s.request).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(s.request).toHaveBeenCalledTimes(1);
+      expect(s.request).toHaveBeenCalledWith("doze");
+      vi.advanceTimersByTime(300_000); // no repeat in the same quiet period
+      expect(s.request).toHaveBeenCalledTimes(1);
+      // No idle bounce, no sip, no hover intent from the timers.
+      expect(s.intent).not.toHaveBeenCalled();
+      off();
+    });
+
+    it("any pointer, key, wheel or scroll input restarts the 45 s", () => {
+      const { s, off } = setup();
+      for (const type of [
+        "pointermove",
+        "pointerdown",
+        "keydown",
+        "wheel",
+        "scroll",
+      ]) {
+        vi.advanceTimersByTime(44_999);
+        expect(s.request).not.toHaveBeenCalled();
+        window.dispatchEvent(new Event(type)); // restarts the 45 s
+      }
+      vi.advanceTimersByTime(44_999);
+      expect(s.request).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(s.request).toHaveBeenCalledWith("doze");
+      off();
+    });
+
+    it("a hidden tab or a scene scrolled out of view never dozes; coming back restarts a fresh 45 s (no return reaction)", () => {
+      const { s, off, see, vis } = setup();
+      vi.advanceTimersByTime(30_000);
+      vis(true);
+      vi.advanceTimersByTime(120_000);
+      expect(s.request).not.toHaveBeenCalled();
+      vis(false); // tab return: no return bounce, a fresh doze timer
+      vi.advanceTimersByTime(44_999);
+      expect(s.request).not.toHaveBeenCalled();
+      see(0.2); // scrolled away: cancelled
+      vi.advanceTimersByTime(120_000);
+      expect(s.request).not.toHaveBeenCalled();
+      see(0.6); // back in view: fresh 45 s
+      vi.advanceTimersByTime(44_999);
+      expect(s.request).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(s.request.mock.calls).toEqual([["doze"]]);
+      off();
+    });
+
+    it("disposing clears the timer", () => {
+      const { s, off } = setup();
+      off();
+      vi.advanceTimersByTime(120_000);
+      expect(s.request).not.toHaveBeenCalled();
+    });
   });
 
   it("scrolled out of view: leave (disarms the E2 egg); a hidden tab cancels a pending dwell", () => {

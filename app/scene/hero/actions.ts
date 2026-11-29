@@ -24,10 +24,16 @@
  * and the T6 speaker groove v3, one baked clip per join `t6.k0` .. `t6.k180`
  * (Ari's lock t1029s5606, "Lock the speaker groove v3",
  * LOCK_PAINTED_CHAR_ACTION_T6_SPEAKER_GROOVE_V3, headphones hover/focus).
- * The S1b / T2 per-entry clips are NOT locked and are not installed;
- * their clips, triggers and tests are kept on the local branch
- * `hero-reactions-s1a-s1b-t2` and come back when they lock. Bounce v2
- * (inside the v5_2 lock record) is locked as an asset only and does not ship.
+ * The S1b strong bounce v3 (`s1b.k0` .. `s1b.k180`, 36 frames,
+ * LOCK_PAINTED_CHAR_ACTION_S1B_BOUNCE_STRONG_V3) and the T2 doze v3
+ * (`t2.k0` .. `t2.k180`, 72 frames, LOCK_PAINTED_CHAR_ACTION_T2_DOZE_V3) are
+ * locked "as they are" (Ari t1066s5979, locks_now34) and installed from the
+ * locks' own encodes: S1b plays in rotation cycle 2 (schedule.ts), T2 is the
+ * 45 s `doze` reaction (reactions.ts, triggers.ts). S5 (`s5.k0` .. `s5.k180`,
+ * 72 frames, phone reach v1) is NOT LOCKED: it is in the registry for review
+ * and its phone hotspot stays off unless FEATURE_HERO_S5_PHONE is on. Bounce
+ * v2 (inside the v5_2 lock record) is locked as an asset only and does not
+ * ship.
  *
  * To add an action: render and prove it with scripts/hero/variants.py, copy
  * the passing encodes into media/, record them in hero-media.build.json and
@@ -52,11 +58,16 @@ export type EntryJoin = (typeof ENTRY_JOINS)[number];
 
 /**
  * Action families: one per piece of art, one clip per entry within it.
- * Installed: the nod, S1a and T6 (S1b / T2 live on hero-reactions-s1a-s1b-t2
- * until they lock).
+ * Installed: the nod, S1a, T6, S1b and T2 (locked) and S5 (unlocked, flagged).
  */
-export type ActionFamily = "nod" | "s1a" | "t6";
-export type ActionId = "nod.k180" | `s1a.k${EntryJoin}` | `t6.k${EntryJoin}`;
+export type ActionFamily = "nod" | "s1a" | "t6" | "s1b" | "t2" | "s5";
+export type ActionId =
+  | "nod.k180"
+  | `s1a.k${EntryJoin}`
+  | `t6.k${EntryJoin}`
+  | `s1b.k${EntryJoin}`
+  | `t2.k${EntryJoin}`
+  | `s5.k${EntryJoin}`;
 
 export interface ActionDef {
   id: ActionId;
@@ -113,6 +124,24 @@ export const CLIP_BYTES: Record<
   "t6.k108": { av1: 92_401, h264: 126_160 },
   "t6.k144": { av1: 92_761, h264: 125_867 },
   "t6.k180": { av1: 93_327, h264: 125_541 },
+  "s1b.k0": { av1: 84_055, h264: 105_789 },
+  "s1b.k36": { av1: 84_570, h264: 107_407 },
+  "s1b.k72": { av1: 85_518, h264: 107_069 },
+  "s1b.k108": { av1: 83_968, h264: 107_044 },
+  "s1b.k144": { av1: 85_009, h264: 106_419 },
+  "s1b.k180": { av1: 85_541, h264: 105_763 },
+  "t2.k0": { av1: 116_403, h264: 149_294 },
+  "t2.k36": { av1: 112_743, h264: 149_019 },
+  "t2.k72": { av1: 113_697, h264: 149_717 },
+  "t2.k108": { av1: 112_399, h264: 149_624 },
+  "t2.k144": { av1: 113_786, h264: 150_736 },
+  "t2.k180": { av1: 113_337, h264: 148_200 },
+  "s5.k0": { av1: 119_614, h264: 152_209 },
+  "s5.k36": { av1: 114_773, h264: 144_781 },
+  "s5.k72": { av1: 115_463, h264: 141_781 },
+  "s5.k108": { av1: 114_354, h264: 141_868 },
+  "s5.k144": { av1: 116_989, h264: 144_805 },
+  "s5.k180": { av1: 118_019, h264: 145_197 },
 };
 
 const sources = (
@@ -125,8 +154,8 @@ const sources = (
   );
 
 /* Lock records the installed clips come from (Ari, cards t1003s5480,
-   t1014s5523 and t1029s5606; verified against portfolio-brain
-   tools/locks_now29.sha and tools/locks_now30.sha by
+   t1014s5523, t1029s5606, t1043s5696 (T6 rename) and t1066s5979; verified
+   against portfolio-brain tools/locks_now29.sha .. locks_now34.sha by
    scripts/hero/verify_locks.py, see docs/hero-player.md).
    THE single source of truth for these ids and shas: join-config.ts derives
    V5_2_LOCK_RECORD / V5_2_LOCK_SHA256 from LOCK_RECORDS.typing, and
@@ -145,17 +174,29 @@ export const LOCK_RECORDS = {
     sha256: "6de9b1acea9264c7f62a4c5d46f72c00bd2af177b9b646b0a9a151b185538027",
   },
   t6: {
-    record: "LOCK_PAINTED_CHAR_ACTION_T6_SPEAKER_GROOVE_V3",
-    sha256: "129bda2dd2c58afb35151b6a04dba9ac96ed56ed6d280afc0456dbf1673fa709",
+    record: "LOCK_PAINTED_CHAR_ACTION_T6_HEADPHONES_GROOVE_V3",
+    sha256: "2b9fe39264043bca3f975c652118f7b1f28d3090c4b33de0ac780774e0d30e69",
+  },
+  s1b: {
+    record: "LOCK_PAINTED_CHAR_ACTION_S1B_BOUNCE_STRONG_V3",
+    sha256: "428bbb13f3c3fba7966d6ec3b1ddd66e4b5f07a041677752fd5fdbe874366c4c",
+  },
+  t2: {
+    record: "LOCK_PAINTED_CHAR_ACTION_T2_DOZE_V3",
+    sha256: "cdf726291029a828d4470762d6a32794ab4dbb469a0f5905ef077a776780a319",
   },
 } as const;
+
+/** S5 has NO lock record: Ari approved the paint (t1066s5979), not a lock. */
+export const S5_UNLOCKED =
+  "UNLOCKED S5 phone reach v1 (designs/painted_char_action_S5_phone_check_t1066/v1, shown to Ari first)";
 
 const lockString = (l: { record: string; sha256: string }) =>
   `${l.record} (sha256 ${l.sha256})`;
 
 /**
- * A per-entry variant: 36 frames, clip frame i over base frame k + i,
- * returning on the join k + 36. Windows measured against the v5_2 loop with
+ * A per-entry variant: `frames` frames (36 by default), clip frame i over
+ * base frame k + i, returning on the join k + frames. Windows measured against the v5_2 loop with
  * the splice-proof rule (p99.9 <= 4, 0 px > 8): the first `enterFrames`
  * frames equal the loop at the start (all of them on the entry join k or
  * the frames right after it, so the ONLY join it cuts in on is k itself),
@@ -163,13 +204,15 @@ const lockString = (l: { record: string; sha256: string }) =>
  * ($HERO_REPORT/pipeline/m9b-dryrun-v5_2/identity_windows.json); T6: 2 / 3
  * (docs/hero-player.md, measured on the locked v3 frames).
  */
+type VariantFamily = Exclude<ActionFamily, "nod">;
 const variant = (
-  family: "s1a" | "t6",
+  family: VariantFamily,
   k: EntryJoin,
   label: string,
   exitFrames: number,
   lock: string,
   enterFrames: number,
+  frames: number,
 ): ActionDef => {
   const id = `${family}.k${k}` as ActionId;
   return {
@@ -177,26 +220,35 @@ const variant = (
     family,
     entry: k,
     label: `${label} (entry f${k})`,
-    frames: 36,
+    frames,
     fps: 12,
     spliceOffset: k,
     enterWindow: [0, enterFrames - 1],
-    exitWindow: [36 - exitFrames, 35],
-    clip: { sources: sources(id), firstFrame: 0, frames: 36 },
+    exitWindow: [frames - exitFrames, frames - 1],
+    clip: { sources: sources(id), firstFrame: 0, frames },
     lock,
   };
 };
 
 const entries = (
-  family: "s1a" | "t6",
+  family: VariantFamily,
   label: string,
   exitFrames: number,
   lock: string,
   enterFrames = 1,
+  frames = 36,
 ): Record<string, ActionDef> =>
   Object.fromEntries(
     ENTRY_JOINS.map((k) => {
-      const a = variant(family, k, label, exitFrames, lock, enterFrames);
+      const a = variant(
+        family,
+        k,
+        label,
+        exitFrames,
+        lock,
+        enterFrames,
+        frames,
+      );
       return [a.id, a];
     }),
   );
@@ -234,6 +286,21 @@ export const ACTIONS = {
      loop at f(k+36). i0-i1 equal the loop at fk/fk+1 and i33-i35 equal it
      at f(k+33)-f(k+35), so enter [0,1], exit [33,35]. */
   ...entries("t6", "Speaker groove (T6 v3)", 3, lockString(LOCK_RECORDS.t6), 2),
+  /* S1b strong bounce v3 (rotation cycle 2, schedule.ts): 36-frame baked
+     crops, locked by Ari t1066s5979 as they are. The period is 35/3 frames
+     (the first 12-per-pulse build failed the proof, see the lock record).
+     Windows measured on the lock's frames with the splice-proof rule at all
+     six entries: enter 1 (i0), exit 1 (i35). */
+  ...entries("s1b", "Strong bounce (S1b v3)", 1, lockString(LOCK_RECORDS.s1b)),
+  /* T2 doze v3 (the 45 s `doze` reaction, oncePerVisit): 72-frame baked
+     crops, returns on the join k + 72. Measured: enter 1 (i0), exit 6
+     (i66-i71, byte-exact to the loop). Shipped at AV1 crf 32 / H.264 crf 21. */
+  ...entries("t2", "Doze (T2 v3)", 6, lockString(LOCK_RECORDS.t2), 1, 72),
+  /* S5 phone reach v1: NOT LOCKED. 72-frame baked crops, the arm reaches
+     toward the phone (which sits outside the crop, x ~645-700 > 640). Measured
+     with the splice-proof rule at all six entries: enter 7 (i0-i6), exit 6
+     (i66-i71). Off unless FEATURE_HERO_S5_PHONE is on. */
+  ...entries("s5", "Phone reach (S5 v1, unlocked)", 6, S5_UNLOCKED, 7, 72),
 } as Record<ActionId, ActionDef>;
 
 /** The nod (E2 egg, optional rotation slot). */

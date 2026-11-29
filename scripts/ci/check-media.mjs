@@ -74,10 +74,15 @@ for (const f of files.sort()) {
 for (const codec of ["av1", "h264"]) {
   const cap = budgets.visitBudget[codec];
   const total = [...worst[codec].values()].reduce((a, b) => a + b, 0);
-  report(
-    total <= cap,
-    `worst-case ${codec} visit (base + one variant per action): ${kB(total)} / ${kB(cap)}`,
-  );
+  const msg = `worst-case ${codec} visit (base + one variant per action): ${kB(total)} / ${kB(cap)}`;
+  if (total > cap && budgets.staticWorstCase === "runtime-gated") {
+    // Opt-in (media-budgets.json): once the actions together are bigger than
+    // a visit, the sum is no longer an invariant. The runtime gate
+    // (budget.ts canFetch, the player's fetchReactionClip) refuses a clip
+    // that doesn't fit, and the multi-hover model below, which fails the
+    // build, proves a visit never goes over the cap.
+    rows.push(`info ${msg} (over: runtime-gated, see the multi-hover checks)`);
+  } else report(total <= cap, msg);
 }
 // Multi-hover runtime model (mirrors app/scene/hero/budget.ts and the
 // player's fetchReactionClip). Base and single-clip groups (the egg nod)

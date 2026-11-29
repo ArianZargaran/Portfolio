@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { ACTIONS, BASE_LOOP, LOCK_RECORDS } from "./actions";
+import { ACTIONS, BASE_LOOP, LOCK_RECORDS, S5_UNLOCKED } from "./actions";
 import { HERO_JOIN, V5_2_LOCK_RECORD, V5_2_LOCK_SHA256 } from "./join-config";
 import { HERO_RECT } from "./media";
 
@@ -46,16 +46,16 @@ describe("shipped hero clips match the registry", () => {
     ]);
   });
 
-  it("stays small enough to commit (< 4 MB for every clip together)", () => {
-    // Design A ships one baked clip per entry; the locked install has 14
-    // clips x 2 codecs (3,595,051 B in git: typing, nod, 6 S1a, 6 T6).
+  it("stays small enough to commit (< 9 MB for every clip together)", () => {
+    // Design A ships one baked clip per entry: typing, nod, 6 each of S1a,
+    // T6, S1b, T2 and (unlocked) S5 = 38 clips x 2 codecs (7,892,011 B in git).
     // A visit fetches far less (the base plus a few variants, budget.ts /
     // check:media).
     const total = Object.values(manifest.clips).reduce(
       (a, c) => a + c.bytes,
       0,
     );
-    expect(total).toBeLessThan(4 * 1024 * 1024);
+    expect(total).toBeLessThan(9 * 1024 * 1024);
   });
 
   it("ships no orphans: media/ = the registry = the build manifest", () => {
@@ -93,11 +93,16 @@ describe("lock ids and shas have one source (LOCK_RECORDS)", () => {
       nod: LOCK_RECORDS.nod,
       s1a: LOCK_RECORDS.s1a,
       t6: LOCK_RECORDS.t6,
+      s1b: LOCK_RECORDS.s1b,
+      t2: LOCK_RECORDS.t2,
     } as const;
-    for (const a of Object.values(ACTIONS)) {
-      const l = byFamily[a.family];
+    for (const a of Object.values(ACTIONS).filter((x) => x.family !== "s5")) {
+      const l = byFamily[a.family as keyof typeof byFamily];
       expect(a.lock).toBe(`${l.record} (sha256 ${l.sha256})`);
     }
+    // S5 has no lock (Ari has not seen it): it says so instead.
+    for (const a of Object.values(ACTIONS).filter((x) => x.family === "s5"))
+      expect(a.lock).toBe(S5_UNLOCKED);
   });
 
   it("the S1a lock is the one Ari approved (t1014s5523, locks_now29)", () => {
@@ -108,11 +113,24 @@ describe("lock ids and shas have one source (LOCK_RECORDS)", () => {
     });
   });
 
-  it("the T6 lock is the one Ari approved (t1029s5606, locks_now30)", () => {
+  it("the T6 lock is the one Ari approved (t1029s5606), under its current HEADPHONES name (rename t1043s5696, locks_now31)", () => {
     expect(LOCK_RECORDS.t6).toEqual({
-      record: "LOCK_PAINTED_CHAR_ACTION_T6_SPEAKER_GROOVE_V3",
+      record: "LOCK_PAINTED_CHAR_ACTION_T6_HEADPHONES_GROOVE_V3",
       sha256:
-        "129bda2dd2c58afb35151b6a04dba9ac96ed56ed6d280afc0456dbf1673fa709",
+        "2b9fe39264043bca3f975c652118f7b1f28d3090c4b33de0ac780774e0d30e69",
+    });
+  });
+
+  it("the S1b and T2 locks are the ones Ari approved (t1066s5979, locks_now34)", () => {
+    expect(LOCK_RECORDS.s1b).toEqual({
+      record: "LOCK_PAINTED_CHAR_ACTION_S1B_BOUNCE_STRONG_V3",
+      sha256:
+        "428bbb13f3c3fba7966d6ec3b1ddd66e4b5f07a041677752fd5fdbe874366c4c",
+    });
+    expect(LOCK_RECORDS.t2).toEqual({
+      record: "LOCK_PAINTED_CHAR_ACTION_T2_DOZE_V3",
+      sha256:
+        "cdf726291029a828d4470762d6a32794ab4dbb469a0f5905ef077a776780a319",
     });
   });
 
@@ -121,6 +139,16 @@ describe("lock ids and shas have one source (LOCK_RECORDS)", () => {
     expect(manifest.locks.typing).toMatchObject(LOCK_RECORDS.typing);
     expect(manifest.locks.nod_v4).toMatchObject(LOCK_RECORDS.nod);
     expect(manifest.locks.s1a).toMatchObject(LOCK_RECORDS.s1a);
+    expect(manifest.locks.s1b).toMatchObject(LOCK_RECORDS.s1b);
+    expect(manifest.locks.t2).toMatchObject(LOCK_RECORDS.t2);
+  });
+
+  it("S5 is not locked: no lock record, and the manifest says UNLOCKED", () => {
+    expect((LOCK_RECORDS as Record<string, unknown>).s5).toBeUndefined();
+    expect(manifest.locks.s5).toMatchObject({
+      record: null,
+      status: "UNLOCKED",
+    });
   });
 
   it("every S1a clip file is the one baked for its entry (s1a.k<entry>.*)", () => {
@@ -151,9 +179,13 @@ describe("lock ids and shas have one source (LOCK_RECORDS)", () => {
   // (Ari t1029s5606: use the locked assets only). Needs the read-only design
   // brain (HERO_BRAIN, default /workspace/portfolio-brain); skipped without.
   const BRAIN = process.env.HERO_BRAIN ?? "/workspace/portfolio-brain";
-  const T6_LOCK = path.join(
+  const LOCK_DIR = path.join(
     BRAIN,
-    "scenes/home-office.desk.coding.dusk.clear/m2/variants/char_painted/LOCK_PAINTED_CHAR_ACTION_T6_SPEAKER_GROOVE_V3.json",
+    "scenes/home-office.desk.coding.dusk.clear/m2/variants/char_painted",
+  );
+  const T6_LOCK = path.join(
+    LOCK_DIR,
+    "LOCK_PAINTED_CHAR_ACTION_T6_HEADPHONES_GROOVE_V3.json",
   );
   describe.skipIf(!existsSync(T6_LOCK))("T6 v3 lock (design brain)", () => {
     it("the 12 T6 files are byte-identical to the T6 v3 lock's encodes", () => {
@@ -191,11 +223,68 @@ describe("lock ids and shas have one source (LOCK_RECORDS)", () => {
     });
   });
 
-  it("ships no S1b or T2 media (not locked)", () => {
-    const files = readdirSync(MEDIA_DIR);
-    expect(files.filter((f) => /^(s1b|t2|bounce)\./.test(f))).toEqual([]);
-    expect(
-      Object.keys(manifest.clips).filter((f) => /^(s1b|t2|bounce)\./.test(f)),
-    ).toEqual([]);
+  it("ships no bounce v2 media (an asset inside the v5_2 record only)", () => {
+    expect(readdirSync(MEDIA_DIR).filter((f) => /^bounce\./.test(f))).toEqual(
+      [],
+    );
+  });
+
+  // S1b v3 and T2 v3 are locked as they are (Ari t1066s5979): the shipped
+  // files must be the locks' own encodes, byte for byte.
+  describe.each([
+    { fam: "s1b", rec: LOCK_RECORDS.s1b, frames: 36 },
+    { fam: "t2", rec: LOCK_RECORDS.t2, frames: 72 },
+  ])("$fam lock (design brain)", ({ fam, rec, frames }) => {
+    const file = path.join(LOCK_DIR, `${rec.record}.json`);
+    describe.skipIf(!existsSync(file))("with the lock file", () => {
+      it("the 12 files are byte-identical to the lock's encodes", () => {
+        const raw = readFileSync(file);
+        expect(createHash("sha256").update(raw).digest("hex")).toBe(rec.sha256);
+        const lock = JSON.parse(raw.toString("utf8")) as {
+          variants: Record<
+            string,
+            {
+              entry_k: number;
+              frames: number;
+              encodes: Record<
+                "av1" | "h264",
+                { path: string; bytes: number; sha256: string }
+              >;
+            }
+          >;
+        };
+        let n = 0;
+        for (const v of Object.values(lock.variants)) {
+          expect(v.frames).toBe(frames);
+          for (const codec of ["av1", "h264"] as const) {
+            const e = v.encodes[codec];
+            const name = `${fam}.k${v.entry_k}.${codec}.mp4`;
+            expect(path.basename(e.path)).toBe(name);
+            const buf = readFileSync(path.join(MEDIA_DIR, name));
+            expect(buf.length).toBe(e.bytes);
+            expect(createHash("sha256").update(buf).digest("hex")).toBe(
+              e.sha256,
+            );
+            n++;
+          }
+        }
+        expect(n).toBe(12);
+      });
+    });
+  });
+
+  it("the S5 clips ship as UNLOCKED review clips: 72 frames, one per entry, files named in the manifest", () => {
+    const s5 = Object.values(ACTIONS).filter((x) => x.family === "s5");
+    expect(s5.map((a) => a.entry)).toEqual([0, 36, 72, 108, 144, 180]);
+    for (const a of s5) {
+      expect(a.frames).toBe(72);
+      expect(a.lock).toMatch(/^UNLOCKED/);
+      for (const c of ["av1", "h264"] as const) {
+        const m = manifest.clips[`s5.k${a.entry}.${c}.mp4`] as unknown as {
+          proof: string;
+        };
+        expect(m.proof).toContain("NOT LOCKED");
+      }
+    }
   });
 });

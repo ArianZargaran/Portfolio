@@ -125,6 +125,7 @@ export function SceneShell({
             <HeroMount
               rotationPrefetch={features.heroRotationPrefetch}
               rotationNod={features.heroRotationNod}
+              s5Phone={features.heroS5Phone}
             />
           ) : null}
           {STILL_SOURCES.map((s) => (

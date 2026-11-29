@@ -70,9 +70,35 @@ function run(q: QueueState, from: number, to: number) {
   return q;
 }
 
-describe("registry on the locked install (v5_2 option (a) + S1a V2 + T6 v3)", () => {
-  it("ships the glance-up (S1a) and speaker (T6) reactions; S1b/T2 wait for their locks", () => {
-    expect(Object.keys(REACTIONS)).toEqual(["glance-up", "speaker"]);
+describe("registry on the install (v5_2 option (a) + S1a V2 + T6 v3 + T2 v3 locked, S5 v1 unlocked)", () => {
+  it("ships the glance-up (S1a), speaker (T6) and doze (T2) reactions, plus the unlocked phone (S5); S1b is rotation only", () => {
+    expect(Object.keys(REACTIONS)).toEqual([
+      "glance-up",
+      "speaker",
+      "doze",
+      "phone",
+    ]);
+    const dz = REACTIONS.doze!;
+    expect(dz.priority).toBe(2);
+    expect(dz.oncePerVisit).toBe(true);
+    expect(Object.keys(dz.variants).map(Number)).toEqual([...ENTRY_JOINS]);
+    for (const k of ENTRY_JOINS) {
+      expect(dz.variants[k]!.id).toBe(`t2.k${k}`);
+      expect(dz.variants[k]!.frames).toBe(72);
+    }
+    const ph = REACTIONS.phone!;
+    expect(Object.keys(ph.variants).map(Number)).toEqual([...ENTRY_JOINS]);
+    for (const k of ENTRY_JOINS) {
+      expect(ph.variants[k]!.id).toBe(`s5.k${k}`);
+      expect(ph.variants[k]!.lock).toMatch(/^UNLOCKED/);
+    }
+    // S1b has no reaction (no idle / return trigger): the bounce plays from
+    // the rotation only, and is a cooldown key.
+    expect(Object.keys(REACTIONS)).not.toContain("strong-bounce");
+    expect(request(initialQueue(), "strong-bounce", 1)).toMatchObject({
+      accepted: false,
+      reason: "unknown",
+    });
     const sp = REACTIONS.speaker!;
     expect(sp.priority).toBe(3);
     expect(sp.oncePerVisit).toBeUndefined();
@@ -92,15 +118,11 @@ describe("registry on the locked install (v5_2 option (a) + S1a V2 + T6 v3)", ()
       expect(g.variants[k]!.entry).toBe(k);
     }
     expect(entryKs(g)).toEqual([...ENTRY_JOINS]);
-    expect(Object.keys(ACTIONS).filter((id) => /^(s1b|t2)\./.test(id))).toEqual(
-      [],
-    );
     expect(request(initialQueue(), "speaker", 1).accepted).toBe(true);
-    for (const id of ["phone", "sip"] as const)
-      expect(request(initialQueue(), id, 1)).toMatchObject({
-        accepted: false,
-        reason: "unknown",
-      });
+    expect(request(initialQueue(), "sip", 1)).toMatchObject({
+      accepted: false,
+      reason: "unknown",
+    });
   });
 
   it("the nod is f180 only, on every join config", () => {

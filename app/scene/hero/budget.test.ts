@@ -9,7 +9,7 @@ describe("per-visit byte budget (0.75 / 0.97 MB)", () => {
     expect(VISIT_BUDGET_BYTES).toEqual({ av1: 750 * KiB, h264: 970 * KiB });
   });
 
-  it("the worst-case visit (typing + the largest variant of every installed action) fits both codecs", () => {
+  it("the worst-case visit (typing + the largest variant of the nod, S1a, T6 and T2) fits both codecs; the largest S1b and S5 no longer fit beside them (runtime-gated)", () => {
     const largest = (family: ActionFamily, codec: "av1" | "h264") =>
       Object.values(ACTIONS)
         .filter((a) => a.family === family)
@@ -23,19 +23,28 @@ describe("per-visit byte budget (0.75 / 0.97 MB)", () => {
       const b = createBudget();
       b.setCodec(codec);
       expect(b.charge(BASE_LOOP.clip)).toBe(true);
-      for (const f of ["nod", "s1a", "t6"] as const)
+      for (const f of ["nod", "s1a", "t6", "t2"] as const)
         expect(b.charge(largest(f, codec).clip)).toBe(true);
       expect(b.spent).toBeLessThanOrEqual(VISIT_BUDGET_BYTES[codec]);
       spent[codec] = b.spent;
+      // S1b (rotation) and S5 (flagged) are the 5th and 6th family a visit
+      // could ask for: the runtime gate refuses them, the cap holds.
+      for (const f of ["s1b", "s5"] as const) {
+        const c = largest(f, codec).clip;
+        expect(b.canFetch(c)).toBe(false);
+        expect(b.charge(c)).toBe(false);
+      }
+      expect(b.spent).toBe(spent[codec]);
     }
-    // 632.2 kB AV1 / 836.1 kB H.264 (check:media's worst case): typing +
-    // nod.k180 + the largest S1a variant (s1a.k180 AV1 90,507 B, s1a.k36
-    // H.264 119,543 B) + the largest T6 variant (t6.k72 AV1 93,644 B,
-    // t6.k36 H.264 126,461 B).
-    expect(spent).toEqual({ av1: 632_154, h264: 836_107 });
-    // nod, S1a and T6 are installed (S1b/T2 wait for their locks).
+    // 748.6 kB AV1 / 986.8 kB H.264: typing + nod.k180 + the largest S1a
+    // (s1a.k180 AV1 90,507 B, s1a.k36 H.264 119,543 B) + the largest T6
+    // (t6.k72 AV1 93,644 B, t6.k36 H.264 126,461 B) + the largest T2 (AV1
+    // 116,403 B at t2.k0, H.264 150,736 B).
+    expect(spent).toEqual({ av1: 748_557, h264: 986_843 });
+    // Installed: nod, S1a, T6 (headphones), S1b and T2 (locked, t1066s5979),
+    // and S5 (NOT locked, behind FEATURE_HERO_S5_PHONE).
     expect(new Set(Object.values(ACTIONS).map((a) => a.family))).toEqual(
-      new Set(["nod", "s1a", "t6"]),
+      new Set(["nod", "s1a", "t6", "s1b", "t2", "s5"]),
     );
   });
 

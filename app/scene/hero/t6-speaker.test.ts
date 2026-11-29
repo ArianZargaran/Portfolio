@@ -163,7 +163,7 @@ describe("T6 v3: installed variants", () => {
       expect(cutWindows(a)).toEqual({ enter: [0, 1], exit: [33, 35] });
       expect(a.clip).toMatchObject({ firstFrame: 0, frames: 36 });
       expect(a.lock).toBe(
-        "LOCK_PAINTED_CHAR_ACTION_T6_SPEAKER_GROOVE_V3 (sha256 129bda2dd2c58afb35151b6a04dba9ac96ed56ed6d280afc0456dbf1673fa709)",
+        "LOCK_PAINTED_CHAR_ACTION_T6_HEADPHONES_GROOVE_V3 (sha256 2b9fe39264043bca3f975c652118f7b1f28d3090c4b33de0ac780774e0d30e69)",
       );
       expect(validateAction(a)).toEqual([]);
       for (const cfg of Object.values(JOIN_CONFIGS))

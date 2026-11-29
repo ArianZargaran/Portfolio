@@ -18,26 +18,41 @@ describe("check-media (M8)", () => {
     expect(r.status).toBe(0);
   });
 
-  it("on the shipped clips (typing, nod, 6 S1a, 6 T6): worst case and multi-hover inside the caps", () => {
+  it("on the shipped clips (typing, nod, 6 each of S1a, T6, S1b, T2, S5): the static worst case is over the visit budget and runtime-gated; the multi-hover model stays inside the caps", () => {
     const r = run();
+    // One variant per action no longer fits a visit (S1b v3, T2 v3 and the
+    // unlocked S5 v1 added): an info line, not a pass; the runtime gate and
+    // the multi-hover model below are what hold the cap.
     expect(r.stdout).toContain(
-      "ok   worst-case av1 visit (base + one variant per action): 632.2 kB / 768.0 kB",
+      "info worst-case av1 visit (base + one variant per action): 953.7 kB / 768.0 kB (over: runtime-gated",
     );
     expect(r.stdout).toContain(
-      "ok   worst-case h264 visit (base + one variant per action): 836.1 kB / 993.3 kB",
+      "info worst-case h264 visit (base + one variant per action): 1246.5 kB / 993.3 kB (over: runtime-gated",
     );
-    // At most 3 hotspot variants (any mix of S1a / T6) beside the egg nod.
+    // Every multi-hover model line passes, and the runtime peak is inside
+    // the cap in both codecs (the egg nod is always fetched).
+    const multi = r.stdout
+      .split("\n")
+      .filter((l) => l.includes("multi-hover") && l.includes("runtime peak"));
+    expect(multi).toHaveLength(
+      2 * 2 * 6 /* codecs x eggs x orders (largest first + 5 families) */,
+    );
+    for (const l of multi) {
+      expect(l).toMatch(/^ok /);
+      expect(l).toContain("+ nod.k180 fetched");
+      const [, peak, cap] = l.match(/runtime peak ([\d.]+) kB \/ ([\d.]+) kB/)!;
+      expect(Number(peak)).toBeLessThanOrEqual(Number(cap));
+    }
+    // Spot checks, in the order of the model (egg after / egg first).
     for (const when of ["egg after", "egg first"]) {
-      for (const order of ["largest first", "t6 first"]) {
-        expect(r.stdout).toContain(
-          `ok   multi-hover av1 visit (4x every variant, ${order}, ${when}): 3 variant(s) [s1a 0, t6 3] + nod.k180 fetched, runtime peak 727.7 kB / 768.0 kB`,
-        );
-        expect(r.stdout).toContain(
-          `ok   multi-hover h264 visit (4x every variant, ${order}, ${when}): 3 variant(s) [s1a 0, t6 3] + nod.k180 fetched, runtime peak 968.7 kB / 993.3 kB`,
-        );
-      }
       expect(r.stdout).toContain(
-        `ok   multi-hover av1 visit (4x every variant, s1a first, ${when}): 3 variant(s) [s1a 3, t6 0] + nod.k180 fetched, runtime peak 718.1 kB / 768.0 kB`,
+        `ok   multi-hover av1 visit (4x every variant, t6 first, ${when}): 3 variant(s) [s1a 0, s1b 0, s5 0, t2 0, t6 3] + nod.k180 fetched, runtime peak 727.7 kB / 768.0 kB`,
+      );
+      expect(r.stdout).toContain(
+        `ok   multi-hover av1 visit (4x every variant, t2 first, ${when}): 3 variant(s) [s1a 1, s1b 0, s5 0, t2 2, t6 0] + nod.k180 fetched, runtime peak 767.8 kB / 768.0 kB`,
+      );
+      expect(r.stdout).toContain(
+        `ok   multi-hover h264 visit (4x every variant, s5 first, ${when}): 3 variant(s) [s1a 0, s1b 1, s5 2, t2 0, t6 0] + nod.k180 fetched, runtime peak 993.3 kB / 993.3 kB`,
       );
     }
   });

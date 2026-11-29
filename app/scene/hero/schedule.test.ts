@@ -86,7 +86,10 @@ describe("registry", () => {
 
   it("design A: one baked clip per entry, each spliced on its own join", () => {
     // Locked installs: the nod v4 clip (t1003s5480), one S1a v2 clip per
-    // join (t1014s5523) and one T6 v3 clip per join (t1029s5606).
+    // join (t1014s5523), one T6 v3 clip per join (t1029s5606), and since
+    // t1066s5979 one S1b v3 and one T2 v3 clip per join (locked), then S5 v1
+    // (NOT locked).
+    const joins = [0, 36, 72, 108, 144, 180];
     expect(Object.keys(ACTIONS)).toEqual([
       "nod.k180",
       "s1a.k0",
@@ -101,7 +104,25 @@ describe("registry", () => {
       "t6.k108",
       "t6.k144",
       "t6.k180",
+      ...joins.map((k) => `s1b.k${k}`),
+      ...joins.map((k) => `t2.k${k}`),
+      ...joins.map((k) => `s5.k${k}`),
     ]);
+    // Lengths and measured seam windows (splice-proof rule, all six entries).
+    for (const [family, frames, enter, exit] of [
+      ["s1b", 36, 1, 1],
+      ["t2", 72, 1, 6],
+      ["s5", 72, 7, 6],
+    ] as const)
+      for (const a of Object.values(ACTIONS).filter(
+        (x) => x.family === family,
+      )) {
+        expect(a.frames).toBe(frames);
+        expect(a.clip).toMatchObject({ firstFrame: 0, frames });
+        expect(a.enterWindow).toEqual([0, enter - 1]);
+        expect(a.exitWindow).toEqual([frames - exit, frames - 1]);
+        expect(validateAction(a)).toEqual([]);
+      }
     for (const a of [...Object.values(ACTIONS), fx72, fx36]) {
       expect(a.id).toBe(`${a.family}.k${a.entry}`);
       // The clip's first frame sits on its entry join.
@@ -199,8 +220,11 @@ describe("schedule", () => {
     // The clip cuts in on the f180 join and is back by the f36 join.
     expect(stateAt(tOf(start + 60)).baseFrame).toBe(180);
     expect(stateAt(tOf(start + 132)).baseFrame).toBe(36);
-    // Default rotation: nothing after the nod until S1b locks.
-    expect(stateAt(tOf(start + nod.frames)).action).toBeUndefined();
+    // Default rotation: the S1b bounce (cycle 2, f72) takes over right after
+    // the nod's nominal end.
+    expect(stateAt(tOf(start + nod.frames)).action?.occurrence.action.id).toBe(
+      "s1b.k72",
+    );
     expect(stateFx(tOf(start + nod.frames)).action?.occurrence.action.id).toBe(
       "fx.k72",
     );
@@ -217,9 +241,16 @@ describe("schedule", () => {
     expect(at(109)).toBe("exit");
   });
 
-  it("default rotation: cycle 2 is typing once the nod is back (no bounce until S1b locks)", () => {
-    expect(HERO_ROTATION).toEqual([null, "nod.k180", null, null]);
-    for (let abs = 2 * N + 132; abs < 4 * N; abs++)
+  it("default rotation: cycle 2 plays the S1b bounce v3 on its f72 join once the nod is back, then typing", () => {
+    expect(HERO_ROTATION).toEqual([null, "nod.k180", "s1b.k72", null]);
+    for (let abs = 2 * N + 72; abs < 2 * N + 108; abs++) {
+      const a = stateAt(tOf(abs)).action;
+      expect(a?.occurrence.action.id).toBe("s1b.k72");
+      expect(a?.frame).toBe(abs - (2 * N + 72));
+      expect(a?.clipFrame).toBe(abs - (2 * N + 72));
+      expect(stateAt(tOf(abs)).baseFrame).toBe(72 + (abs - (2 * N + 72)));
+    }
+    for (let abs = 2 * N + 108; abs < 4 * N; abs++)
       expect(stateAt(tOf(abs)).action).toBeUndefined();
   });
 
@@ -257,7 +288,11 @@ describe("schedule", () => {
   it("finds the next occurrence for preloading", () => {
     expect(nextOccurrence(0)?.action.id).toBe("nod.k180");
     expect(nextOccurrence(0)?.start).toBe(N + 120);
-    expect(nextOccurrence(N + 120 + 60)?.start).toBe(5 * N + 120);
+    // Past the nod's cut-in the bounce (cycle 2, f72) is next, then the
+    // next nod.
+    expect(nextOccurrence(N + 120 + 60)?.action.id).toBe("s1b.k72");
+    expect(nextOccurrence(N + 120 + 60)?.start).toBe(2 * N + 72);
+    expect(nextOccurrence(2 * N + 72 + 1)?.start).toBe(5 * N + 120);
     expect(nextOccurrence(N + 120 + 60, FX_ROT, BASE_LOOP, FX)?.action.id).toBe(
       "fx.k72",
     );

@@ -43,10 +43,14 @@
  *   (t1014s5523, LOCK_PAINTED_CHAR_ACTION_S1A_GLANCE_UP_V2);
  * - the T6 speaker groove v3 (headphones hover/focus), locked by Ari
  *   (t1029s5606, LOCK_PAINTED_CHAR_ACTION_T6_SPEAKER_GROOVE_V3).
- * The S1b strong bounce (idle / return) and T2 doze (45 s) are not locked,
- * so their clips, triggers and tests are kept on the local branch
- * `hero-reactions-s1a-s1b-t2` and the queue refuses them (and phone / sip)
- * as "unknown". The E2 nod is not a reaction.
+ * - the T2 doze v3 (45 s quiet timer, `doze`, once per visit), locked by Ari
+ *   (t1066s5979, LOCK_PAINTED_CHAR_ACTION_T2_DOZE_V3).
+ * The S1b strong bounce v3 (locked, t1066s5979) plays only from the
+ * auto-rotation (schedule.ts), so `strong-bounce` is a cooldown key, not a
+ * queued reaction (no idle / return trigger). The S5 phone reach v1 is
+ * registered as `phone` but NOT LOCKED: its hotspot is off unless
+ * FEATURE_HERO_S5_PHONE is on (hero-reactions.ts). Sip has no clip, so the
+ * queue refuses it as "unknown". The E2 nod is not a reaction.
  */
 import {
   ACTIONS,
@@ -65,17 +69,23 @@ import {
 } from "./schedule";
 
 /**
- * Reaction ids (PLAN §3). S5/S4 (phone, sip) are typed and get entries when
- * their clips exist. `strong-bounce` (S1b) and `doze` (T2) come
- * back with their clips from hero-reactions-s1a-s1b-t2 once they lock.
+ * Reaction ids (PLAN §3). `sip` (S4) is typed and gets an entry when its clip
+ * exists (not approved). `strong-bounce` (S1b) is only a cooldown key for the
+ * auto-rotation; `phone` (S5) is unlocked and behind a flag.
  */
-export type ReactionId = "glance-up" | "speaker" | "phone" | "sip";
+export type ReactionId =
+  | "glance-up"
+  | "speaker"
+  | "phone"
+  | "sip"
+  | "doze"
+  | "strong-bounce";
 
 export interface ReactionDef {
   id: ReactionId;
   /**
    * Higher wins the queue slot (PLAN §3: idle/return 1, timers 2, hotspots 3):
-   * sip 2, glance-up / speaker / phone 3.
+   * sip / doze 2, glance-up / speaker / phone 3.
    */
   priority: number;
   /**
@@ -131,8 +141,9 @@ export const variantsOf = (
  * glance-up (S1a) and speaker (T6) have a baked clip for every join, keyed
  * by its own entry (variantsOf -> joinableKs, so a key can only ever be the
  * variant's own entry). Both are hotspot reactions, priority 3 (PLAN §3
- * rows 3 and 7): equal priority, so the newest unlocked request wins. strong-bounce = variantsOf("s1b") and doze = variantsOf("t2"),
- * oncePerVisit, come back from hero-reactions-s1a-s1b-t2 when they lock.
+ * rows 3 and 7): equal priority, so the newest unlocked request wins.
+ * doze (T2) is a priority-2 timer reaction, oncePerVisit; phone (S5) is
+ * unlocked and flagged (see below).
  */
 export const REACTIONS: Partial<Record<ReactionId, ReactionDef>> = {
   "glance-up": {
@@ -144,6 +155,21 @@ export const REACTIONS: Partial<Record<ReactionId, ReactionDef>> = {
     id: "speaker",
     priority: 3,
     variants: variantsOf("t6"),
+  },
+  /* T2 doze v3 (locked): a timer reaction (45 s quiet), priority 2, once per
+     visit. The 72-frame clip outlasts the 6 s join spacing by design. */
+  doze: {
+    id: "doze",
+    priority: 2,
+    variants: variantsOf("t2"),
+    oncePerVisit: true,
+  },
+  /* S5 phone reach v1: NOT LOCKED. Present so it can be reviewed; the phone
+     hotspot only sends it when FEATURE_HERO_S5_PHONE is on. */
+  phone: {
+    id: "phone",
+    priority: 3,
+    variants: variantsOf("s5"),
   },
 };
 
@@ -515,6 +541,9 @@ export const FAMILY_REACTION: Record<ActionFamily, ReactionId | "nod"> = {
   nod: "nod",
   s1a: "glance-up",
   t6: "speaker",
+  s1b: "strong-bounce",
+  t2: "doze",
+  s5: "phone",
 };
 export const cooldownKey = (a: ActionDef): string =>
   FAMILY_REACTION[a.family] ?? a.family;

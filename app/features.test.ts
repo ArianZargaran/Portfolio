@@ -7,6 +7,7 @@ describe("readFeatures", () => {
       heroPauseLink: false,
       heroRotationPrefetch: false,
       heroRotationNod: false,
+      heroS5Phone: false,
     });
     expect(DEFAULT_FEATURES).toEqual(readFeatures({}));
   });
@@ -47,5 +48,13 @@ describe("hero rotation nod (review N1, pending Ari)", () => {
     expect(
       readFeatures({ FEATURE_HERO_ROTATION_NOD: "1" }).heroRotationNod,
     ).toBe(true);
+  });
+});
+
+describe("hero S5 phone (NOT locked, pending Ari)", () => {
+  it("is off by default and read from FEATURE_HERO_S5_PHONE", () => {
+    expect(DEFAULT_FEATURES.heroS5Phone).toBe(false);
+    expect(readFeatures({}).heroS5Phone).toBe(false);
+    expect(readFeatures({ FEATURE_HERO_S5_PHONE: "1" }).heroS5Phone).toBe(true);
   });
 });

@@ -20,9 +20,9 @@ import {
 const FPS = BASE_LOOP.fps;
 const N = BASE_LOOP.frames;
 const tOf = (abs: number) => abs / FPS;
-/* The default rotation has no cycle-2 clip until S1b locks; these tests run
-   the machinery on a per-entry fixture baked for f72 in that slot (the shape
-   S1b ships in on hero-reactions-s1a-s1b-t2). */
+/* The default rotation plays the locked S1b bounce v3 (s1b.k72) in cycle 2
+   (Ari t1066s5979). The cooldown machinery below is also run on a per-entry
+   fixture baked for f72 in that slot, so those tests stay about the gate. */
 const S1B = fixtureVariant(72);
 const FX = withFixtures(S1B);
 const withBounce = (r: Rotation): Rotation =>
@@ -60,20 +60,33 @@ function run(
 
 describe("auto-rotation: nod slot behind FEATURE_HERO_ROTATION_NOD (review N1)", () => {
   it("drops the nod by default and keeps the draft only with the flag", () => {
-    expect(heroRotation()).toEqual([null, null, null, null]);
-    expect(heroRotation(false)).toEqual([null, null, null, null]);
+    expect(HERO_ROTATION).toEqual([null, "nod.k180", "s1b.k72", null]);
+    // Nod off: only the S1b bounce stays, in cycle 2.
+    expect(heroRotation()).toEqual([null, null, "s1b.k72", null]);
+    expect(heroRotation(false)).toEqual([null, null, "s1b.k72", null]);
     expect(heroRotation(true)).toEqual(HERO_ROTATION);
   });
 
-  it("default rotation shows nothing over 3 rotations (nod off, no bounce until S1b locks)", () => {
-    expect(run(0, 12 * N, heroRotation()).plays).toEqual([]);
-    const { plays } = run(0, 12 * N, withBounce(heroRotation()));
-    expect(plays.map((p) => p.id)).toEqual(["fx.k72", "fx.k72", "fx.k72"]);
+  it("default rotation plays only the S1b bounce, once per 72 s, at f72 of cycle 2 (nod off)", () => {
+    const { plays } = run(0, 12 * N, heroRotation());
+    expect(plays.map((p) => p.id)).toEqual(["s1b.k72", "s1b.k72", "s1b.k72"]);
+    expect(plays.map((p) => p.abs)).toEqual([
+      2 * N + 72,
+      6 * N + 72,
+      10 * N + 72,
+    ]);
+    // A fixture in the same slot runs through the same gate.
+    const fx = run(0, 12 * N, withBounce(heroRotation())).plays;
+    expect(fx.map((p) => p.id)).toEqual(["fx.k72", "fx.k72", "fx.k72"]);
+    // Not fetched: the rotation clip is skipped, the base shows.
+    expect(
+      run(0, 12 * N, heroRotation(), initialQueue(), () => false).plays,
+    ).toEqual([]);
   });
 
-  it("with the flag on, the nod plays at f180 (and a cycle-2 clip 9 s later)", () => {
+  it("with the flag on, the nod plays at f180 and the S1b bounce 9 s later", () => {
     const { plays } = run(0, 4 * N, heroRotation(true));
-    expect(plays.map((p) => p.id)).toEqual(["nod.k180"]);
+    expect(plays.map((p) => p.id)).toEqual(["nod.k180", "s1b.k72"]);
     expect(
       run(0, 4 * N, withBounce(heroRotation(true))).plays.map((p) => p.id),
     ).toEqual(["nod.k180", "fx.k72"]);

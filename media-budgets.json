@@ -1,5 +1,5 @@
 {
-  "$comment": "Hero media byte caps (bytes, 1 kB = 1000 B), checked by scripts/ci/check-media.mjs. PLAN v3.3 / BUILD_ORDER M8: every reaction clip <= 120 kB AV1 / 160 kB H.264. The base loop has its own cap. Exceptions are explicit, carry a reason, and get a tight cap so they can't grow. The E2 nod exception is gone (v5_2 install): nod.k180 is encoded at AV1 crf 32 / H.264 crf 21 (116.0 / 147.6 kB) and fits the reaction cap.",
+  "$comment": "Hero media byte caps (bytes, 1 kB = 1000 B), checked by scripts/ci/check-media.mjs. PLAN v3.3 / BUILD_ORDER M8: every reaction clip <= 120 kB AV1 / 160 kB H.264. The base loop has its own cap. Exceptions are explicit, carry a reason, and get a tight cap so they can't grow. The E2 nod exception is gone (v5_2 install): nod.k180 is encoded at AV1 crf 32 / H.264 crf 21 (116.0 / 147.6 kB) and fits the reaction cap. Since the S1b v3, T2 v3 and S5 v1 installs (t1066s5979) the sum of one variant per action is over the visit budget (AV1 953.7 kB incl. the unlocked S5 / 834.1 kB without; H.264 1246.5 / 1094.3 kB), so `staticWorstCase: runtime-gated` turns that sum into an info line: the runtime gate (budget.ts) refuses what doesn't fit and the multi-hover model still fails the build if a visit could exceed the cap. Decision for Ari: raise visitBudget or accept that late reactions are refused.",
   "dir": "app/scene/hero/media",
   "manifest": "scripts/hero/hero-media.build.json",
   "caps": {
@@ -19,5 +19,6 @@
   "visitBudget": {
     "av1": 768000,
     "h264": 993280
-  }
+  },
+  "staticWorstCase": "runtime-gated"
 }

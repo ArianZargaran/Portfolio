@@ -51,6 +51,7 @@ export default function HeroPlayer({
   frozen = false,
   rotationPrefetch = false,
   rotationNod = false,
+  s5Phone = false,
 }: {
   frozen?: boolean;
   /**
@@ -61,11 +62,13 @@ export default function HeroPlayer({
   rotationPrefetch?: boolean;
   /** FEATURE_HERO_ROTATION_NOD: keep the nod's auto-rotation slot (off: PLAN §3). */
   rotationNod?: boolean;
+  /** FEATURE_HERO_S5_PHONE: the phone hotspot plays S5 (NOT LOCKED; off by default). */
+  s5Phone?: boolean;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const baseRef = useRef<HTMLVideoElement>(null);
-  const flags = useRef({ rotationPrefetch, rotationNod });
-  flags.current = { rotationPrefetch, rotationNod };
+  const flags = useRef({ rotationPrefetch, rotationNod, s5Phone });
+  flags.current = { rotationPrefetch, rotationNod, s5Phone };
   const frozenRef = useRef(frozen);
   /** Set by the main effect: applies a freeze change to the running player. */
   const applyFreeze = useRef<((frozen: boolean) => void) | null>(null);
@@ -132,6 +135,7 @@ export default function HeroPlayer({
       link: () => store.link(source.src),
       rotationNod: () => flags.current.rotationNod,
       rotationPrefetch: () => flags.current.rotationPrefetch,
+      s5Phone: () => flags.current.s5Phone,
       visit,
     };
     // First frame up: show the loop, then lazy-load the reactions chunk.

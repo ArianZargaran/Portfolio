@@ -22,11 +22,15 @@
  *   fetched on intent the same way (one t6.k<join> variant). A headphones
  *   visit within 10 s of a poster visit completes the E2 egg (egg.ts): T6
  *   plays through the queue and the nod is armed for the f180 after it.
- * - No idle/return reaction or 45 s doze timer on this install: S1b / T2
- *   are unlocked, preserved on the local branch hero-reactions-s1a-s1b-t2.
+ * - Doze (T2 v3, locked t1066s5979): 45 s with no pointer, key, wheel or
+ *   scroll input while the tab is shown and at least half the scene is in
+ *   view, once per quiet period (the queue also makes it once per visit).
+ *   Any input restarts the timer. No idle / return bounce: S1b plays from
+ *   the auto-rotation only.
  * - Pointer and focus both out of the scene: "leave" (disarms the E2 egg).
  *
- * Sip stays off until S4 exists (planned timer-only at 90 s, not 45 s).
+ * Sip stays off until S4 exists (planned timer-only at 90 s, not 45 s, so
+ * it can't collide with the doze).
  *
  * Requests without a clip (phone today) are refused by the queue
  * as "unknown"; they start working when their clips are registered. Every
@@ -50,6 +54,8 @@ export const HOTSPOT_REACTIONS: Readonly<Record<string, ReactionId>> = {
 export const TRIGGERS = {
   dwellMs: 250,
   inViewRatio: 0.5,
+  dozeS: 45,
+  dozeReaction: "doze",
 } as const satisfies Record<string, number | ReactionId>;
 
 /** Hover intent only where a pointer can hover (not touch-first devices). */
@@ -167,9 +173,32 @@ export function wireTriggers(
     maybeLeave();
   });
 
-  // A hidden tab cancels pending dwell. No return reaction until S1b locks.
+  // Doze: 45 s without input while the scene is visible (tab shown, in view).
+  let inView = true;
+  const sceneVisible = () => !doc.hidden && inView;
+  let dozeTimer = 0;
+  const armDoze = () => {
+    win.clearTimeout(dozeTimer);
+    if (!sceneVisible()) return; // restarted when it is visible again
+    dozeTimer = win.setTimeout(() => {
+      if (sceneVisible()) sink.request(TRIGGERS.dozeReaction);
+    }, TRIGGERS.dozeS * 1000);
+  };
+  for (const type of [
+    "pointermove",
+    "pointerdown",
+    "keydown",
+    "wheel",
+    "scroll",
+  ])
+    on(win, type, armDoze, { passive: true, capture: true });
+  armDoze();
+  off.push(() => win.clearTimeout(dozeTimer));
+
+  // A hidden tab cancels pending dwell and restarts the doze when shown.
   on(doc, "visibilitychange", () => {
     if (doc.hidden) cancel();
+    armDoze();
   });
 
   // Scene scrolled out of view: "leave" (disarms the E2 egg).
@@ -181,9 +210,10 @@ export function wireTriggers(
     const io = new IO(
       (entries) => {
         const ratio = entries[entries.length - 1]?.intersectionRatio ?? 0;
-        const inView = ratio >= TRIGGERS.inViewRatio;
+        inView = ratio >= TRIGGERS.inViewRatio;
         if (!inView && away === false) sink.hotspot("", "leave");
         away = !inView;
+        armDoze();
       },
       { threshold: [0, TRIGGERS.inViewRatio] },
     );
