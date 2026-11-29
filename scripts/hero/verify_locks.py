@@ -11,12 +11,14 @@ def sha(p):
     return h.hexdigest()
 out = {"checked_at": __import__("datetime").datetime.now().astimezone().isoformat(), "lists": {}, "locks": {}, "deps": {}}
 lists = {}
-for n in (26, 27, 28, 29, 30, 31):
+for n in (26, 27, 28, 29, 30, 31, 32, 33, 34):
     p = f"tools/locks_now{n}.sha"
     if os.path.exists(os.path.join(B, p)):
         lists[n] = dict(reversed(l.strip().split("|", 1)) for l in open(os.path.join(B, p)) if "|" in l)
         out["lists"][p] = {"entries": len(lists[n]), "sha256": sha(p)}
 latest = lists[max(lists)]
+S1B = f"{CP}/LOCK_PAINTED_CHAR_ACTION_S1B_BOUNCE_STRONG_V3.json"
+T2 = f"{CP}/LOCK_PAINTED_CHAR_ACTION_T2_DOZE_V3.json"
 wanted = [f"{CP}/LOCK_PAINTED_CHAR_STILL_POLISH_V5.json", f"{CP}/LOCK_PAINTED_CHAR_TYPING_LOOP_V5_1.json",
           f"{CP}/LOCK_PAINTED_CHAR_ACTION_E2_NOD_V3.json", f"{S}/m2/variants/room_v12/LOCK_ROOM_M2_V12.json",
           f"{S}/m2/variants/d4_armrest/LOCK_D4.json",
@@ -28,7 +30,9 @@ wanted = [f"{CP}/LOCK_PAINTED_CHAR_STILL_POLISH_V5.json", f"{CP}/LOCK_PAINTED_CH
           # T6 speaker groove v3 for speakers hover (Ari t1029s5606, locks_now30):
           f"{CP}/LOCK_PAINTED_CHAR_ACTION_T6_SPEAKER_GROOVE_V3.json",
           # Same T6 v3 lock under its current name (rename only, t1043s5696, locks_now31):
-          f"{CP}/LOCK_PAINTED_CHAR_ACTION_T6_HEADPHONES_GROOVE_V3.json"]
+          f"{CP}/LOCK_PAINTED_CHAR_ACTION_T6_HEADPHONES_GROOVE_V3.json",
+          # S1b bounce v3 and T2 doze v3 (Ari t1066s5979 "Lock both the bounce and the doze as they are", locks_now34):
+          S1B, T2]
 SPK = f"{CP}/LOCK_PAINTED_CHAR_ACTION_T6_SPEAKER_GROOVE_V3.json"
 HPH = f"{CP}/LOCK_PAINTED_CHAR_ACTION_T6_HEADPHONES_GROOVE_V3.json"
 mism = []
@@ -38,6 +42,11 @@ pins = {
     "tools/locks_now29.sha": "d57a83dd7b325e9e6f951afb73f0eaa3ca33721e4b8cb68e4d2ee7975d15020a",
     "tools/locks_now30.sha": "2c2bd246f676ce4cb88f00b75ab77500aaa8b1aaef8dc6eeb3c5f9e8fcee1070",
     "tools/locks_now31.sha": "0f94ad6a7fa4902da0e3ce43801627d194815b722b2d98822858d4e846aaf25e",
+    "tools/locks_now32.sha": "6ad847bad933e45659ae4ea3d85dfa1d3fb16b94bb8c0b300002811fbc10f583",
+    "tools/locks_now33.sha": "f2afba54bc4430133f460f449dbd94275f22b432ad2a4f6449ee2aa8a6fbde28",
+    "tools/locks_now34.sha": "c629bee0ed05b7f8f93b280b021cc0fd7f2f45e5c0459bf90e9b4356d7e6e830",
+    S1B: "428bbb13f3c3fba7966d6ec3b1ddd66e4b5f07a041677752fd5fdbe874366c4c",
+    T2: "cdf726291029a828d4470762d6a32794ab4dbb469a0f5905ef077a776780a319",
     "tools/locks_now31.superseded": "ace0deda5e097f06b9dd1b8f8784d537fec9b90672811f99e464358de5a82d3f",
     f"{CP}/LOCK_PAINTED_CHAR_ACTION_T6_HEADPHONES_GROOVE_V3.json": "2b9fe39264043bca3f975c652118f7b1f28d3090c4b33de0ac780774e0d30e69",
     f"{CP}/LOCK_PAINTED_CHAR_ACTION_T6_SPEAKER_GROOVE_V3.json": "129bda2dd2c58afb35151b6a04dba9ac96ed56ed6d280afc0456dbf1673fa709",
@@ -52,6 +61,16 @@ if len(lists.get(28, {})) != 68: mism.append("locks_now28 must have 68 records")
 if len(lists.get(29, {})) != 69: mism.append("locks_now29 must have 69 records")
 if len(lists.get(30, {})) != 70: mism.append("locks_now30 must have 70 records")
 if len(lists.get(31, {})) != 71: mism.append("locks_now31 must have 71 records")
+if len(lists.get(32, {})) != 77: mism.append("locks_now32 must have 77 records")
+if len(lists.get(33, {})) != 78: mism.append("locks_now33 must have 78 records")
+if len(lists.get(34, {})) != 80: mism.append("locks_now34 must have 80 records")
+# locks_now34 = locks_now33 + exactly the S1b bounce v3 and T2 doze v3 records (t1066s5979);
+# every earlier entry unchanged and none dropped.
+if 33 in lists and 34 in lists:
+    extra = {k: v for k, v in lists[34].items() if lists[33].get(k) != v}
+    gone = [k for k in lists[33] if k not in lists[34]]
+    if sorted(extra) != sorted([S1B, T2]) or gone:
+        mism.append(f"locks_now34 must add only the S1b v3 and T2 v3 records to locks_now33 (got {sorted(extra)}, dropped {gone})")
 # locks_now29 = locks_now28 + exactly the S1a V2 record (review_locks_now29 §1).
 if 28 in lists and 29 in lists:
     extra = {k: v for k, v in lists[29].items() if lists[28].get(k) != v}
