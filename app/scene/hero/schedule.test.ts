@@ -87,8 +87,8 @@ describe("registry", () => {
   it("design A: one baked clip per entry, each spliced on its own join", () => {
     // Locked installs: the nod v4 clip (t1003s5480), one S1a v2 clip per
     // join (t1014s5523), one T6 v3 clip per join (t1029s5606), and since
-    // t1066s5979 one S1b v3 and one T2 v3 clip per join (locked), then S5 v1
-    // (NOT locked).
+    // t1066s5979 one S1b v3 and one T2 v3 clip per join (locked). S5 v1 was
+    // rejected and dropped (t1067u).
     const joins = [0, 36, 72, 108, 144, 180];
     expect(Object.keys(ACTIONS)).toEqual([
       "nod.k180",
@@ -106,13 +106,11 @@ describe("registry", () => {
       "t6.k180",
       ...joins.map((k) => `s1b.k${k}`),
       ...joins.map((k) => `t2.k${k}`),
-      ...joins.map((k) => `s5.k${k}`),
     ]);
     // Lengths and measured seam windows (splice-proof rule, all six entries).
     for (const [family, frames, enter, exit] of [
       ["s1b", 36, 1, 1],
       ["t2", 72, 1, 6],
-      ["s5", 72, 7, 6],
     ] as const)
       for (const a of Object.values(ACTIONS).filter(
         (x) => x.family === family,

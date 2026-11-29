@@ -112,7 +112,36 @@ const variants = () => net.fetched().filter((id) => /^(s1a|t6)\./.test(id));
 const bytes = (root: HTMLElement) => Number(root.dataset.bytes);
 
 describe("HeroPlayer code split (change 1)", () => {
-  it("renders only the loop; the reactions chunk appends the 31 installed action clips (nod, 6 each of S1a, T6, S1b, T2 and the unlocked S5) after the first frame", async () => {
+  it("lays the loop and every installed clip in ONE layer of HERO_RECT's box, under a root that covers the composition (no stretching, one mask)", async () => {
+    const { container, root } = await mountHero(<HeroPlayer />);
+    // The root has no box of its own any more (it covers the composition).
+    expect(root).not.toHaveAttribute("style");
+    const layers = [...root.children].filter((c) =>
+      c.classList.contains("hero_layer"),
+    );
+    expect(layers).toHaveLength(1);
+    const layer = layers[0] as HTMLElement;
+    expect(layer.dataset.rect).toBe("176,272,464,576");
+    // The exact box and feather the root itself had before (media.ts).
+    expect(layer.style.getPropertyValue("left")).toBe("12.2222%");
+    expect(layer.style.getPropertyValue("top")).toBe("30.2222%");
+    expect(layer.style.getPropertyValue("width")).toBe("32.2222%");
+    expect(layer.style.getPropertyValue("height")).toBe("64.0000%");
+    expect(layer.style.getPropertyValue("--hero-feather-x")).toBe("2.586%");
+    expect(layer.style.getPropertyValue("--hero-feather-y")).toBe("2.083%");
+    // The loop and all 25 clips are its direct children, with no box of their
+    // own: they fill the layer (.hero_clip inset 0), exactly as before.
+    const kids = [...layer.children] as HTMLElement[];
+    expect(kids.map((k) => k.dataset.clip)).toEqual([
+      "base",
+      ...Object.keys(ACTIONS),
+    ]);
+    for (const v of container.querySelectorAll("video"))
+      expect(v.parentElement).toBe(layer);
+    for (const k of kids) expect(k).not.toHaveAttribute("style");
+  });
+
+  it("renders only the loop; the reactions chunk appends the 25 installed action clips (nod, 6 each of S1a, T6, S1b, T2) after the first frame", async () => {
     const { container, root } = await mountHero(<HeroPlayer />);
     expect(root.dataset.state).toBe("live");
     expect(root.dataset.reactions).toBe("ready");
@@ -120,9 +149,9 @@ describe("HeroPlayer code split (change 1)", () => {
       (v) => v.dataset.clip,
     );
     expect(clips).toEqual(["base", ...Object.keys(ACTIONS)]);
-    // S1b and T2 (locked) and S5 (unlocked) are in; no action clip has a source yet.
-    expect(clips).toHaveLength(32);
-    for (const f of ["s1b", "t2", "s5"])
+    // S1b and T2 (locked) are in; S5 v1 was dropped; no action clip has a source yet.
+    expect(clips).toHaveLength(26);
+    for (const f of ["s1b", "t2"])
       expect(clips.filter((c) => c?.startsWith(`${f}.`))).toHaveLength(6);
     for (const id of Object.keys(ACTIONS)) {
       const v = clipEl(container, id);

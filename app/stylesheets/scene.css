@@ -123,8 +123,18 @@
 }
 .hero {
   position: absolute;
+  inset: 0;
   pointer-events: none;
   opacity: 0;
+}
+/* One layer per crop (hero-player.tsx / hero-reactions.ts heroLayer): its box and
+   --hero-feather-* are set inline from the crop (media.ts heroLayerStyle).
+   The feather mask is on the layer, so every clip baked at that crop (the
+   loop included) is masked as a group, as it always was, and a clip with a
+   wider crop is masked at its own edge. */
+.hero_layer {
+  position: absolute;
+  pointer-events: none;
   -webkit-mask-image: linear-gradient(
       to right,
       transparent,

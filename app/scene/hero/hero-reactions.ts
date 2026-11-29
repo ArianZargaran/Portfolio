@@ -16,7 +16,13 @@
  *   poster-then-headphones) is aborted and refunded down to the bytes that
  *   actually arrived.
  */
-import { ACTIONS, type ActionDef, type ActionId, type Clip } from "./actions";
+import {
+  ACTIONS,
+  rectOf,
+  type ActionDef,
+  type ActionId,
+  type Clip,
+} from "./actions";
 import type { Budget } from "./budget";
 import type { ClipStore, LinkEstimate } from "./clip-store";
 import { FRAME_EPS, frameTime, driftFrames, type SceneClock } from "./clock";
@@ -32,6 +38,7 @@ import {
   stepEgg,
 } from "./egg";
 import { onHeroLeave } from "./leave";
+import { heroLayerStyle, heroRectKey, type HeroRect } from "./media";
 import { onHeroHotspot, onHeroReaction } from "./reaction-bus";
 import {
   abandonedFetches,
@@ -129,12 +136,33 @@ function actionVideo(a: ActionDef): HTMLVideoElement {
   return v;
 }
 
+/**
+ * The layer a clip baked at `rect` plays in: one per distinct crop, created
+ * on first use. The default crop's layer is the player's own (it holds the
+ * loop); a wider crop gets a new layer appended after it, so it paints over
+ * the loop, with its own box and feather mask (heroLayerStyle).
+ */
+export function heroLayer(root: HTMLElement, rect: HeroRect): HTMLElement {
+  const key = heroRectKey(rect);
+  const have = (Array.from(root.children) as HTMLElement[]).find(
+    (l) => l.classList.contains("hero_layer") && l.dataset.rect === key,
+  );
+  if (have) return have;
+  const layer = document.createElement("div");
+  layer.className = "hero_layer";
+  layer.dataset.rect = key;
+  for (const [name, value] of Object.entries(heroLayerStyle(rect)))
+    layer.style.setProperty(name, value);
+  root.appendChild(layer);
+  return layer;
+}
+
 export function startReactions(host: ReactionHost): ReactionEngine {
   const { root, clock, budget, store, fps: FPS } = host;
   const els: Partial<Record<ActionId, FrameCallbackVideo>> = {};
   for (const a of Object.values(ACTIONS)) {
     els[a.id] = actionVideo(a);
-    root.appendChild(els[a.id]!);
+    heroLayer(root, rectOf(a)).appendChild(els[a.id]!);
   }
   let disposed = false;
   let shown: Shown = "base";

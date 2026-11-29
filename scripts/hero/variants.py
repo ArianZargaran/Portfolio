@@ -55,7 +55,12 @@ ARM = f"{S}/m2/variants/d4_armrest/locked/placed/armrest_front_down_dusk_graded.
 CS = f"{B}/designs/painted_char_footrest_t956/v2/layers/CONTACT_SHADOW_deck_dusk_1440x900_RGBA_v2.png"
 ORDER = ["contact_shadow", "arm_shadow", "screen", "spill_keys", "character", "spill_char",
          "backrest_near", "chairbase_near_leftcalf"]
-RECT = (176, 272, 464, 576); X, Y, W, H = RECT; BOX = (X, Y, X + W, Y + H)
+import rects
+RECT = rects.DEFAULT; X, Y, W, H = RECT; BOX = rects.box(RECT)  # the default rect; an action with a `family` key bakes at rects.rect_for(family)
+
+
+def rect_of(a):
+    return rects.rect_for(a.get("family"))
 LOOP = 216; FPS = 12
 JOINS = [0, 36, 72, 108, 144, 180]  # join-config.ts JOIN_V5_1 and JOIN_V5_2 (same points)
 PROOF = {"p999_max": 4, "over": 8, "over_max_px": 0}
@@ -95,10 +100,6 @@ ACTIONS = {
             "frames": 72, "entry": 0, "native": 180, "clip": (0, 72), "joins": JOINS, "crf": {"av1": 32, "h264": 21}},
     "s1b_v3_c32": {"baked": f"{B}/designs/painted_char_action_S1b_bounce_strong_t995/v3/variants/H{{k:03d}}_k{{k:03d}}/frames/S1b_{{i:03d}}.png",
             "frames": 36, "entry": 0, "native": 180, "clip": (0, 36), "joins": JOINS, "crf": {"av1": 32, "h264": 21}},
-    "s5": {"baked": f"{B}/designs/painted_char_action_S5_phone_check_t1066/v1/variants/H{{k:03d}}_k{{k:03d}}/frames/S5_{{i:03d}}.png",
-            "frames": 72, "entry": 0, "native": 0, "clip": (0, 72), "joins": JOINS},
-    "s5_c32": {"baked": f"{B}/designs/painted_char_action_S5_phone_check_t1066/v1/variants/H{{k:03d}}_k{{k:03d}}/frames/S5_{{i:03d}}.png",
-            "frames": 72, "entry": 0, "native": 0, "clip": (0, 72), "joins": JOINS, "crf": {"av1": 32, "h264": 21}},
     "t2": {"baked": f"{B}/designs/painted_char_action_T2_doze_t995/v2/variants/H{{k:03d}}_k{{k:03d}}/frames/T2_{{i:03d}}.png",
            "frames": 36, "entry": 0, "native": 180, "clip": (0, 36), "joins": [180]},
 }
@@ -146,19 +147,21 @@ def render_job(args):
     a = ACTIONS[name]
     if "baked" in a:
         src = Image.open(a["baked"].format(T=T, k=k, i=i)).convert("RGB")
-        im = src.crop(BOX) if src.size == (1440, 900) else src
-        assert im.size == (W, H), (name, k, i, im.size)
+        rx, ry, rw, rh = rect_of(a)
+        im = src.crop(rects.box(rect_of(a))) if src.size == (1440, 900) else src
+        assert im.size == (rw, rh), (name, k, i, im.size)
         im.save(out + ".tmp.png"); os.replace(out + ".tmp.png", out)
         return out
     im = Image.open(PLATE).convert("RGBA")
     for p in layer_paths(name, k, i):
         if p: im = Image.alpha_composite(im, Image.open(p).convert("RGBA"))
-    im = Image.alpha_composite(im, Image.open(ARM).convert("RGBA")).convert("RGB").crop(BOX)
+    im = Image.alpha_composite(im, Image.open(ARM).convert("RGBA")).convert("RGB").crop(rects.box(rect_of(a)))
     im.save(out + ".tmp.png"); os.replace(out + ".tmp.png", out)
     return out
 
 
-def diff_stats(a_png, b_png):
+def diff_stats(a_png, b_png, box=None):
+    BOX = box or globals()["BOX"]
     a = np.asarray(Image.open(a_png).convert("RGB").crop(BOX) if Image.open(a_png).size == (1440, 900)
                    else Image.open(a_png).convert("RGB"), np.int16)
     b = np.asarray(Image.open(b_png).convert("RGB").crop(BOX) if Image.open(b_png).size == (1440, 900)
@@ -171,7 +174,7 @@ def proof(name, k):
     a = ACTIONS[name]; first, n = a["clip"]; res = {}
     for label, i in (("cut_in", first), ("cut_out", first + n - 1)):
         j = base_index(a, k, i)
-        s = diff_stats(f"{OUT}/frames/{name}/k{k:03d}/{i:03d}.png", f"{T}/frames/typing/typing_{j:03d}.png")
+        s = diff_stats(f"{OUT}/frames/{name}/k{k:03d}/{i:03d}.png", f"{T}/frames/typing/typing_{j:03d}.png", rects.box(rect_of(a)))
         s.update(action_frame=i, base_frame=j,
                  ok=s["p999"] <= PROOF["p999_max"] and s["over8_px"] <= PROOF["over_max_px"])
         res[label] = s
@@ -227,7 +230,7 @@ def main():
     with Pool(min(8, os.cpu_count() or 1), initializer=_init_worker, initargs=(T, OUT)) as p: p.map(render_job, jobs, chunksize=4)
     report = {"action": o.action, "loop": o.loop, "loop_dir": T, "entry": a["entry"], "native": a["native"],
               "clip": a["clip"], "allowed_joins": allowed, "role": a.get("role", "reaction"),
-              "proof_rule": PROOF, "rect_xywh": RECT, "variants": {}}
+              "proof_rule": PROOF, "rect_xywh": rect_of(a), "variants": {}}
     for k in o.joins:
         v = {"proof": proof(o.action, k), "allowed": k in allowed}
         if not o.no_encode: v["encodes"] = encode(o.action, k)
@@ -247,7 +250,7 @@ def main():
     json.dump(report, open(path + ".tmp", "w"), indent=1); os.replace(path + ".tmp", path)
     with open(f"{OUT}/SPLICE_PROOFS_{o.action}.md", "w") as f:
         f.write(f"# Splice proofs: {o.action}\n\nRule: p99.9 of per-pixel max channel diff <= {PROOF['p999_max']} "
-                f"levels and 0 px over {PROOF['over']}, full res crop {RECT}, rendered frame vs locked base frame.\n\n"
+                f"levels and 0 px over {PROOF['over']}, full res crop {rect_of(a)}, rendered frame vs locked base frame.\n\n"
                 "| join k | cut-in (action/base) | max | p99.9 | px > 8 | cut-out (action/base) | max | p99.9 | px > 8 | result |\n"
                 "|---|---|---|---|---|---|---|---|---|---|\n")
         for k, v in report["variants"].items():

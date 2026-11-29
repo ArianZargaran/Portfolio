@@ -5,10 +5,29 @@
  * order) with a margin of static pixels on every side, so it can be laid
  * over the still with a feathered edge and no seam. See docs/hero-encoding.md.
  */
+import RECTS from "../../../scripts/hero/hero-rects.json";
+
 export const HERO_COMPOSITION = { width: 1440, height: 900 } as const;
 
 /** Crop rect in composition px: x, y, w, h (multiples of 16). */
-export const HERO_RECT = { x: 176, y: 272, w: 464, h: 576 } as const;
+export interface HeroRect {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+/**
+ * The crop of every installed clip (typing, nod, S1a, T6, S1b, T2). Read from
+ * scripts/hero/hero-rects.json, the one source the bake scripts read too.
+ */
+export const HERO_RECT: HeroRect = RECTS.default;
+
+/**
+ * Families that bake at their own, wider crop (e.g. S5 v2 needs the phone at
+ * x638-716, outside HERO_RECT). A family not listed here uses HERO_RECT.
+ */
+export const FAMILY_RECTS: Readonly<Record<string, HeroRect>> = RECTS.families;
 
 /** Feather of the clip edge in clip px; the static margin is >= 20 px. */
 export const HERO_FEATHER_PX = 12;
@@ -20,6 +39,26 @@ export const heroBoxPercent = (r = HERO_RECT, c = HERO_COMPOSITION) => ({
   width: `${((r.w / c.width) * 100).toFixed(4)}%`,
   height: `${((r.h / c.height) * 100).toFixed(4)}%`,
 });
+
+/**
+ * Style of one hero layer: the box of its crop as % of the composition and
+ * the feather of its mask as % of that box. Every clip with the same crop
+ * shares a layer (the base loop and the installed clips share HERO_RECT's),
+ * and the feather mask is on the layer, so a clip is never stretched into
+ * another clip's box and the installed clips render as they always did.
+ */
+export const heroLayerStyle = (
+  r: HeroRect = HERO_RECT,
+  c = HERO_COMPOSITION,
+): Record<string, string> => ({
+  ...heroBoxPercent(r, c),
+  "--hero-feather-x": `${((HERO_FEATHER_PX / r.w) * 100).toFixed(3)}%`,
+  "--hero-feather-y": `${((HERO_FEATHER_PX / r.h) * 100).toFixed(3)}%`,
+});
+
+/** Stable key of a crop, used as the layer id (data-rect). */
+export const heroRectKey = (r: HeroRect = HERO_RECT): string =>
+  `${r.x},${r.y},${r.w},${r.h}`;
 
 export interface MotionEnv {
   reducedMotion: boolean;

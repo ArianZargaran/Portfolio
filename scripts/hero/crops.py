@@ -3,7 +3,8 @@ import os, json, subprocess, numpy as np
 from PIL import Image, ImageDraw
 from paths import REPORT as R, SRC, ENC
 OUT=f"{R}/crops"; os.makedirs(OUT,exist_ok=True)
-W,H=464,576; X0,Y0=176,272
+import rects
+X0,Y0,W,H=rects.DEFAULT
 plate=np.asarray(Image.open(f"{SRC}/plate_crop.png").convert("RGB"),np.float32)
 arm=np.asarray(Image.open(f"{SRC}/armrest_crop.png").convert("RGBA"),np.float32)
 def over(d,s): a=s[...,3:4]/255; return s[...,:3]*a+d*(1-a)

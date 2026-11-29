@@ -70,8 +70,8 @@ function run(q: QueueState, from: number, to: number) {
   return q;
 }
 
-describe("registry on the install (v5_2 option (a) + S1a V2 + T6 v3 + T2 v3 locked, S5 v1 unlocked)", () => {
-  it("ships the glance-up (S1a), speaker (T6) and doze (T2) reactions, plus the unlocked phone (S5); S1b is rotation only", () => {
+describe("registry on the install (v5_2 option (a) + S1a V2 + T6 v3 + T2 v3 locked, S5 v1 dropped)", () => {
+  it("ships the glance-up (S1a), speaker (T6) and doze (T2) reactions, plus the phone slot (S5, no clip); S1b is rotation only", () => {
     expect(Object.keys(REACTIONS)).toEqual([
       "glance-up",
       "speaker",
@@ -87,11 +87,8 @@ describe("registry on the install (v5_2 option (a) + S1a V2 + T6 v3 + T2 v3 lock
       expect(dz.variants[k]!.frames).toBe(72);
     }
     const ph = REACTIONS.phone!;
-    expect(Object.keys(ph.variants).map(Number)).toEqual([...ENTRY_JOINS]);
-    for (const k of ENTRY_JOINS) {
-      expect(ph.variants[k]!.id).toBe(`s5.k${k}`);
-      expect(ph.variants[k]!.lock).toMatch(/^UNLOCKED/);
-    }
+    // S5 v1 was rejected and dropped (Ari t1067u): the slot stays, with no clip.
+    expect(Object.keys(ph.variants)).toEqual([]);
     // S1b has no reaction (no idle / return trigger): the bounce plays from
     // the rotation only, and is a cooldown key.
     expect(Object.keys(REACTIONS)).not.toContain("strong-bounce");

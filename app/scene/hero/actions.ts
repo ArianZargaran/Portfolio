@@ -29,9 +29,10 @@
  * (`t2.k0` .. `t2.k180`, 72 frames, LOCK_PAINTED_CHAR_ACTION_T2_DOZE_V3) are
  * locked "as they are" (Ari t1066s5979, locks_now34) and installed from the
  * locks' own encodes: S1b plays in rotation cycle 2 (schedule.ts), T2 is the
- * 45 s `doze` reaction (reactions.ts, triggers.ts). S5 (`s5.k0` .. `s5.k180`,
- * 72 frames, phone reach v1) is NOT LOCKED: it is in the registry for review
- * and its phone hotspot stays off unless FEATURE_HERO_S5_PHONE is on. Bounce
+ * 45 s `doze` reaction (reactions.ts, triggers.ts). S5 phone reach v1 was
+ * rejected by Ari (t1067u "Very very wrong") and dropped; the wide S5 v2
+ * (`rect` from hero-rects.json) is not painted yet, so the phone hotspot has
+ * no clip and stays off (FEATURE_HERO_S5_PHONE). Bounce
  * v2 (inside the v5_2 lock record) is locked as an asset only and does not
  * ship.
  *
@@ -48,6 +49,7 @@ import {
   type ClipSource,
 } from "./base-loop";
 import { TYPING_BYTES } from "./caps";
+import { FAMILY_RECTS, HERO_RECT, type HeroRect } from "./media";
 
 export type { BaseLoopDef, Clip, ClipSource, MediaType } from "./base-loop";
 export { BASE_LOOP } from "./base-loop";
@@ -58,7 +60,9 @@ export type EntryJoin = (typeof ENTRY_JOINS)[number];
 
 /**
  * Action families: one per piece of art, one clip per entry within it.
- * Installed: the nod, S1a, T6, S1b and T2 (locked) and S5 (unlocked, flagged).
+ * Installed: the nod, S1a, T6, S1b and T2 (locked). `s5` (phone check) has no
+ * clips: v1 was rejected (Ari t1067u) and v2 is not painted yet; its family
+ * name and its wide crop (hero-rects.json) are reserved.
  */
 export type ActionFamily = "nod" | "s1a" | "t6" | "s1b" | "t2" | "s5";
 export type ActionId =
@@ -66,8 +70,7 @@ export type ActionId =
   | `s1a.k${EntryJoin}`
   | `t6.k${EntryJoin}`
   | `s1b.k${EntryJoin}`
-  | `t2.k${EntryJoin}`
-  | `s5.k${EntryJoin}`;
+  | `t2.k${EntryJoin}`;
 
 export interface ActionDef {
   id: ActionId;
@@ -85,6 +88,12 @@ export interface ActionDef {
   /** Inclusive action-frame range where the action equals the base loop at its end. */
   exitWindow: [number, number];
   clip: Clip;
+  /**
+   * The crop the clip is baked at, in composition px. Absent = HERO_RECT (all
+   * installed clips); set from hero-rects.json for a family with its own
+   * wider crop. The player gives each distinct crop its own layer.
+   */
+  rect?: HeroRect;
   /** Art record the frames come from (for traceability). */
   lock: string;
 }
@@ -136,12 +145,6 @@ export const CLIP_BYTES: Record<
   "t2.k108": { av1: 112_399, h264: 149_624 },
   "t2.k144": { av1: 113_786, h264: 150_736 },
   "t2.k180": { av1: 113_337, h264: 148_200 },
-  "s5.k0": { av1: 119_614, h264: 152_209 },
-  "s5.k36": { av1: 114_773, h264: 144_781 },
-  "s5.k72": { av1: 115_463, h264: 141_781 },
-  "s5.k108": { av1: 114_354, h264: 141_868 },
-  "s5.k144": { av1: 116_989, h264: 144_805 },
-  "s5.k180": { av1: 118_019, h264: 145_197 },
 };
 
 const sources = (
@@ -187,10 +190,6 @@ export const LOCK_RECORDS = {
   },
 } as const;
 
-/** S5 has NO lock record: Ari approved the paint (t1066s5979), not a lock. */
-export const S5_UNLOCKED =
-  "UNLOCKED S5 phone reach v1 (designs/painted_char_action_S5_phone_check_t1066/v1, shown to Ari first)";
-
 const lockString = (l: { record: string; sha256: string }) =>
   `${l.record} (sha256 ${l.sha256})`;
 
@@ -226,6 +225,7 @@ const variant = (
     enterWindow: [0, enterFrames - 1],
     exitWindow: [frames - exitFrames, frames - 1],
     clip: { sources: sources(id), firstFrame: 0, frames },
+    ...(FAMILY_RECTS[family] ? { rect: FAMILY_RECTS[family] } : {}),
     lock,
   };
 };
@@ -296,15 +296,13 @@ export const ACTIONS = {
      crops, returns on the join k + 72. Measured: enter 1 (i0), exit 6
      (i66-i71, byte-exact to the loop). Shipped at AV1 crf 32 / H.264 crf 21. */
   ...entries("t2", "Doze (T2 v3)", 6, lockString(LOCK_RECORDS.t2), 1, 72),
-  /* S5 phone reach v1: NOT LOCKED. 72-frame baked crops, the arm reaches
-     toward the phone (which sits outside the crop, x ~645-700 > 640). Measured
-     with the splice-proof rule at all six entries: enter 7 (i0-i6), exit 6
-     (i66-i71). Off unless FEATURE_HERO_S5_PHONE is on. */
-  ...entries("s5", "Phone reach (S5 v1, unlocked)", 6, S5_UNLOCKED, 7, 72),
 } as Record<ActionId, ActionDef>;
 
 /** The nod (E2 egg, optional rotation slot). */
 export const NOD = ACTIONS["nod.k180"];
+
+/** The crop an action is baked at (HERO_RECT unless its family has its own). */
+export const rectOf = (a: ActionDef): HeroRect => a.rect ?? HERO_RECT;
 
 /** Per-entry variants of one family, keyed by their entry join. */
 export const familyVariants = (

@@ -57,7 +57,8 @@ for clip,(seq,first,n) in CLIPS.items():
         os.replace(tmp,out)
         man["clips"][name]={"source_seq":seq,"first_frame":first,"frames":n,"fps":12,"bytes":os.path.getsize(out),"sha256":sha(out),"ffmpeg_args":args}
         json.dump(man,open(MAN+".tmp","w"),indent=1); os.replace(MAN+".tmp",MAN); print("built",name,os.path.getsize(out))
-man["rect_xywh"]=[176,272,464,576]; man["composition"]=[1440,900]
+import rects
+man["rect_xywh"]=list(rects.DEFAULT); man["family_rects"]={k:list(v) for k,v in rects.FAMILIES.items()}; man["composition"]=[1440,900]
 man["sources"]={"typing":"designs/painted_char_typing_t959/v5_1/frames/typing (LOCK_PAINTED_CHAR_TYPING_LOOP_V5_1)","bounce":"designs/painted_char_typing_t959/v5_1/frames/bounce (same lock)","nod":"designs/painted_char_action_E2_headbang_t960/v3/frames (LOCK_PAINTED_CHAR_ACTION_E2_NOD_V3)"}
 json.dump(man,open(MAN,"w"),indent=1)
 print("total bytes",sum(c["bytes"] for c in man["clips"].values()))

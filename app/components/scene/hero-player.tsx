@@ -11,7 +11,7 @@ import {
   mod,
 } from "~/scene/hero/clock";
 import type { ReactionEngine, ReactionHost } from "~/scene/hero/hero-reactions";
-import { HERO_FEATHER_PX, HERO_RECT, heroBoxPercent } from "~/scene/hero/media";
+import { HERO_RECT, heroLayerStyle, heroRectKey } from "~/scene/hero/media";
 import { heroVisitMedia } from "~/scene/hero/visit-media";
 
 const FPS = BASE_LOOP.fps;
@@ -284,10 +284,6 @@ export default function HeroPlayer({
     applyFreeze.current?.(frozen);
   }, [frozen]);
 
-  const feather = {
-    "--hero-feather-x": `${((HERO_FEATHER_PX / HERO_RECT.w) * 100).toFixed(3)}%`,
-    "--hero-feather-y": `${((HERO_FEATHER_PX / HERO_RECT.h) * 100).toFixed(3)}%`,
-  };
   return (
     <div
       ref={rootRef}
@@ -296,23 +292,32 @@ export default function HeroPlayer({
       data-shown="base"
       data-frozen={frozen ? "" : undefined}
       aria-hidden="true"
-      style={{ ...heroBoxPercent(), ...feather } as CSSProperties}
     >
-      {/* The loop: muted, inline, looping, no controls. No <source>s: the
-          player picks the codec and attaches the fetched blob. */}
-      <video
-        ref={baseRef}
-        className="hero_clip"
-        data-clip="base"
-        muted
-        playsInline
-        loop
-        preload="auto"
-        disablePictureInPicture
-        disableRemotePlayback
-        aria-hidden="true"
-        tabIndex={-1}
-      />
+      {/* One layer per crop (hero_layer): the box and the feather mask of the
+          crop. This is the default layer, HERO_RECT's: the loop and every
+          installed clip. A clip baked at a wider crop gets its own layer from
+          the reactions chunk (hero-reactions.ts), over this one. */}
+      <div
+        className="hero_layer"
+        data-rect={heroRectKey(HERO_RECT)}
+        style={heroLayerStyle(HERO_RECT) as CSSProperties}
+      >
+        {/* The loop: muted, inline, looping, no controls. No <source>s: the
+            player picks the codec and attaches the fetched blob. */}
+        <video
+          ref={baseRef}
+          className="hero_clip"
+          data-clip="base"
+          muted
+          playsInline
+          loop
+          preload="auto"
+          disablePictureInPicture
+          disableRemotePlayback
+          aria-hidden="true"
+          tabIndex={-1}
+        />
+      </div>
     </div>
   );
 }

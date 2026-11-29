@@ -4,7 +4,8 @@ import os, sys, json, subprocess, re, time, numpy as np
 from PIL import Image, ImageSequence
 from skimage.metrics import structural_similarity as ssim
 from paths import REPORT as R, SRC, ENC
-W,H=464,576
+import rects
+X0,Y0,W,H=rects.DEFAULT
 state=json.load(open(f"{ENC}/state.json")); QF=f"{R}/quality.json"
 cache=json.load(open(QF)) if os.path.exists(QF) else {}
 plate=np.asarray(Image.open(f"{SRC}/plate_crop.png").convert("RGB"),np.float32)
@@ -46,7 +47,7 @@ def load_anim(p):
 def metrics(frames,seq):
     n=len(os.listdir(f"{SRC}/{seq}/baked")); frames=frames[:n]
     ps=[];ss=[];pa=[]
-    m=np.load(f"{R}/tools/anim_mask.npy")[272:272+H,176:176+W]
+    m=np.load(f"{R}/tools/anim_mask.npy")[Y0:Y0+H,X0:X0+W]
     for i,f in enumerate(frames):
         ref=np.asarray(Image.open(f"{SRC}/{seq}/baked/{i:03d}.png").convert("RGB"),np.float32)
         x=finish(np.asarray(f))

@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { ACTIONS, BASE_LOOP, LOCK_RECORDS, S5_UNLOCKED } from "./actions";
+import { ACTIONS, BASE_LOOP, LOCK_RECORDS, rectOf } from "./actions";
 import { HERO_JOIN, V5_2_LOCK_RECORD, V5_2_LOCK_SHA256 } from "./join-config";
-import { HERO_RECT } from "./media";
+import { FAMILY_RECTS, HERO_RECT } from "./media";
 
 const MEDIA_DIR = path.resolve(__dirname, "media");
 const ROOT = path.resolve(__dirname, "../../..");
@@ -46,9 +46,38 @@ describe("shipped hero clips match the registry", () => {
     ]);
   });
 
+  it("the family crops (hero-rects.json) match the manifest and the registry", () => {
+    const m = manifest as unknown as {
+      family_rects: Record<string, number[]>;
+    };
+    expect(Object.keys(m.family_rects).sort()).toEqual(
+      Object.keys(FAMILY_RECTS).sort(),
+    );
+    for (const [f, r] of Object.entries(FAMILY_RECTS))
+      expect(m.family_rects[f]).toEqual([r.x, r.y, r.w, r.h]);
+    // A clip is baked at its family's crop, or at HERO_RECT when it has none.
+    for (const a of Object.values(ACTIONS))
+      expect(rectOf(a)).toEqual(FAMILY_RECTS[a.family] ?? HERO_RECT);
+  });
+
+  it("the bake scripts read the crop from hero-rects.json, not from literals", () => {
+    const root = path.resolve(__dirname, "../../..");
+    for (const f of [
+      "crops.py",
+      "prep.py",
+      "quality.py",
+      "variants.py",
+      "build_web_media.py",
+    ]) {
+      const src = readFileSync(path.join(root, "scripts/hero", f), "utf8");
+      expect(src).not.toMatch(/176\s*,\s*272\s*,\s*464\s*,\s*576/);
+      expect(src).toContain("rects");
+    }
+  });
+
   it("stays small enough to commit (< 9 MB for every clip together)", () => {
     // Design A ships one baked clip per entry: typing, nod, 6 each of S1a,
-    // T6, S1b, T2 and (unlocked) S5 = 38 clips x 2 codecs (7,892,011 B in git).
+    // T6, S1b and T2 = 32 clips x 2 codecs.
     // A visit fetches far less (the base plus a few variants, budget.ts /
     // check:media).
     const total = Object.values(manifest.clips).reduce(
@@ -96,13 +125,10 @@ describe("lock ids and shas have one source (LOCK_RECORDS)", () => {
       s1b: LOCK_RECORDS.s1b,
       t2: LOCK_RECORDS.t2,
     } as const;
-    for (const a of Object.values(ACTIONS).filter((x) => x.family !== "s5")) {
+    for (const a of Object.values(ACTIONS)) {
       const l = byFamily[a.family as keyof typeof byFamily];
       expect(a.lock).toBe(`${l.record} (sha256 ${l.sha256})`);
     }
-    // S5 has no lock (Ari has not seen it): it says so instead.
-    for (const a of Object.values(ACTIONS).filter((x) => x.family === "s5"))
-      expect(a.lock).toBe(S5_UNLOCKED);
   });
 
   it("the S1a lock is the one Ari approved (t1014s5523, locks_now29)", () => {
@@ -143,12 +169,15 @@ describe("lock ids and shas have one source (LOCK_RECORDS)", () => {
     expect(manifest.locks.t2).toMatchObject(LOCK_RECORDS.t2);
   });
 
-  it("S5 is not locked: no lock record, and the manifest says UNLOCKED", () => {
+  it("S5 v1 is dropped: no clip, no registry row, no lock stub (Ari t1067u)", () => {
     expect((LOCK_RECORDS as Record<string, unknown>).s5).toBeUndefined();
-    expect(manifest.locks.s5).toMatchObject({
-      record: null,
-      status: "UNLOCKED",
-    });
+    expect(manifest.locks.s5).toBeUndefined();
+    expect(Object.values(ACTIONS).filter((x) => x.family === "s5")).toEqual([]);
+    expect(
+      Object.keys(manifest.clips).filter((k) => k.startsWith("s5.")),
+    ).toEqual([]);
+    const dir = path.join(__dirname, "media");
+    expect(readdirSync(dir).filter((f) => f.startsWith("s5."))).toEqual([]);
   });
 
   it("every S1a clip file is the one baked for its entry (s1a.k<entry>.*)", () => {
@@ -271,20 +300,5 @@ describe("lock ids and shas have one source (LOCK_RECORDS)", () => {
         expect(n).toBe(12);
       });
     });
-  });
-
-  it("the S5 clips ship as UNLOCKED review clips: 72 frames, one per entry, files named in the manifest", () => {
-    const s5 = Object.values(ACTIONS).filter((x) => x.family === "s5");
-    expect(s5.map((a) => a.entry)).toEqual([0, 36, 72, 108, 144, 180]);
-    for (const a of s5) {
-      expect(a.frames).toBe(72);
-      expect(a.lock).toMatch(/^UNLOCKED/);
-      for (const c of ["av1", "h264"] as const) {
-        const m = manifest.clips[`s5.k${a.entry}.${c}.mp4`] as unknown as {
-          proof: string;
-        };
-        expect(m.proof).toContain("NOT LOCKED");
-      }
-    }
   });
 });
