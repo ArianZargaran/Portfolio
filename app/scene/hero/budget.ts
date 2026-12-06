@@ -1,6 +1,7 @@
 /**
  * Per-visit byte budget for hero media (PLAN v3.3 §4, decided: fetch on
- * hover/focus intent only, no idle prefetch, budget kept at 0.75 / 0.97 MB).
+ * hover/focus intent only; the 750 / 970 KiB budget was raised to 932 / 1196
+ * KiB on 6 Dec 2026, see caps.ts, and the rotation's 6 s look-ahead fetch is on).
  *
  * Bytes are counted PER CLIP, not per request (change 2): each clip is
  * charged its full size once, when its single fetch starts, and every clip
@@ -20,9 +21,10 @@
  *
  * "MB" here follows the plan's KiB arithmetic (576 KiB at M3 - nod in
  * rotation 160 + MVP 330 = 746 -> 750 KiB). The locked install (typing,
- * nod.k180, the S1a and the T6 variants) has a worst case of 632,154 B AV1 /
- * 836,107 B H.264 (base + nod + the largest S1a + the largest T6 variant)
- * against these 768,000 / 993,280 B (check:media). A visit that hovers a
+ * nod.k180, the S1a, S1b, T2 and T6 variants) has a worst case of 834,098 B
+ * AV1 / 1,094,250 B H.264 (base + nod + the largest variant of S1a, S1b, T2 and
+ * T6; 953,618 / 1,224,263 B with the S5 phone check reserve) against these
+ * 954,368 / 1,224,704 B (check:media enforces the sum). A visit that hovers a
  * hotspot at several different joins fetches more than one variant; this
  * budget then refuses the fetch that would go over, and that reaction
  * doesn't play. A reaction clip is fetched only if the request would be

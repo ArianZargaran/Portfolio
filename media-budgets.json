@@ -1,5 +1,5 @@
 {
-  "$comment": "Hero media byte caps (bytes, 1 kB = 1000 B), checked by scripts/ci/check-media.mjs. PLAN v3.3 / BUILD_ORDER M8: every reaction clip <= 120 kB AV1 / 160 kB H.264. The base loop has its own cap. Exceptions are explicit, carry a reason, and get a tight cap so they can't grow. The E2 nod exception is gone (v5_2 install): nod.k180 is encoded at AV1 crf 32 / H.264 crf 21 (116.0 / 147.6 kB) and fits the reaction cap. Since the S1b v3, T2 v3 and S5 v1 installs (t1066s5979) the sum of one variant per action is over the visit budget (AV1 953.7 kB incl. the unlocked S5 / 834.1 kB without; H.264 1246.5 / 1094.3 kB), so `staticWorstCase: runtime-gated` turns that sum into an info line: the runtime gate (budget.ts) refuses what doesn't fit and the multi-hover model still fails the build if a visit could exceed the cap. Decision for Ari: raise visitBudget or accept that late reactions are refused.",
+  "$comment": "Hero media byte caps (bytes, 1 kB = 1000 B), checked by scripts/ci/check-media.mjs. PLAN v3.3 / BUILD_ORDER M8: every reaction clip <= 120 kB AV1 / 160 kB H.264. The base loop has its own cap. Exceptions are explicit, carry a reason, and get a tight cap so they can't grow. The E2 nod exception is gone (v5_2 install): nod.k180 is encoded at AV1 crf 32 / H.264 crf 21 (116.0 / 147.6 kB) and fits the reaction cap. Visit budget (raised 6 Dec 2026 on Ari's word, \"turn on the bounce preload and raise the visit budget so the clips can play\"): the old 768,000 / 993,280 B (750 / 970 KiB) was below the sum of one variant per action once S1b v3 and T2 v3 were installed, so the S1b bounce was refused late in a visit and the sum was only an info line (`runtime-gated`). The new cap is 932 KiB AV1 (954,368 B) / 1196 KiB H.264 (1,224,704 B). Worst case from the shipped files: typing 332,028 + nod 115,975 + largest S1a 90,507 + largest S1b 85,541 + largest T2 116,403 + largest T6 93,644 = 834,098 B AV1, and 442,525 + 147,578 + 119,543 + 107,407 + 150,736 + 126,461 = 1,094,250 B H.264. Plus the S5 phone check reserve (v28 maxima 119,520 / 130,013 B; S5 is NOT locked and has no clips yet) = 953,618 / 1,224,263 B, rounded up to the next whole KiB = 954,368 / 1,224,704 B (750 / 441 B of headroom). `staticWorstCase: enforced`: the build fails if base + one variant per action (+ the reserve while S5 is not installed) is over the cap. When S5 ships, its clips replace the `reserved.s5` row (it is ignored once an `s5` group exists) and the sum must still fit. If the visit budget is raised again, re-derive it from these sums and update app/scene/hero/caps.ts to the same KiB figures.",
   "dir": "app/scene/hero/media",
   "manifest": "scripts/hero/hero-media.build.json",
   "caps": {
@@ -17,8 +17,15 @@
   },
   "exceptions": {},
   "visitBudget": {
-    "av1": 768000,
-    "h264": 993280
+    "av1": 954368,
+    "h264": 1224704
   },
-  "staticWorstCase": "runtime-gated"
+  "staticWorstCase": "enforced",
+  "reserved": {
+    "s5": {
+      "av1": 119520,
+      "h264": 130013,
+      "reason": "S5 phone check v28 max encoded clip (crop 640x448, six joins); not locked, no clips shipped, FEATURE_HERO_S5_PHONE off. Ignored once an s5 group is installed."
+    }
+  }
 }

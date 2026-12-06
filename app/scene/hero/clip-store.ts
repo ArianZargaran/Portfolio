@@ -7,7 +7,7 @@
  * visit, not after a long idle, and not with the browser's HTTP cache
  * disabled. So the bytes on the wire per visit are exactly the bytes of the
  * clips fetched (each once), which is what budget.ts charges, and the
- * per-visit cap (768,000 B AV1 / 993,280 B H.264) holds with the cache on
+ * per-visit cap (954,368 B AV1 / 1,224,704 B H.264) holds with the cache on
  * or off. (Before, the <video> elements streamed from the asset URLs and a
  * reused clip could be re-downloaded when the cache was off: 817 kB /
  * 1.08 MB measured on the 7c6ea46 preview.)

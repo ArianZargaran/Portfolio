@@ -8,12 +8,19 @@
 export type Codec = "av1" | "h264";
 
 /**
- * Per-visit hero media cap (PLAN v3.3 §4: 0.75 / 0.97 MB in the plan's KiB
- * arithmetic = 768,000 / 993,280 B). budget.ts enforces it per clip.
+ * Per-visit hero media cap. PLAN v3.3 §4 set 750 / 970 KiB (768,000 /
+ * 993,280 B); Ari raised it on 6 Dec 2026 ("turn on the bounce preload and
+ * raise the visit budget so the clips can play") to 932 KiB AV1 (954,368 B)
+ * and 1196 KiB H.264 (1,224,704 B). That is the static worst case rounded up
+ * to a whole KiB: typing + the largest variant of the nod, S1a, S1b, T2 and
+ * T6 (834,098 B AV1 / 1,094,250 B H.264) + the S5 phone check reserve (v28
+ * maxima, 119,520 / 130,013 B; S5 is not locked) = 953,618 / 1,224,263 B.
+ * Keep it equal to `visitBudget` in media-budgets.json (a test pins both);
+ * check:media derives the sums. budget.ts enforces it per clip.
  */
 export const VISIT_BUDGET_BYTES: Record<Codec, number> = {
-  av1: 750 * 1024,
-  h264: 970 * 1024,
+  av1: 932 * 1024,
+  h264: 1196 * 1024,
 };
 
 /** Typing loop file sizes (media-files.test.ts keeps them equal to hero-media.build.json). */

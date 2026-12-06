@@ -4,6 +4,7 @@
 import { act, render } from "@testing-library/react";
 
 import { ACTIONS } from "~/scene/hero/actions";
+import { VISIT_BUDGET_BYTES } from "~/scene/hero/caps";
 import { heroLeft } from "~/scene/hero/leave";
 import {
   heroHotspot,
@@ -29,6 +30,8 @@ const H264 = {
   s1aK0: 117_692,
   t6K36: 126_461,
 };
+/** The per-visit H.264 cap (1196 KiB since 6 Dec 2026). */
+const CAP = VISIT_BUDGET_BYTES.h264;
 
 type Cb = () => void;
 let net: FakeNet;
@@ -309,7 +312,7 @@ describe("HeroPlayer per-clip bytes (change 2)", () => {
       await run(31_000);
     }
     expect(net.sent()).toBe(bytes(root));
-    expect(bytes(root)).toBeLessThanOrEqual(993_280);
+    expect(bytes(root)).toBeLessThanOrEqual(CAP);
     // Never two fetches of one clip.
     expect(new Set(net.fetched()).size).toBe(net.fetched().length);
   });
@@ -360,7 +363,7 @@ describe("HeroPlayer remount in the same visit (visit-media.ts)", () => {
     expect(net.sent()).toBe(bytes(again.root));
   });
 
-  it("the per-visit cap spans remounts: never more than 3 hotspot variants, sent bytes <= 993,280", async () => {
+  it("the per-visit cap spans remounts: never more than 5 hotspot variants, sent bytes <= 1,224,704 (the H.264 cap)", async () => {
     for (let i = 0; i < 6; i++) {
       const m = await mountHero(<HeroPlayer />);
       // Past the 30 s cooldown (it now spans remounts, hero polish), and a
@@ -371,15 +374,15 @@ describe("HeroPlayer remount in the same visit (visit-media.ts)", () => {
       m.unmount();
     }
     const last = await mountHero(<HeroPlayer />);
-    expect(variants().length).toBeLessThanOrEqual(3);
+    expect(variants().length).toBeLessThanOrEqual(5);
     expect(new Set(net.fetched()).size).toBe(net.fetched().length);
     expect(net.sent()).toBe(bytes(last.root));
-    expect(net.sent()).toBeLessThanOrEqual(993_280);
+    expect(net.sent()).toBeLessThanOrEqual(CAP);
     // The egg nod still fits beside them.
     act(() => heroHotspot("queen-poster", "visit"));
     act(() => heroHotspot("headphones", "intent"));
     expect(net.fetched()).toContain("nod.k180");
-    expect(net.sent()).toBeLessThanOrEqual(993_280);
+    expect(net.sent()).toBeLessThanOrEqual(CAP);
   });
 
   it("a reaction fetch in flight at unmount that fails after the remount is not fetched again (review2 S1)", async () => {
@@ -516,7 +519,7 @@ describe("HeroPlayer replaced reaction is never fetched (change 3)", () => {
     await run(4_000);
     expect(variants()).toHaveLength(3);
     expect(variants()[0]).toBe("t6.k36");
-    expect(bytes(root)).toBeLessThanOrEqual(993_280);
+    expect(bytes(root)).toBeLessThanOrEqual(CAP);
   });
 
   it("keeps the lock window: headphones within 4 frames of the glance's join get no groove", async () => {
@@ -700,6 +703,63 @@ describe("HeroPlayer rotation prefetch flag (FEATURE_HERO_ROTATION_PREFETCH)", (
   });
 });
 
+describe("HeroPlayer S1b bounce in a full visit (visit budget raised 6 Dec 2026)", () => {
+  // typing + S1a glance + T6 groove + the egg nod + T2 doze are all fetched
+  // before the bounce's look-ahead (cycle 2, 6 s ahead of 42 s). At the old
+  // 970 KiB (993,280 B) H.264 cap that left 6,437 B and the bounce was
+  // refused; at 1196 KiB it is fetched, shown and charged inside the cap.
+  it("typing, S1a, T6, the nod and T2 are all fetched, then the rotation preloads and plays S1b.k72, charged inside the cap, never refused", async () => {
+    const { root, container } = await mountHero(
+      <HeroPlayer rotationPrefetch />,
+    );
+    // Every clip comes up at once (no held frame callbacks in happy-dom).
+    for (const id of Object.keys(ACTIONS))
+      Object.defineProperty(clipEl(container, id), "readyState", {
+        get: () => 4,
+      });
+    glance();
+    await run(8_000);
+    act(() => heroHotspot("queen-poster", "visit"));
+    headphones();
+    await run(10_000);
+    act(() => intentHeroReaction("doze"));
+    act(() => requestHeroReaction("doze"));
+    await run(6_000);
+    const before = net.fetched();
+    expect(before.filter((id) => /^s1a\./.test(id))).toHaveLength(1);
+    expect(before.filter((id) => /^t6\./.test(id))).toHaveLength(1);
+    expect(before).toContain("nod.k180");
+    expect(before.filter((id) => /^t2\./.test(id))).toHaveLength(1);
+    expect(before).not.toContain("s1b.k72");
+    const spentBefore = bytes(root);
+    // The old cap would have left no room for the bounce here.
+    expect(spentBefore + 107_407).toBeGreaterThan(993_280);
+    const seen = new Set<string>();
+    for (let ms = 0; ms < 40_000; ms += 20) {
+      tick(20);
+      await settle(1);
+      seen.add(root.dataset.shown ?? "");
+    }
+    expect(net.fetched()).toContain("s1b.k72"); // preloaded, not refused
+    expect(seen).toContain("s1b.k72"); // and it plays
+    expect(new Set(net.fetched()).size).toBe(net.fetched().length);
+    expect(bytes(root)).toBeLessThanOrEqual(CAP);
+    expect(net.sent()).toBe(bytes(root));
+  });
+
+  it("with the prefetch switched off (FEATURE_HERO_ROTATION_PREFETCH=0) the bounce is never fetched", async () => {
+    const { root } = await mountHero(<HeroPlayer rotationPrefetch={false} />);
+    const seen = new Set<string>();
+    for (let ms = 0; ms < 60_000; ms += 20) {
+      tick(20);
+      await settle(1);
+      seen.add(root.dataset.shown ?? "");
+    }
+    expect(net.fetched()).toEqual(["typing"]);
+    expect(seen).not.toContain("s1b.k72");
+  });
+});
+
 describe("HeroPlayer stale first-frame callback (review finding 5)", () => {
   let hidden = false;
   beforeEach(() => {
@@ -845,21 +905,21 @@ describe("HeroPlayer glance: plan before fetch (review N1)", () => {
     expect(variants()).toEqual(["s1a.k36"]);
   });
 
-  it("repeated glances stop at 3 variants (H.264 sizes) and the egg nod still fits", async () => {
+  it("repeated glances stop at 5 variants (H.264 sizes, 1196 KiB cap) and the egg nod still fits", async () => {
     const { root } = await mount();
     for (let i = 0; i < 6; i++) {
       glance();
       await run(33_500); // past each glance's cooldown
     }
-    expect(variants()).toHaveLength(3);
+    expect(variants()).toHaveLength(5);
     expect(root.dataset.reaction).toBe("glance-up:budget");
     const b = bytes(root);
-    expect(b).toBeLessThanOrEqual(993_280 - H264.nod);
+    expect(b).toBeLessThanOrEqual(CAP - H264.nod);
     act(() => heroHotspot("queen-poster", "visit"));
     act(() => heroHotspot("headphones", "intent"));
     expect(net.fetched()).toContain("nod.k180");
     expect(bytes(root)).toBe(b + H264.nod);
-    expect(bytes(root)).toBeLessThanOrEqual(993_280);
+    expect(bytes(root)).toBeLessThanOrEqual(CAP);
   });
 
   it("a warmed S1a element paused on its first frame cuts in on its join with no new decode", async () => {
@@ -1231,7 +1291,7 @@ describe("HeroPlayer leaving home (hero polish, Ari t1040s5679)", () => {
     expect(variants()).toEqual(["s1a.k36", "s1a.k36"]);
     expect(bytes(back.root)).toBe(H264.typing + 30_000 + H264.s1aK36);
     expect(net.sent()).toBe(bytes(back.root));
-    expect(net.sent()).toBeLessThanOrEqual(993_280);
+    expect(net.sent()).toBeLessThanOrEqual(CAP);
   });
 
   it("leaving home with one clip finished and one in flight: only the in-flight one is refunded; the finished one stays charged and the cap holds later (review N2)", async () => {
@@ -1273,9 +1333,9 @@ describe("HeroPlayer leaving home (hero polish, Ari t1040s5679)", () => {
     act(() => heroHotspot("headphones", "intent"));
     await settle(3);
     expect(new Set(variants()).size).toBe(variants().length);
-    expect(variants().length).toBeLessThanOrEqual(3);
+    expect(variants().length).toBeLessThanOrEqual(5);
     expect(net.sent()).toBe(bytes(back.root));
-    expect(net.sent()).toBeLessThanOrEqual(993_280);
+    expect(net.sent()).toBeLessThanOrEqual(CAP);
   });
 
   it("lets the typing loop download finish (needed back home; a second download would be charged again)", async () => {

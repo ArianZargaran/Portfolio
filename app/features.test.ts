@@ -1,11 +1,11 @@
 import { DEFAULT_FEATURES, readFeatures } from "./features";
 
 describe("readFeatures", () => {
-  it("defaults every flag to off", () => {
+  it("defaults every flag to off except the rotation prefetch (on since 6 Dec 2026)", () => {
     expect(readFeatures({})).toEqual({
       skillsChat: false,
       heroPauseLink: false,
-      heroRotationPrefetch: false,
+      heroRotationPrefetch: true,
       heroRotationNod: false,
       heroS5Phone: false,
     });
@@ -31,14 +31,27 @@ describe("hero pause link (F5, pending Ari)", () => {
   });
 });
 
-describe("hero rotation prefetch (pending Ari)", () => {
-  it("is off by default and read from FEATURE_HERO_ROTATION_PREFETCH", () => {
-    expect(DEFAULT_FEATURES.heroRotationPrefetch).toBe(false);
+describe("hero rotation prefetch (on: Ari, 6 Dec 2026, so the S1b bounce plays)", () => {
+  it("is on by default, also with the env unset or blank", () => {
+    expect(DEFAULT_FEATURES.heroRotationPrefetch).toBe(true);
+    expect(readFeatures({}).heroRotationPrefetch).toBe(true);
+    expect(
+      readFeatures({ FEATURE_HERO_ROTATION_PREFETCH: "" }).heroRotationPrefetch,
+    ).toBe(true);
     expect(
       readFeatures({ FEATURE_HERO_ROTATION_PREFETCH: "1" })
         .heroRotationPrefetch,
     ).toBe(true);
   });
+  it.each(["0", "false", "FALSE", "off", "no", " 0 "])(
+    "FEATURE_HERO_ROTATION_PREFETCH=%j switches it off",
+    (v) => {
+      expect(
+        readFeatures({ FEATURE_HERO_ROTATION_PREFETCH: v })
+          .heroRotationPrefetch,
+      ).toBe(false);
+    },
+  );
 });
 
 describe("hero rotation nod (review N1, pending Ari)", () => {

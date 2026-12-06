@@ -282,7 +282,7 @@ describe("hero motion (stub clips)", () => {
     cy.get(".hero")
       .invoke("attr", "data-bytes")
       .then(Number)
-      .should("be.lte", 970 * 1024);
+      .should("be.lte", 1196 * 1024);
   });
 
   it("M10b + T6: poster then headphones at f0 -> t6.k36 at f36 (replacing the queued glance), then the egg nod at f180 (controlled clock)", () => {
@@ -471,7 +471,7 @@ describe("hero motion (stub clips)", () => {
     cy.get(".hero")
       .invoke("attr", "data-bytes")
       .then(Number)
-      .should("be.lte", 970 * 1024);
+      .should("be.lte", 1196 * 1024);
     // ... plus the speaker groove for the next join (f175 + lead -> f180).
     cy.wrap(requested).should((r) => {
       const ids = [...new Set(r.filter((id) => id !== "typing"))].sort();
@@ -613,7 +613,7 @@ describe("hero motion (stub clips)", () => {
     cy.get(".hero")
       .invoke("attr", "data-bytes")
       .then(Number)
-      .should("be.lte", 970 * 1024);
+      .should("be.lte", 1196 * 1024);
     cy.wrap(requested).should((r) => {
       const ids = [...new Set(r.filter((id) => id !== "typing"))].sort();
       expect(ids).to.deep.equal(["nod.k180", "s1a.k72", "t6.k180"]);

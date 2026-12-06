@@ -6,8 +6,11 @@
 // is tested against), and that the worst-case visit fits the per-visit
 // budget: every clip of a single-variant action, and the largest variant of
 // a multi-variant one (`<action>.k<join>.<codec>.mp4`; intent fetch loads
-// one variant per visit). It also models repeated hotspot hovers in one
-// visit (review N1; S1a glances and T6 grooves): the player's runtime budget
+// one variant per visit), plus any `reserved` group not installed yet (the
+// S5 phone check). `staticWorstCase: "enforced"` (the setting since the
+// 6 Dec 2026 budget raise) fails the build when that sum is over the cap;
+// "runtime-gated" would make it an info line. It also models repeated
+// hotspot hovers in one visit (review N1; S1a glances and T6 grooves): the player's runtime budget
 // fetches a variant only while every single-clip action (the E2 egg nod)
 // still fits beside it (budget.canFetchKeeping), so the runtime total,
 // under any number of hovers in the worst (largest-first) order or one
@@ -71,16 +74,31 @@ for (const f of files.sort()) {
     );
   }
 }
+// Reserved headroom for an action that is wired in the plan but not shipped
+// yet (the S5 phone check, unlocked): media-budgets.json `reserved.<group>`.
+// It counts toward the static worst case until a clip group of that name is
+// installed, so locking S5 can't push the visit over the cap unnoticed.
+const reservedFor = (codec) =>
+  Object.entries(worst[codec].size ? (budgets.reserved ?? {}) : {})
+    .filter(([g]) => !worst[codec].has(g))
+    .map(([g, r]) => [g, r[codec] ?? 0]);
 for (const codec of ["av1", "h264"]) {
   const cap = budgets.visitBudget[codec];
-  const total = [...worst[codec].values()].reduce((a, b) => a + b, 0);
-  const msg = `worst-case ${codec} visit (base + one variant per action): ${kB(total)} / ${kB(cap)}`;
+  const reserved = reservedFor(codec);
+  const total =
+    [...worst[codec].values()].reduce((a, b) => a + b, 0) +
+    reserved.reduce((a, [, b]) => a + b, 0);
+  const msg =
+    `worst-case ${codec} visit (base + one variant per action` +
+    `${reserved.length ? ` + reserved ${reserved.map(([g, b]) => `${g} ${kB(b)}`).join(", ")}` : ""}): ` +
+    `${kB(total)} / ${kB(cap)}`;
   if (total > cap && budgets.staticWorstCase === "runtime-gated") {
     // Opt-in (media-budgets.json): once the actions together are bigger than
     // a visit, the sum is no longer an invariant. The runtime gate
     // (budget.ts canFetch, the player's fetchReactionClip) refuses a clip
     // that doesn't fit, and the multi-hover model below, which fails the
-    // build, proves a visit never goes over the cap.
+    // build, proves a visit never goes over the cap. Not the setting since
+    // the 6 Dec 2026 budget raise ("enforced": the sum must fit).
     rows.push(`info ${msg} (over: runtime-gated, see the multi-hover checks)`);
   } else report(total <= cap, msg);
 }

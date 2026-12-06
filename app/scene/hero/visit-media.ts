@@ -11,7 +11,7 @@
  * (with the HTTP cache off) and reset `data-bytes`, which also let a visit
  * spend its cap more than once. Now a remount re-attaches the blobs it
  * already has, joins any fetch still in flight, and keeps charging the
- * same budget, so 768,000 B AV1 / 993,280 B H.264 hold for the whole
+ * same budget, so 954,368 B AV1 / 1,224,704 B H.264 hold for the whole
  * page load.
  *
  * Nothing here is persisted: a reload or a new tab is a new visit with a
