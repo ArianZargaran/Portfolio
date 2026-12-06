@@ -56,7 +56,8 @@ export default function HeroPlayer({
   frozen?: boolean;
   /**
    * FEATURE_HERO_ROTATION_PREFETCH: let the draft auto-rotation fetch its
-   * next clip 6 s ahead. Off (default): media is fetched only on intent or a
+   * next clip 6 s ahead (the server flag is on by default since 6 Dec 2026;
+   * this prop defaults to false). Off: media is fetched only on intent or a
    * trigger, and a rotation occurrence whose clip isn't buffered is skipped.
    */
   rotationPrefetch?: boolean;

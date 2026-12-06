@@ -42,7 +42,7 @@ export function HeroMount({
   rotationNod = false,
   s5Phone = false,
 }: {
-  /** FEATURE_HERO_ROTATION_PREFETCH (off by default). */
+  /** FEATURE_HERO_ROTATION_PREFETCH (the server flag is on by default since 6 Dec 2026; this prop defaults to false). */
   rotationPrefetch?: boolean;
   /** FEATURE_HERO_ROTATION_NOD (off by default). */
   rotationNod?: boolean;
