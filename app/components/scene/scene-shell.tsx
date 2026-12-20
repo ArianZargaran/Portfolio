@@ -123,6 +123,7 @@ export function SceneShell({
           />
           {hasMotion ? (
             <HeroMount
+              motion={pack.motion ?? undefined}
               rotationPrefetch={features.heroRotationPrefetch}
               rotationNod={features.heroRotationNod}
               s5Phone={features.heroS5Phone}

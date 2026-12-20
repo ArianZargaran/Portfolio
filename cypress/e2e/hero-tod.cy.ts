@@ -8,9 +8,12 @@
      EXACTLY as f957824 did: every field is compared to the fixture
      hero-tod-f957824.json, recorded by this same spec against a
      production build of f957824 (CYPRESS_HERO_TOD_RECORD=1).
-   - At any other phase the laptop shows that phase's still-only desk pack
-     (public/scene/home-office.desk.coding.<phase>.clear/): its still, no
-     clip, no player; tablet and mobile still match the fixture exactly
+   - At any other phase the laptop shows that phase's desk pack
+     (public/scene/home-office.desk.coding.<phase>.clear/, the v4 still) and
+     plays that phase's own clips (v4 render, t1121u): the player is mounted
+     on the phase and fetched exactly one clip, the phase's typing loop, at
+     the size recorded for the phase in hero-media.build.json (hero-phases.cy.ts
+     goes on to the reactions); tablet and mobile still match the fixture exactly
      (the collages do not change with the phase), and the deep-link markup
      equals the fixture with only the laptop still and its alt swapped.
 
@@ -134,10 +137,10 @@ describe("hero time of day: the current phase's pack (dusk = identical to f95782
         expect(img.complete && img.currentSrc).to.be.ok;
       });
       if (name === "laptop") {
-        if (shownPhase === "dusk")
-          cy.get(".hero[data-state=live][data-reactions=ready]", {
-            timeout: 20_000,
-          });
+        // Every phase plays now: wait for its player (dusk or not).
+        cy.get(".hero[data-state=live][data-reactions=ready]", {
+          timeout: 20_000,
+        }).should("have.attr", "data-phase", shownPhase); // the player runs this phase's pack
         // The shown still is the pack the server rendered.
         cy.get(".scene-still_img").should(($img) => {
           expect(($img[0] as HTMLImageElement).currentSrc).to.contain(
@@ -199,9 +202,9 @@ describe("hero time of day: the current phase's pack (dusk = identical to f95782
         const STILLS =
           /^(laptop-(960|1440)|tablet-820|mobile-(390|780))\.webp$/;
         if (shownPhase !== "dusk") {
-          // A still-only desk pack: same markup with only the laptop still
-          // directory and its alt swapped; no clip, no player on laptop;
-          // tablet and mobile identical to f957824.
+          // A desk pack: same markup with only the laptop still directory
+          // and its alt swapped; the player runs on this phase's clips on
+          // laptop; tablet and mobile identical to f957824.
           const swap = (html: string) =>
             html
               .split("/scene/home-office.desk.coding.dusk.clear/")
@@ -219,8 +222,25 @@ describe("hero time of day: the current phase's pack (dusk = identical to f95782
             expect(dropAlt(snap.ssr[url]), url).to.eq(swap(was.ssr[url]));
           const laptop = snap.views.laptop;
           expect(laptop.still).to.match(/^laptop-(960|1440)\.webp$/);
-          expect(laptop.clips, "no clip for a still-only pack").to.deep.eq([]);
-          expect(laptop.hero, "no player for a still-only pack").to.eq(null);
+          expect(laptop.clips, "only the typing loop, at first").to.have.length(
+            1,
+          );
+          expect(laptop.clips[0]).to.match(/^typing\.(av1|h264)-/);
+          expect(laptop.hero, "the phase's player is live").to.eq("live");
+
+          // The loop is the phase's own file: its size on the wire is the
+          // one recorded for this phase, and the hero charged exactly that.
+          const codec = /^typing\.(av1|h264)-/.exec(laptop.clips[0])![1];
+          cy.readFile<{
+            phases: Record<
+              string,
+              { clips: Record<string, { bytes: number }> }
+            >;
+          }>("scripts/hero/hero-media.build.json").then((m) => {
+            expect(Number(laptop.bytes)).to.eq(
+              m.phases[shownPhase].clips["typing." + codec + ".mp4"].bytes,
+            );
+          });
           for (const i of laptop.images) expect(i).to.match(STILLS);
           for (const name of ["tablet", "mobile"]) {
             const { images, ...now } = snap.views[name];

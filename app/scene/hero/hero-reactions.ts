@@ -17,6 +17,7 @@
  *   actually arrived.
  */
 import {
+  actionsFor,
   ACTIONS,
   rectOf,
   type ActionDef,
@@ -39,6 +40,7 @@ import {
 } from "./egg";
 import { onHeroLeave } from "./leave";
 import { heroLayerStyle, heroRectKey, type HeroRect } from "./media";
+import type { PhaseMedia } from "./phase-media";
 import { onHeroHotspot, onHeroReaction } from "./reaction-bus";
 import {
   abandonedFetches,
@@ -105,6 +107,8 @@ export interface ReactionHost {
   link(): LinkEstimate | undefined;
   /** This page load's media (visit-media.ts): keeps the reaction ledger across mounts. */
   visit?: Pick<VisitMedia, "ledger">;
+  /** The clip pack the hero plays (phase-media.ts). Absent = dusk, the registry's own clips. */
+  media?: PhaseMedia;
 }
 
 /** Page time in seconds (keeps running while no player is mounted). */
@@ -160,8 +164,14 @@ export function heroLayer(root: HTMLElement, rect: HeroRect): HTMLElement {
 
 export function startReactions(host: ReactionHost): ReactionEngine {
   const { root, clock, budget, store, fps: FPS } = host;
+  // The registry of the hero's phase: same ids, windows and crops for every
+  // phase, the phase's own files and byte sizes (actionsFor). Scheduling
+  // still reasons over ACTIONS' metadata; every fetch, charge and source
+  // lookup goes through clipOf so it always sees this phase's clip.
+  const actions = host.media ? actionsFor(host.media) : ACTIONS;
+  const clipOf = (a: ActionDef): Clip => actions[a.id].clip;
   const els: Partial<Record<ActionId, FrameCallbackVideo>> = {};
-  for (const a of Object.values(ACTIONS)) {
+  for (const a of Object.values(actions)) {
     els[a.id] = actionVideo(a);
     heroLayer(root, rectOf(a)).appendChild(els[a.id]!);
   }
@@ -224,7 +234,7 @@ export function startReactions(host: ReactionHost): ReactionEngine {
     clip.sources.find((s) => s.codec === budget.codec) ?? clip.sources[0];
   /** Fetch started or done for this clip (in the visit's codec). */
   const loading = (a: ActionDef) => {
-    const st = store.state(srcOf(a.clip).src);
+    const st = store.state(srcOf(clipOf(a)).src);
     return st === "fetching" || st === "done";
   };
   /** The clip's blob is attached: it can play without touching the network. */
@@ -261,7 +271,11 @@ export function startReactions(host: ReactionHost): ReactionEngine {
     return l;
   };
   const due = (occ: Occurrence, abs: number) => {
-    const lead = fetchLeadFrames(srcOf(occ.action.clip).bytes, linkNow(), FPS);
+    const lead = fetchLeadFrames(
+      srcOf(clipOf(occ.action)).bytes,
+      linkNow(),
+      FPS,
+    );
     root.dataset.fetchLead = String(lead);
     return fetchDue(occ, abs, lead);
   };
@@ -275,8 +289,8 @@ export function startReactions(host: ReactionHost): ReactionEngine {
   // mount (visit-media.ts): attach their blobs to this mount's elements
   // instead of fetching or charging them again; a clip that failed earlier
   // in the visit stays refused (review R1).
-  for (const a of Object.values(ACTIONS)) {
-    const s = srcOf(a.clip);
+  for (const a of Object.values(actions)) {
+    const s = srcOf(clipOf(a));
     const st = store.state(s.src);
     if (st === "failed") failedClips.add(s.src);
     else if (st === "fetching" || st === "done")
@@ -305,12 +319,12 @@ export function startReactions(host: ReactionHost): ReactionEngine {
     const v = els[a.id];
     if (!v) return false;
     if (loading(a)) return true;
-    if (failedClips.has(srcOf(a.clip).src)) return false;
-    if (!budget.charge(a.clip)) {
+    if (failedClips.has(srcOf(clipOf(a)).src)) return false;
+    if (!budget.charge(clipOf(a))) {
       root.dataset.budget = "full";
       return false;
     }
-    const s = srcOf(a.clip);
+    const s = srcOf(clipOf(a));
     store.load(s.src, s.type).then(
       (url) => {
         if (disposed) return;
@@ -324,7 +338,7 @@ export function startReactions(host: ReactionHost): ReactionEngine {
         // refunded where it was aborted.
         if (store.state(s.src) === "failed") {
           failedClips.add(s.src);
-          budget.refund(a.clip, store.received(s.src));
+          budget.refund(clipOf(a), store.received(s.src));
           queueFetches.delete(a.id);
           if (!disposed) syncData();
         }
@@ -338,7 +352,7 @@ export function startReactions(host: ReactionHost): ReactionEngine {
    * fits beside it, so hovers can never starve the egg (review N1).
    */
   const affordable = (a: ActionDef): boolean =>
-    loading(a) || budget.canFetchKeeping(a.clip, [EGG.action.clip]);
+    loading(a) || budget.canFetchKeeping(clipOf(a), [clipOf(EGG.action)]);
   const fetchReactionClip = (a: ActionDef): boolean => {
     if (loading(a)) return true;
     if (!affordable(a)) {
@@ -353,10 +367,10 @@ export function startReactions(host: ReactionHost): ReactionEngine {
   const abortAbandoned = () => {
     for (const id of abandonedFetches(queue, queueFetches)) {
       queueFetches.delete(id);
-      const a = ACTIONS[id];
-      const src = srcOf(a.clip).src;
+      const a = actions[id];
+      const src = srcOf(clipOf(a)).src;
       if (store.state(src) !== "fetching") continue;
-      budget.refund(a.clip, store.abort(src));
+      budget.refund(clipOf(a), store.abort(src));
       aborted++;
       root.dataset.aborted = String(aborted);
       syncData();
@@ -372,10 +386,10 @@ export function startReactions(host: ReactionHost): ReactionEngine {
   // would be charged again. Registered per engine, but it only uses the
   // visit's budget and store, so it still works after dispose().
   onHeroLeave(() => {
-    for (const a of Object.values(ACTIONS)) {
-      const src = srcOf(a.clip).src;
+    for (const a of Object.values(actions)) {
+      const src = srcOf(clipOf(a)).src;
       if (store.state(src) === "fetching")
-        budget.refund(a.clip, store.abort(src));
+        budget.refund(clipOf(a), store.abort(src));
     }
   });
 

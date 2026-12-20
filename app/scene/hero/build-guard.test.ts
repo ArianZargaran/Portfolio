@@ -13,11 +13,17 @@ const MANIFEST = path.join(ROOT, "scripts/hero/hero-media.build.json");
 const hasPython =
   spawnSync("python3", ["--version"], { encoding: "utf8" }).status === 0;
 
+// The dusk clips and every time-of-day pack folder under media/.
 const snapshot = () =>
-  [MANIFEST, ...readdirSync(MEDIA).map((f) => path.join(MEDIA, f))]
+  [
+    MANIFEST,
+    ...readdirSync(MEDIA, { recursive: true, withFileTypes: true })
+      .filter((e) => e.isFile())
+      .map((e) => path.join(e.parentPath, e.name)),
+  ]
     .map(
       (f) =>
-        `${path.basename(f)}:${createHash("sha256").update(readFileSync(f)).digest("hex")}`,
+        `${path.relative(ROOT, f)}:${createHash("sha256").update(readFileSync(f)).digest("hex")}`,
     )
     .sort();
 

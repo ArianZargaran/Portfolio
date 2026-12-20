@@ -53,6 +53,7 @@ import {
 } from "./base-loop";
 import { TYPING_BYTES } from "./caps";
 import { FAMILY_RECTS, HERO_RECT, type HeroRect } from "./media";
+import { packUrl, type PhaseMedia } from "./phase-media";
 
 export type { BaseLoopDef, Clip, ClipSource, MediaType } from "./base-loop";
 export { BASE_LOOP } from "./base-loop";
@@ -326,6 +327,44 @@ export const ACTIONS = {
     48,
   ),
 } as Record<ActionId, ActionDef>;
+
+const phaseActions = new WeakMap<
+  NonNullable<PhaseMedia["pack"]>,
+  Record<ActionId, ActionDef>
+>();
+
+/**
+ * The registry of a time-of-day phase (phase-media.ts): every entry of
+ * ACTIONS (same id, entry join, frames, windows, crop, lock) with the
+ * phase's own files and byte sizes in its clip. Dusk is ACTIONS itself.
+ * Memoized per pack, so a clip keeps one identity for the visit (the byte
+ * budget counts clips by identity).
+ */
+export function actionsFor(media: PhaseMedia): Record<ActionId, ActionDef> {
+  const pack = media.pack;
+  if (!pack) return ACTIONS;
+  let made = phaseActions.get(pack);
+  if (!made) {
+    made = Object.fromEntries(
+      Object.values(ACTIONS).map((a) => [
+        a.id,
+        {
+          ...a,
+          clip: {
+            ...a.clip,
+            sources: clipSources(
+              packUrl(pack, a.id + ".av1.mp4"),
+              packUrl(pack, a.id + ".h264.mp4"),
+              pack.bytes[a.id],
+            ),
+          },
+        },
+      ]),
+    ) as Record<ActionId, ActionDef>;
+    phaseActions.set(pack, made);
+  }
+  return made;
+}
 
 /** The nod (E2 egg, optional rotation slot). */
 export const NOD = ACTIONS["nod.k180"];

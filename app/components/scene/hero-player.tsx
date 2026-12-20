@@ -12,6 +12,7 @@ import {
 } from "~/scene/hero/clock";
 import type { ReactionEngine, ReactionHost } from "~/scene/hero/hero-reactions";
 import { HERO_RECT, heroLayerStyle, heroRectKey } from "~/scene/hero/media";
+import { DUSK_MEDIA, type PhaseMedia } from "~/scene/hero/phase-media";
 import { heroVisitMedia } from "~/scene/hero/visit-media";
 
 const FPS = BASE_LOOP.fps;
@@ -48,11 +49,18 @@ export const loadReactions = () => import("~/scene/hero/hero-reactions");
  * clips, not requests, and holds with the HTTP cache off (change 2).
  */
 export default function HeroPlayer({
+  media = DUSK_MEDIA,
   frozen = false,
   rotationPrefetch = false,
   rotationNod = false,
   s5Phone = false,
 }: {
+  /**
+   * The clip pack to play: the hero's time-of-day phase (phase-media.ts).
+   * Default dusk, the locked set. HeroMount keys the player by phase, so a
+   * different pack is a remount, never a swap in place.
+   */
+  media?: PhaseMedia;
   frozen?: boolean;
   /**
    * FEATURE_HERO_ROTATION_PREFETCH: let the draft auto-rotation fetch its
@@ -91,16 +99,17 @@ export default function HeroPlayer({
     // chosen source belong to the page load, not to this mount
     // (visit-media.ts): a remount after a resize or a hotspot round trip
     // re-uses the loop's blob and keeps charging the same budget.
-    const visit = heroVisitMedia();
+    const loop = media.base;
+    const visit = heroVisitMedia(media.id);
     const { budget, store } = visit;
-    const sources = BASE_LOOP.clip.sources;
+    const sources = loop.clip.sources;
     let source: ClipSource =
       visit.source ??
       pickSource(sources, (t) => base.canPlayType(t)) ??
       sources[sources.length - 1];
     visit.source = source;
     budget.setCodec(source.codec);
-    budget.charge(BASE_LOOP.clip); // once per visit (a Set): 0 on a remount
+    budget.charge(loop.clip); // once per visit (a Set): 0 on a remount
     if (budget.wasted) root.dataset.wasted = String(budget.wasted);
     const syncBytes = () => {
       root.dataset.bytes = String(budget.spent);
@@ -138,6 +147,7 @@ export default function HeroPlayer({
       rotationPrefetch: () => flags.current.rotationPrefetch,
       s5Phone: () => flags.current.s5Phone,
       visit,
+      media,
     };
     // First frame up: show the loop, then lazy-load the reactions chunk.
     const goLive = () =>
@@ -167,7 +177,7 @@ export default function HeroPlayer({
       if (unmounted) return;
       base.src = url;
       base.currentTime = frameTime(
-        mod(absFrameAt(clock.now(), FPS), BASE_LOOP.frames),
+        mod(absFrameAt(clock.now(), FPS), loop.frames),
         FPS,
       );
       if (!frozenRef.current && !document.hidden) play();
@@ -217,13 +227,8 @@ export default function HeroPlayer({
       const t = clock.now();
       // Base loop: free-runs, re-seeked only on real drift.
       if (base.readyState >= 1) {
-        const baseFrame = mod(absFrameAt(t, FPS), BASE_LOOP.frames);
-        const d = driftFrames(
-          base.currentTime,
-          baseFrame,
-          FPS,
-          BASE_LOOP.frames,
-        );
+        const baseFrame = mod(absFrameAt(t, FPS), loop.frames);
+        const d = driftFrames(base.currentTime, baseFrame, FPS, loop.frames);
         if (Math.abs(d) > MAX_DRIFT_FRAMES)
           base.currentTime = frameTime(baseFrame, FPS);
       }
@@ -277,7 +282,7 @@ export default function HeroPlayer({
       // No store.dispose(): the visit keeps its blobs and lets fetches in
       // flight finish (already charged), for the next mount (visit-media.ts).
     };
-  }, []);
+  }, [media]);
 
   useEffect(() => {
     if (frozenRef.current === frozen) return;
@@ -290,6 +295,7 @@ export default function HeroPlayer({
       ref={rootRef}
       className="hero"
       data-state="loading"
+      data-phase={media.id}
       data-shown="base"
       data-frozen={frozen ? "" : undefined}
       aria-hidden="true"

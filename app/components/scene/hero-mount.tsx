@@ -3,6 +3,8 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { useHeroFreeze } from "~/components/scene/use-hero-freeze";
 import { useMotionAllowed } from "~/components/scene/use-motion-allowed";
 import { heroLeft } from "~/scene/hero/leave";
+import type { PhaseMedia } from "~/scene/hero/phase-media";
+import type { HeroMotionId } from "~/scene/hero-packs";
 
 const HeroPlayer = lazy(() => import("./hero-player"));
 
@@ -36,12 +38,23 @@ function afterLoadAndIdle(cb: () => void): () => void {
  * still and its hit areas stay as they are. Reacts to the media queries
  * changing (e.g. the user turns on reduced motion) and to the shared
  * freeze state (scene/hero/freeze.ts).
+ *
+ * The motion is the hero pack's time-of-day phase. Dusk is the locked set
+ * and mounts at once. Any other phase first loads its own clip pack (a lazy
+ * chunk with that phase's 64 URLs, scene/hero/phase-media.ts), only once
+ * motion is allowed and the page is loaded and idle, then mounts the player
+ * with it; no other phase's pack is ever requested. The player is keyed by
+ * phase, so a phase change is a clean remount (the old phase's clips and
+ * blobs are disposed, visit-media.ts).
  */
 export function HeroMount({
+  motion = "dusk",
   rotationPrefetch = false,
   rotationNod = false,
   s5Phone = false,
 }: {
+  /** The time-of-day phase whose clip pack plays (the hero pack's motion). Defaults to dusk. */
+  motion?: HeroMotionId;
   /** FEATURE_HERO_ROTATION_PREFETCH (the server flag is on by default since 6 Dec 2026; this prop defaults to false). */
   rotationPrefetch?: boolean;
   /** FEATURE_HERO_ROTATION_NOD (off by default). */
@@ -66,10 +79,31 @@ export function HeroMount({
     if (show) setMounted(true);
   }, [show]);
 
-  if (!show) return null;
+  // A non-dusk phase's pack: loaded when the player is about to mount, and
+  // not before (no chunk for reduced motion, Save-Data, 2G, tablet/mobile).
+  // A failed load leaves the still alone.
+  const [loaded, setLoaded] = useState<PhaseMedia | null>(null);
+  useEffect(() => {
+    if (!show || motion === "dusk") return;
+    let cancelled = false;
+    import("~/scene/hero/phase-media")
+      .then((m) => m.loadPhaseMedia(motion))
+      .then(
+        (m) => !cancelled && setLoaded(m),
+        () => undefined,
+      );
+    return () => {
+      cancelled = true;
+    };
+  }, [show, motion]);
+  const media = motion === "dusk" ? undefined : loaded;
+
+  if (!show || (motion !== "dusk" && media?.id !== motion)) return null;
   return (
     <Suspense fallback={null}>
       <HeroPlayer
+        key={motion}
+        media={media ?? undefined}
         frozen={frozen}
         rotationPrefetch={rotationPrefetch}
         rotationNod={rotationNod}

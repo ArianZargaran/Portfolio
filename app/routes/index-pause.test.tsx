@@ -1,6 +1,7 @@
 /* Review N6 (feat/hero-tod): the F5 "Pause animations" control
-   (FEATURE_HERO_PAUSE_LINK) only shows when the hero pack has motion. A
-   still-only pack (the six desk packs) has nothing to pause. */
+   (FEATURE_HERO_PAUSE_LINK) only shows when the hero pack has motion. All
+   seven packs have motion now (the six desk packs play their v4 clips); a
+   pack without motion (a synthetic still-only one) has nothing to pause. */
 import { DEFAULT_FEATURES } from "~/features";
 import { FALLBACK_HERO_PACK, HERO_PACKS } from "~/scene/hero-packs";
 
@@ -32,14 +33,14 @@ describe("Pause animations control (review N6)", () => {
   });
 
   it.each(HERO_PACKS.slice(1).map((p) => [p.id] as const))(
-    "%s (still only) + flag on: hidden",
+    "%s (its phase's motion) + flag on: shown, and hydrates",
     async (id) => {
       const data = { features: on, heroPack: id };
       const { html, loaderData } = await ssr("/", data, pages);
-      expect(html).not.toContain("Pause animations");
+      expect(html).toMatch(PAUSE);
       const h = await hydrate("/", data, pages, html, loaderData);
       expect(h.errors).toEqual([]);
-      expect(h.container.querySelector(".scene_pause-link")).toBeNull();
+      expect(h.container.querySelector(".scene_pause-link")).not.toBeNull();
       h.cleanup();
     },
   );

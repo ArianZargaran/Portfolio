@@ -7,16 +7,20 @@
  * has been animated, the hero motion painted for that still. Seven packs
  * ship (Ari cards t1051s5818 / t1051s5828): the dusk/clear pack
  * (LOCK_PAINTED_CHAR_STILL_POLISH_V5 + the V5.1/5.2 typing loops and the
- * S1a/T6/E2 clips), and one still-only home-office desk/coding pack per
- * other phase, dawn, morning, noon, afternoon, golden-hour and night
- * (LOCK_PAINTED_CHAR_TOD_*_STILL, weather "*"). Because the registry holds
- * more than one pack, the server resolves the scene for every document
- * (heroPacksCanVary, app/server/hero-scene.server.ts) and the hero shows
- * the phase's desk still (HERO_DESK_FALLBACK below); dusk keeps its motion.
+ * S1a/T6/E2 clips), and one home-office desk/coding pack per other phase,
+ * dawn, morning, noon, afternoon, golden-hour and night (weather "*"). The
+ * six now play their own motion (v4 render, Ari t1121u): the typing loop
+ * and every reaction (nod, S1a, S1b, T2, T6, S5) baked over that phase's
+ * still, from the pack under app/scene/hero/media/<phase>/. Because the
+ * registry holds more than one pack, the server resolves the scene for every
+ * document (heroPacksCanVary, app/server/hero-scene.server.ts) and the hero
+ * shows the phase's desk pack (HERO_DESK_FALLBACK below), still and motion
+ * together.
  *
  * A new pack = its still files under public/scene/<dir>/ plus ONE entry in
  * HERO_PACKS below (with `motion: null` until it has its own clips: a
- * still-only pack never mounts the dusk player over a different painting).
+ * still-only pack never mounts another phase's player over a different
+ * painting).
  *
  * Tablet and mobile keep the v3.2 collages whatever the pack (still.ts).
  * See docs/hero-player.md "Time of day".
@@ -30,8 +34,12 @@ import {
 } from "./still";
 import type { Activity, Base, Spot, TimeOfDay, Weather } from "./vocab";
 
-/** Hero motion sets the player can play. Only the dusk set exists. */
-export type HeroMotionId = "dusk";
+/**
+ * Hero motion sets the player can play: one per time-of-day phase (the clip
+ * pack of that phase, scene/hero/phase-media.ts). A pack's motion is always
+ * its own phase's.
+ */
+export type HeroMotionId = TimeOfDay;
 
 export interface HeroPack {
   /** Stable id; the only thing the server sends the client. */
@@ -75,28 +83,25 @@ const DUSK = {
   lock: "LOCK_ROOM_M2_V12 + LOCK_PAINTED_CHAR_STILL_POLISH_V5",
 } as const satisfies HeroPack;
 
-/** A pack without its own motion: still only (no player, no pause UI). */
-export type StillOnlyHeroPack = HeroPack & { motion: null };
+/**
+ * Review N4: a phase's player may only ever play over that phase's own
+ * still. The first entry is DUSK itself (the fallback); every other entry's
+ * motion is its own phase or null (still only, until its clips exist).
+ * validateHeroRegistry() checks the same at runtime in the tests.
+ */
+export type HeroPackRegistry = readonly [typeof DUSK, ...HeroPack[]];
 
 /**
- * Review N4: the dusk player may only ever play over the dusk still. The
- * type admits `motion: "dusk"` only on the first entry, DUSK itself; every
- * other entry must be still-only until it has its own motion set (a new
- * HeroMotionId plus a player change). validateHeroRegistry() checks the
- * same at runtime in the tests.
+ * A home-office desk/coding pack for one non-dusk phase (any weather):
+ * files in public/scene/home-office.desk.coding.<time>.clear/ (the v4
+ * stills, from poster_<phase>_typing_f036_v4.png, 1440x900 and 960x600
+ * WebP q86; hero-packs-guard.test.ts pins the sha256) and that phase's motion.
  */
-export type HeroPackRegistry = readonly [typeof DUSK, ...StillOnlyHeroPack[]];
-
-/**
- * A still-only home-office desk/coding pack for one phase (any weather):
- * files in public/scene/home-office.desk.coding.<time>.clear/, copied byte
- * for byte from the lock record (hero-packs-guard.test.ts pins the sha256).
- */
-const deskStill = (
+const deskPack = (
   time: Exclude<TimeOfDay, "dusk">,
   lock: string,
   alt: string,
-): StillOnlyHeroPack => {
+): HeroPack => {
   const dir = `/scene/home-office.desk.coding.${time}.clear`;
   return {
     id: `desk-coding-${time}-any`,
@@ -114,7 +119,7 @@ const deskStill = (
       ],
       alt,
     },
-    motion: null,
+    motion: time,
     lock: `LOCK_PAINTED_CHAR_TOD_${lock}_STILL (+ LOCK_ROOM_M2_V12)`,
   };
 };
@@ -128,32 +133,32 @@ const TREES = "a window onto trees in";
  */
 export const HERO_PACKS: HeroPackRegistry = [
   DUSK,
-  deskStill(
+  deskPack(
     "dawn",
     "DAWN",
     v12LaptopAlt("at dawn", `${TREES} soft lilac first light`),
   ),
-  deskStill(
+  deskPack(
     "morning",
     "MORNING",
     v12LaptopAlt("in the morning", `${TREES} bright morning light`, "a"),
   ),
-  deskStill(
+  deskPack(
     "noon",
     "MIDDAY",
     v12LaptopAlt("at noon", `${TREES} clear midday light`, "a"),
   ),
-  deskStill(
+  deskPack(
     "afternoon",
     "AFTERNOON",
     v12LaptopAlt("in the afternoon", `${TREES} warm afternoon light`, "a"),
   ),
-  deskStill(
+  deskPack(
     "golden-hour",
     "GOLDEN_HOUR",
     v12LaptopAlt("at golden hour", `${TREES} warm, low light`, "a"),
   ),
-  deskStill(
+  deskPack(
     "night",
     "NIGHT",
     v12LaptopAlt("at night", "a dark window onto trees under a starry sky"),
@@ -162,7 +167,8 @@ export const HERO_PACKS: HeroPackRegistry = [
 
 /**
  * Registry invariants (review N4), as a list of problems (empty = valid):
- * unique ids; the fallback is the first entry; `motion: "dusk"` only on a
+ * unique ids; the fallback is the first entry; a pack's motion is its own
+ * phase (serves.time) or null, and `motion: "dusk"` only on a
  * pack whose laptop still IS the dusk still; every srcSet is /scene/...webp,
  * ascending widths, with a 960 px still and ending at the 1440 px
  * composition (review2 N2); a non-empty alt.
@@ -180,6 +186,10 @@ export function validateHeroRegistry(
   for (const p of registry) {
     if (p.motion === "dusk" && JSON.stringify(p.laptop.srcSet) !== duskStill)
       errors.push(`${p.id}: motion "dusk" over a non-dusk still`);
+    if (p.motion !== null && p.motion !== "dusk" && p.motion !== p.serves.time)
+      errors.push(
+        `${p.id}: motion "${p.motion}" over a ${p.serves.time} still`,
+      );
     const ws = p.laptop.srcSet.map((s) => s.width);
     if (!ws.length || ws.at(-1) !== LAPTOP.width)
       errors.push(`${p.id}: srcSet must end at ${LAPTOP.width} px`);

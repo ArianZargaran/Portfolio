@@ -9,7 +9,6 @@ import { TYPING_BYTES, type Codec } from "./caps";
 import typingAv1 from "./media/typing.av1.mp4";
 import typingH264 from "./media/typing.h264.mp4";
 
-
 export type MediaType = "video/mp4" | "video/webm";
 
 export interface ClipSource {

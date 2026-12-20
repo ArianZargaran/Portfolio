@@ -14,6 +14,13 @@
  * same budget, so 954,368 B AV1 / 1,224,704 B H.264 hold for the whole
  * page load.
  *
+ * One phase per visit: the visit's media belongs to the phase whose clip
+ * pack it fetches (phase-media.ts). If the hero's phase changes within the
+ * page load (the visitor comes back to home after the hour turned, or the
+ * scene state changes), the old phase's store is disposed (in-flight fetches
+ * aborted, every blob revoked: no old video buffer outlives its pack) and
+ * the new phase starts with its own budget; the reaction ledger carries over.
+ *
  * Nothing here is persisted: a reload or a new tab is a new visit with a
  * new budget (and a new network gate decision). The blobs are kept until
  * the page goes away (at most the visit's budget, < 1 MB).
@@ -25,11 +32,15 @@
  * the 6-per-minute cap or a poster visit the egg is waiting on. Only the
  * type is here (the logic is in the lazy reactions chunk).
  */
+import type { HeroMotionId } from "../hero-packs";
+
 import type { ClipSource } from "./base-loop";
 import { createBudget, type Budget } from "./budget";
 import { createClipStore, type ClipStore } from "./clip-store";
 
 export interface VisitMedia {
+  /** The phase whose clip pack this visit's budget and store belong to. */
+  phase: HeroMotionId;
   budget: Budget;
   store: ClipStore;
   /** The loop source in use (after any AV1 -> H.264 fallback), once picked. */
@@ -55,9 +66,14 @@ export interface VisitLedger {
 
 let visit: VisitMedia | undefined;
 
-/** This page load's hero media (created on first use, client only). */
-export function heroVisitMedia(): VisitMedia {
-  visit ??= { budget: createBudget(), store: createClipStore() };
+/** This page load's hero media for a phase (created on first use, client only). */
+export function heroVisitMedia(phase: HeroMotionId = "dusk"): VisitMedia {
+  if (visit && visit.phase !== phase) {
+    const { store, ledger } = visit;
+    store.dispose();
+    visit = { phase, budget: createBudget(), store: createClipStore(), ledger };
+  }
+  visit ??= { phase, budget: createBudget(), store: createClipStore() };
   return visit;
 }
 

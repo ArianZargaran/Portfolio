@@ -6,16 +6,18 @@ import { hydrate, ssr } from "../../../test/ssr-harness";
 import baseline from "./__fixtures__/scene-ssr.f957824.json";
 import { SceneShell } from "./scene-shell";
 
-/* Time of day: the six real still-only desk packs (t1051s5818 /
-   t1051s5828) in the server HTML. Each swaps only the laptop still and its
-   alt, never mounts the dusk player, and the dusk pack's HTML stays
-   byte-identical to f957824. */
+/* Time of day: the six real desk packs (t1051s5818 / t1051s5828; they play
+   their own v4 clips since t1121u) in the server HTML. Each swaps only the
+   laptop still and its alt, mounts the player for ITS phase (never the dusk
+   one), and the dusk pack's HTML stays byte-identical to f957824. */
 
 const STILL_PACKS = HERO_PACKS.slice(1);
 const MORNING = STILL_PACKS.find((p) => p.serves.time === "morning")!;
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 
-const HeroMount = vi.hoisted(() => vi.fn(() => null));
+const HeroMount = vi.hoisted(() =>
+  vi.fn((props: { motion?: string }) => (props ? null : null)),
+);
 vi.mock("~/components/scene/hero-mount", () => ({ HeroMount }));
 
 const pages = [
@@ -24,7 +26,7 @@ const pages = [
 ];
 const features = DEFAULT_FEATURES;
 
-describe("the six still-only desk packs (motion: null)", () => {
+describe("the six desk packs (each plays its own phase)", () => {
   beforeEach(() => HeroMount.mockClear());
 
   it("are exactly six, one per non-dusk phase", () => {
@@ -66,14 +68,16 @@ describe("the six still-only desk packs (motion: null)", () => {
   );
 
   it.each(STILL_PACKS.map((p) => [p.id, p] as const))(
-    "%s: never mounts the dusk player (or its pause UI)",
+    "%s: mounts the player for its own phase, never the dusk one",
     async (_id, pack) => {
       const data = { features, heroPack: pack.id };
       const { html, loaderData } = await ssr("/", data, pages);
       const h = await hydrate("/", data, pages, html, loaderData);
       expect(h.errors).toEqual([]);
-      expect(HeroMount).not.toHaveBeenCalled();
-      expect(h.container.querySelector("[role=group]")).toBeNull();
+      expect(HeroMount).toHaveBeenCalled();
+      for (const [props] of HeroMount.mock.calls)
+        expect(props.motion).toBe(pack.serves.time);
+      expect(pack.serves.time).not.toBe("dusk");
       h.cleanup();
     },
   );
@@ -102,6 +106,8 @@ describe("the six still-only desk packs (motion: null)", () => {
     expect(html).toBe(baseline["/"]);
     const h = await hydrate("/", data, pages, html, loaderData);
     expect(HeroMount).toHaveBeenCalled();
+    for (const [props] of HeroMount.mock.calls)
+      expect(props.motion).toBe("dusk");
     h.cleanup();
   });
 

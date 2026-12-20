@@ -1,5 +1,5 @@
 /**
- * Test-only: run cypress/e2e/hero-tod.cy.ts once per time-of-day phase,
+ * Test-only: run cypress/e2e/hero-tod.cy.ts and hero-phases.cy.ts once per time-of-day phase,
  * each against a production server whose Date is pinned (start-pinned.mjs).
  * Requires a prior `npm run build` (pretest:e2e:tod). Fail-fast.
  */
@@ -20,7 +20,7 @@ const run = (name, iso) =>
         "start-server-and-test",
         "start:e2e",
         URL,
-        "npx cypress run --spec cypress/e2e/hero-tod.cy.ts",
+        "npx cypress run --spec cypress/e2e/hero-tod.cy.ts,cypress/e2e/hero-phases.cy.ts",
       ],
       {
         stdio: "inherit",

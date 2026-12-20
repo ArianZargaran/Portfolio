@@ -19,11 +19,101 @@ const run = (...args: string[]) =>
     encoding: "utf8",
   });
 
+/** A line about a time-of-day phase pack ("ok   [noon] ..."), not the dusk set. */
+const isPhaseLine = (l: string) => /^(ok {2}|FAIL|info) \[[a-z-]+\] /.test(l);
+
 describe("check-media (M8)", () => {
   it("passes on the shipped clips", () => {
     const r = run();
     expect(r.stdout).not.toMatch(/FAIL/);
     expect(r.status).toBe(0);
+  });
+
+  describe("time-of-day packs (v4 render): every phase is checked on its own", () => {
+    const PHASES = [
+      "dawn",
+      "morning",
+      "noon",
+      "afternoon",
+      "golden-hour",
+      "night",
+    ];
+    // Worst-case visit per phase (base + one variant per action), kB, from
+    // the shipped files: AV1 / H.264. The cap is the one visit budget.
+    const WORST: Record<string, [string, string]> = {
+      dawn: ["866.4", "1123.2"],
+      morning: ["940.6", "1199.2"],
+      noon: ["943.5", "1206.9"],
+      afternoon: ["949.5", "1190.5"],
+      "golden-hour": ["944.4", "1211.5"],
+      night: ["744.1", "1056.7"],
+    };
+
+    let dir: string;
+    beforeEach(() => {
+      dir = mkdtempSync(path.join(tmpdir(), "hero-media-phases-"));
+    });
+    afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+    it("lists the six phases, each with 64 clips matching hero-media.build.json", () => {
+      const budgets = JSON.parse(readFileSync("media-budgets.json", "utf8"));
+      expect(budgets.phases).toEqual(PHASES);
+      const r = run();
+      for (const p of PHASES) {
+        expect(r.stdout).toContain(
+          `ok   [${p}] 64 clips in app/scene/hero/media/${p} (every phase ships the same 64 as dusk)`,
+        );
+        const matches = r.stdout
+          .split("\n")
+          .filter(
+            (l) =>
+              l.startsWith(`ok   [${p}] `) &&
+              l.includes("matches hero-media.build.json"),
+          );
+        expect(matches).toHaveLength(64);
+      }
+    });
+
+    it.each(PHASES)(
+      "%s: the worst-case visit fits the unchanged per-visit budget in both codecs",
+      (p) => {
+        const r = run();
+        expect(r.stdout).toContain(
+          `ok   [${p}] worst-case av1 visit (base + one variant per action): ${WORST[p][0]} kB / 954.4 kB`,
+        );
+        expect(r.stdout).toContain(
+          `ok   [${p}] worst-case h264 visit (base + one variant per action): ${WORST[p][1]} kB / 1224.7 kB`,
+        );
+        const multi = r.stdout
+          .split("\n")
+          .filter(
+            (l) =>
+              l.startsWith(`ok   [${p}] multi-hover`) &&
+              l.includes("runtime peak"),
+          );
+        expect(multi).toHaveLength(24);
+      },
+    );
+
+    it("a phase over the cap fails the build, and a missing phase folder is a failure", () => {
+      const file = path.join(dir, "phases.json");
+      const b = JSON.parse(readFileSync("media-budgets.json", "utf8"));
+      // One byte under dusk's worst case would also fail dusk; shrink only
+      // the cap below the tightest phase (afternoon AV1 949,457 B).
+      b.visitBudget = { av1: 949_456, h264: 1_224_704 };
+      writeFileSync(file, JSON.stringify(b));
+      const r = run("--budgets", file);
+      expect(r.status).toBe(1);
+      expect(r.stdout).toMatch(/FAIL \[afternoon\] worst-case av1 visit/);
+      expect(r.stdout).toMatch(/ok {3}\[night\] worst-case av1 visit/);
+      const missing = path.join(dir, "missing.json");
+      b.visitBudget = { av1: 954_368, h264: 1_224_704 };
+      b.phases = [...PHASES, "dusk-2"];
+      writeFileSync(missing, JSON.stringify(b));
+      const m = run("--budgets", missing);
+      expect(m.status).toBe(1);
+      expect(m.stdout).toContain("FAIL [dusk-2] clip folder");
+    });
   });
 
   it("on the shipped clips (typing, nod, 6 each of S1a, T6, S1b, T2, S5): the static worst case, with the real S5 clips and no reserve, fits the unchanged visit budget (enforced, not runtime-gated); the multi-hover model stays inside the caps", () => {
@@ -44,7 +134,12 @@ describe("check-media (M8)", () => {
     // the cap in both codecs (the egg nod is always fetched).
     const multi = r.stdout
       .split("\n")
-      .filter((l) => l.includes("multi-hover") && l.includes("runtime peak"));
+      .filter(
+        (l) =>
+          l.includes("multi-hover") &&
+          l.includes("runtime peak") &&
+          !isPhaseLine(l),
+      );
     expect(multi).toHaveLength(
       2 * 2 * 6 /* codecs x eggs x orders (largest first + 5 families) */,
     );
@@ -154,7 +249,9 @@ describe("check-media (M8)", () => {
       // replaced by the real file (a 1,000 B stand-in here).
       const shipped = path.join(dir, "clips");
       mkdirSync(shipped);
-      for (const f of readdirSync("app/scene/hero/media"))
+      for (const f of readdirSync("app/scene/hero/media").filter((n) =>
+        n.endsWith(".mp4"),
+      ))
         copyFileSync(
           path.join("app/scene/hero/media", f),
           path.join(shipped, f),

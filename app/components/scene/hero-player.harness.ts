@@ -9,23 +9,55 @@
 import { act, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 
-import { ACTIONS, BASE_LOOP } from "~/scene/hero/actions";
+import { ACTIONS, actionsFor, BASE_LOOP } from "~/scene/hero/actions";
+import type { PhaseMedia } from "~/scene/hero/phase-media";
 // Pre-load the lazy chunk's module so the player's import() resolves fast.
 import "~/scene/hero/hero-reactions";
 
 /** src -> clip id ("typing" or an action id), codec and size. */
 export const CLIP_OF = new Map<
   string,
-  { id: string; codec: "av1" | "h264"; bytes: number }
+  { id: string; codec: "av1" | "h264"; bytes: number; src: string }
 >();
 for (const s of BASE_LOOP.clip.sources)
-  CLIP_OF.set(s.src, { id: "typing", codec: s.codec, bytes: s.bytes });
+  CLIP_OF.set(s.src, {
+    id: "typing",
+    codec: s.codec,
+    bytes: s.bytes,
+    src: s.src,
+  });
 for (const a of Object.values(ACTIONS))
   for (const s of a.clip.sources)
-    CLIP_OF.set(s.src, { id: a.id, codec: s.codec, bytes: s.bytes });
+    CLIP_OF.set(s.src, {
+      id: a.id,
+      codec: s.codec,
+      bytes: s.bytes,
+      src: s.src,
+    });
+
+/** Teaches the fake network a time-of-day pack's files (their real sizes). */
+export function registerPhase(media: PhaseMedia): void {
+  for (const s of media.base.clip.sources)
+    CLIP_OF.set(s.src, {
+      id: "typing",
+      codec: s.codec,
+      bytes: s.bytes,
+      src: s.src,
+    });
+  for (const a of Object.values(actionsFor(media)))
+    for (const s of a.clip.sources)
+      CLIP_OF.set(s.src, {
+        id: a.id,
+        codec: s.codec,
+        bytes: s.bytes,
+        src: s.src,
+      });
+}
 
 export interface FetchCall {
   id: string;
+  /** The URL fetched (a phase pack's files differ from dusk's by path). */
+  src: string;
   codec: "av1" | "h264";
   bytes: number;
   signal?: AbortSignal | null;
@@ -63,6 +95,7 @@ export interface FakeNet {
 
 export interface ClipInfo {
   id: string;
+  src: string;
   codec: "av1" | "h264";
   bytes: number;
 }

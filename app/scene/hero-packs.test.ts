@@ -69,7 +69,7 @@ describe("hero pack registry", () => {
     expect(FALLBACK_HERO_PACK.motion).toBe("dusk");
   });
 
-  it("each desk pack: desk/coding at its phase, any weather, still only, its own files and lock", () => {
+  it("each desk pack: desk/coding at its phase, any weather, its own motion, files and lock", () => {
     const lockName: Record<string, string> = {
       dawn: "DAWN",
       morning: "MORNING",
@@ -88,7 +88,7 @@ describe("hero pack registry", () => {
         time: t,
         weather: "*",
       });
-      expect(p.motion).toBeNull();
+      expect(p.motion).toBe(t);
       expect(p.laptop.srcSet).toEqual([
         {
           src: `/scene/home-office.desk.coding.${t}.clear/laptop-960.webp`,
