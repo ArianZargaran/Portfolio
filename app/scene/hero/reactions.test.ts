@@ -71,7 +71,7 @@ function run(q: QueueState, from: number, to: number) {
 }
 
 describe("registry on the install (v5_2 option (a) + S1a V2 + T6 v3 + T2 v3 locked, S5 v1 dropped)", () => {
-  it("ships the glance-up (S1a), speaker (T6) and doze (T2) reactions, plus the phone slot (S5, no clip); S1b is rotation only", () => {
+  it("ships the glance-up (S1a), speaker (T6), doze (T2) and phone check (S5 v45, Option C, locked t1109u) reactions; S1b is rotation only", () => {
     expect(Object.keys(REACTIONS)).toEqual([
       "glance-up",
       "speaker",

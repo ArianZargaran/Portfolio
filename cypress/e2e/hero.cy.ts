@@ -12,7 +12,8 @@
 type Conn = { effectiveType?: string; saveData?: boolean } | null;
 
 // Registry ids: the base "typing" and the per-entry actions (<family>.k<join>;
-// installed today: nod.k180, s1a.k0..k180, t6.k0..k180); built names are
+// installed today: nod.k180, s1a.k0..k180, t6.k0..k180, s1b.k0..k180,
+// t2.k0..k180, and since t1109u s5.k0..k180); built names are
 // <id>.<codec>-<hash>.mp4.
 const clipOf = (url: string) =>
   (url.match(/\/(typing|[a-z0-9]+\.k\d+)\.[^/]*\.mp4/) ?? [])[1] ?? url;
@@ -689,7 +690,21 @@ describe("hero motion (stub clips)", () => {
     cy.window().then((w) =>
       expect(heroChunks(w)).to.deep.eq(["player", "reactions"]),
     );
-    cy.get(".hero video").should("have.length", 14);
+    // Every hero <video> the player mounts: the loop ("base") plus one per
+    // installed action clip (nod.k180, and the six per-entry variants k0..k180
+    // of s1a, t6, s1b, t2 and s5) = 32. Exact ids, so a missing clip can't be
+    // hidden by an extra one.
+    const shipped = ["base", "nod.k180"].concat(
+      ["s1a", "t6", "s1b", "t2", "s5"].flatMap((f) =>
+        [0, 36, 72, 108, 144, 180].map((k) => f + ".k" + k),
+      ),
+    );
+    cy.get(".hero video").should("have.length", shipped.length);
+    cy.get(".hero video").then(($v) => {
+      const ids = [...$v].map((v) => v.getAttribute("data-clip")).sort();
+      expect(ids).to.deep.eq([...shipped].sort());
+    });
+    expect(shipped).to.have.length(32);
     cy.get(".hero video[data-clip=base]")
       .should("have.attr", "src")
       .and("match", /^blob:/);
@@ -762,9 +777,18 @@ describe("hero motion (stub clips)", () => {
       );
     }
     // Every request, not the set: one per clip, even with the cache off.
-    cy.wrap(requested).should("deep.eq", ["typing", "s1a.k72"]);
-    cy.get(".hero").should("have.attr", "data-fetches", "2");
-    cy.get(".hero").should("have.attr", "data-bytes", String(332_028 + 90_003));
+    // s1a.k72 is played twice (cycle 0 and cycle 2) but requested once.
+    // s1b.k72 is the rotation bounce (cycle 2): the rotation look-ahead
+    // (FEATURE_HERO_ROTATION_PREFETCH, on by default since 6 Dec 2026) fetches
+    // it once, 6 s ahead of its cut-in. So exactly three requests, in order.
+    cy.wrap(requested).should("deep.eq", ["typing", "s1a.k72", "s1b.k72"]);
+    cy.get(".hero").should("have.attr", "data-fetches", "3");
+    // AV1 bytes of the three clips, each charged once.
+    cy.get(".hero").should(
+      "have.attr",
+      "data-bytes",
+      String(332_028 + 90_003 + 85_518),
+    );
     cy.then(() =>
       Cypress.automation("remote:debugger:protocol", {
         command: "Network.setCacheDisabled",

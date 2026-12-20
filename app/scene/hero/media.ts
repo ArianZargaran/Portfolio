@@ -24,8 +24,9 @@ export interface HeroRect {
 export const HERO_RECT: HeroRect = RECTS.default;
 
 /**
- * Families that bake at their own, wider crop (e.g. S5 v2 needs the phone at
- * x638-716, outside HERO_RECT). A family not listed here uses HERO_RECT.
+ * Families that bake at their own, wider crop (e.g. the shipped, locked S5
+ * phone check v45 needs the phone at x638-716, outside HERO_RECT). A family
+ * not listed here uses HERO_RECT.
  */
 export const FAMILY_RECTS: Readonly<Record<string, HeroRect>> = RECTS.families;
 

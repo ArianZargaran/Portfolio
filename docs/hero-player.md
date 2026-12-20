@@ -354,7 +354,7 @@ The gate runs once per page, after the `load` event (`net-gate.ts` decides, `net
   - Results save to `scripts/hero/safari-probe/results/` (gitignored).
   - On the box it was smoke-run in headless Chromium only, to prove the page and server work. Chromium numbers say nothing about Safari.
 
-## Per-clip crop (S5 v2 prerequisite; Ari t1068s6034 "Yes to the code change")
+## Per-clip crop (added for S5, Ari t1068s6034 "Yes to the code change"; used by the shipped, locked S5 phone check v45)
 
 A clip normally bakes at `HERO_RECT` (x176 y272 464×576). The S5 phone check needs the phone and stand (x638–716), the head and the right shoulder, so its family bakes at a wider crop (x144 y272 640×448). Nothing was stretched or moved for the installed clips:
 

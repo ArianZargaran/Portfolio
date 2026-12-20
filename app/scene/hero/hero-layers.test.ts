@@ -5,9 +5,10 @@ import { ACTIONS, rectOf } from "./actions";
 import { heroLayer } from "./hero-reactions";
 import { HERO_RECT, heroLayerStyle, heroRectKey } from "./media";
 
-/* Per-crop layers (S5 v2 needs a wider crop than HERO_RECT): one layer per
-   distinct crop, each with its own box and feather mask; the installed
-   clips all stay in HERO_RECT's layer, with the loop, as before. */
+/* Per-crop layers (the shipped, locked S5 phone check v45 needs a wider
+   crop than HERO_RECT): one layer per distinct crop, each with its own box
+   and feather mask; the clips baked at HERO_RECT stay in its layer, with
+   the loop, as before. */
 
 const WIDE = { x: 144, y: 272, w: 640, h: 448 };
 
