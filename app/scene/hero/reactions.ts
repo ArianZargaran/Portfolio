@@ -47,9 +47,11 @@
  *   (t1066s5979, LOCK_PAINTED_CHAR_ACTION_T2_DOZE_V3).
  * The S1b strong bounce v3 (locked, t1066s5979) plays only from the
  * auto-rotation (schedule.ts), so `strong-bounce` is a cooldown key, not a
- * queued reaction (no idle / return trigger). The S5 phone reach v1 is
- * registered as `phone` but NOT LOCKED: its hotspot is off unless
- * FEATURE_HERO_S5_PHONE is on (hero-reactions.ts). Sip has no clip, so the
+ * queued reaction (no idle / return trigger). The S5 phone check v45
+ * (Option C, locked by Ari t1109u,
+ * LOCK_PAINTED_CHAR_ACTION_S5_PHONE_CHECK_V45_OPTION_C) is the `phone`
+ * reaction: its hotspot is on unless FEATURE_HERO_S5_PHONE is switched off
+ * (hero-reactions.ts). Sip has no clip, so the
  * queue refuses it as "unknown". The E2 nod is not a reaction.
  */
 import {
@@ -71,7 +73,8 @@ import {
 /**
  * Reaction ids (PLAN §3). `sip` (S4) is typed and gets an entry when its clip
  * exists (not approved). `strong-bounce` (S1b) is only a cooldown key for the
- * auto-rotation; `phone` (S5) is unlocked and behind a flag.
+ * auto-rotation; `phone` (S5, locked) is behind the FEATURE_HERO_S5_PHONE
+ * kill switch (on by default).
  */
 export type ReactionId =
   | "glance-up"
@@ -142,8 +145,8 @@ export const variantsOf = (
  * by its own entry (variantsOf -> joinableKs, so a key can only ever be the
  * variant's own entry). Both are hotspot reactions, priority 3 (PLAN §3
  * rows 3 and 7): equal priority, so the newest unlocked request wins.
- * doze (T2) is a priority-2 timer reaction, oncePerVisit; phone (S5) is
- * unlocked and flagged (see below).
+ * doze (T2) is a priority-2 timer reaction, oncePerVisit; phone (S5, locked)
+ * is a priority-3 hotspot reaction behind a kill switch (see below).
  */
 export const REACTIONS: Partial<Record<ReactionId, ReactionDef>> = {
   "glance-up": {
@@ -164,8 +167,8 @@ export const REACTIONS: Partial<Record<ReactionId, ReactionDef>> = {
     variants: variantsOf("t2"),
     oncePerVisit: true,
   },
-  /* S5 phone reach v1: NOT LOCKED. Present so it can be reviewed; the phone
-     hotspot only sends it when FEATURE_HERO_S5_PHONE is on. */
+  /* S5 phone check v45 (Option C, locked t1109u): 48-frame clips at the wide
+     S5 crop. The phone hotspot sends it unless FEATURE_HERO_S5_PHONE is off. */
   phone: {
     id: "phone",
     priority: 3,

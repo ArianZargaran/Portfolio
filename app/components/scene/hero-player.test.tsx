@@ -29,6 +29,8 @@ const H264 = {
   s1aK36: 119_543,
   s1aK0: 117_692,
   t6K36: 126_461,
+  s5K36: 127_355,
+  s5K108: 129_496,
 };
 /** The per-visit H.264 cap (1196 KiB since 6 Dec 2026). */
 const CAP = VISIT_BUDGET_BYTES.h264;
@@ -112,18 +114,35 @@ const headphones = () => {
   act(() => requestHeroReaction("speaker"));
 };
 const variants = () => net.fetched().filter((id) => /^(s1a|t6)\./.test(id));
+const phone = () => {
+  act(() => heroHotspot("phone", "intent"));
+  act(() => intentHeroReaction("phone"));
+  act(() => heroHotspot("phone", "visit"));
+  act(() => requestHeroReaction("phone"));
+};
 const bytes = (root: HTMLElement) => Number(root.dataset.bytes);
 
 describe("HeroPlayer code split (change 1)", () => {
-  it("lays the loop and every installed clip in ONE layer of HERO_RECT's box, under a root that covers the composition (no stretching, one mask)", async () => {
+  it("lays the loop and every installed clip of the default crop in ONE layer of HERO_RECT's box, and the S5 clips in a second, wider layer, under a root that covers the composition (no stretching, one mask each)", async () => {
     const { container, root } = await mountHero(<HeroPlayer />);
     // The root has no box of its own any more (it covers the composition).
     expect(root).not.toHaveAttribute("style");
     const layers = [...root.children].filter((c) =>
       c.classList.contains("hero_layer"),
     );
-    expect(layers).toHaveLength(1);
+    // One layer per distinct crop: HERO_RECT's, and S5's wider one (x144 y272
+    // 640x448, hero-rects.json) after it, so the phone check paints over the loop.
+    expect(layers).toHaveLength(2);
     const layer = layers[0] as HTMLElement;
+    const wide = layers[1] as HTMLElement;
+    expect(wide.dataset.rect).toBe("144,272,640,448");
+    expect(wide.style.getPropertyValue("left")).toBe("10.0000%");
+    expect(wide.style.getPropertyValue("top")).toBe("30.2222%");
+    expect(wide.style.getPropertyValue("width")).toBe("44.4444%");
+    expect(wide.style.getPropertyValue("height")).toBe("49.7778%");
+    expect(
+      [...wide.children].map((k) => (k as HTMLElement).dataset.clip),
+    ).toEqual(Object.keys(ACTIONS).filter((id) => id.startsWith("s5.")));
     expect(layer.dataset.rect).toBe("176,272,464,576");
     // The exact box and feather the root itself had before (media.ts).
     expect(layer.style.getPropertyValue("left")).toBe("12.2222%");
@@ -132,19 +151,26 @@ describe("HeroPlayer code split (change 1)", () => {
     expect(layer.style.getPropertyValue("height")).toBe("64.0000%");
     expect(layer.style.getPropertyValue("--hero-feather-x")).toBe("2.586%");
     expect(layer.style.getPropertyValue("--hero-feather-y")).toBe("2.083%");
-    // The loop and all 25 clips are its direct children, with no box of their
-    // own: they fill the layer (.hero_clip inset 0), exactly as before.
+    // The loop and the 25 default-crop clips are its direct children, the 6
+    // S5 clips are the wide layer's, with no box of their own: they fill
+    // their layer (.hero_clip inset 0), exactly as before.
     const kids = [...layer.children] as HTMLElement[];
     expect(kids.map((k) => k.dataset.clip)).toEqual([
       "base",
-      ...Object.keys(ACTIONS),
+      ...Object.keys(ACTIONS).filter((id) => !id.startsWith("s5.")),
     ]);
     for (const v of container.querySelectorAll("video"))
-      expect(v.parentElement).toBe(layer);
-    for (const k of kids) expect(k).not.toHaveAttribute("style");
+      expect(v.parentElement).toBe(
+        v.dataset.clip?.startsWith("s5.") ? wide : layer,
+      );
+    for (const k of [
+      ...kids,
+      ...(wide.children as HTMLCollectionOf<HTMLElement>),
+    ])
+      expect(k).not.toHaveAttribute("style");
   });
 
-  it("renders only the loop; the reactions chunk appends the 25 installed action clips (nod, 6 each of S1a, T6, S1b, T2) after the first frame", async () => {
+  it("renders only the loop; the reactions chunk appends the 31 installed action clips (nod, 6 each of S1a, T6, S1b, T2, S5) after the first frame", async () => {
     const { container, root } = await mountHero(<HeroPlayer />);
     expect(root.dataset.state).toBe("live");
     expect(root.dataset.reactions).toBe("ready");
@@ -152,9 +178,9 @@ describe("HeroPlayer code split (change 1)", () => {
       (v) => v.dataset.clip,
     );
     expect(clips).toEqual(["base", ...Object.keys(ACTIONS)]);
-    // S1b and T2 (locked) are in; S5 v1 was dropped; no action clip has a source yet.
-    expect(clips).toHaveLength(26);
-    for (const f of ["s1b", "t2"])
+    // S1b, T2 and S5 (locked) are in; no action clip has a source yet.
+    expect(clips).toHaveLength(32);
+    for (const f of ["s1b", "t2", "s5"])
       expect(clips.filter((c) => c?.startsWith(`${f}.`))).toHaveLength(6);
     for (const id of Object.keys(ACTIONS)) {
       const v = clipEl(container, id);
@@ -632,6 +658,117 @@ describe("HeroPlayer intents and requests (M3)", () => {
     act(() => intentHeroReaction("phone"));
     await settle(2);
     expect(net.fetched()).toEqual(["typing"]);
+  });
+});
+
+describe("HeroPlayer S5 phone check (locked, Ari t1109u: FEATURE_HERO_S5_PHONE on by default, kill switch 0/false/off/no)", () => {
+  it("with the flag on, a phone hover plays ONLY the S5 variant for its join (s5.k36 at the start), fetched once, at the wide crop layer, inside the visit budget", async () => {
+    const { container, root } = await mountHero(<HeroPlayer s5Phone />);
+    phone();
+    expect(root).toHaveAttribute("data-reaction", "phone:s5.k36");
+    await run(2_000);
+    act(() => requestHeroReaction("phone")); // already queued: no refetch
+    await run(500);
+    expect(net.fetched().filter((id) => id.startsWith("s5."))).toEqual([
+      "s5.k36",
+    ]);
+    expect(net.fetched()).toEqual(["typing", "s5.k36"]);
+    expect(bytes(root)).toBe(H264.typing + H264.s5K36);
+    expect(bytes(root)).toBeLessThanOrEqual(CAP);
+    const v = clipEl(container, "s5.k36");
+    expect(v.parentElement).toHaveAttribute("data-rect", "144,272,640,448");
+    expect(v.parentElement).not.toBe(clipEl(container, "base").parentElement);
+  });
+
+  it("the S5 clip is cut in at its own join f36 and is shown on the wide layer", async () => {
+    const { container, root } = await mountHero(<HeroPlayer s5Phone />);
+    for (const id of Object.keys(ACTIONS))
+      Object.defineProperty(clipEl(container, id), "readyState", {
+        get: () => 4,
+      });
+    phone();
+    let shownAt = -1;
+    for (let ms = 0; ms < 4_000 && shownAt < 0; ms += 20) {
+      tick(20);
+      await settle(1);
+      if (root.dataset.shown === "s5.k36") shownAt = ms;
+    }
+    const v = clipEl(container, "s5.k36");
+    expect(v).toHaveAttribute("src", expect.stringMatching(/^blob:/));
+    expect(shownAt).toBeGreaterThan(2_900); // on the f36 join (3 s) ...
+    expect(shownAt).toBeLessThan(3_100);
+    expect(v.parentElement).toHaveAttribute("data-rect", "144,272,640,448");
+  });
+
+  it("kill switch: with the flag off (s5Phone false, FEATURE_HERO_S5_PHONE=0) a phone hover, intent or request fetches nothing and plays nothing", async () => {
+    const { root } = await mountHero(<HeroPlayer s5Phone={false} />);
+    phone();
+    await run(2_000);
+    expect(net.fetched()).toEqual(["typing"]);
+    expect(root.dataset.reaction).toBeUndefined();
+    expect(bytes(root)).toBe(H264.typing);
+  });
+
+  it("after a glance and the speaker, a phone hover still fits the visit budget and the nod stays affordable", async () => {
+    const { root } = await mountHero(<HeroPlayer s5Phone />);
+    glance();
+    await run(4_500);
+    headphones();
+    await run(8_000);
+    phone();
+    await run(12_000);
+    expect(net.fetched().map((id) => id.split(".")[0])).toEqual([
+      "typing",
+      "s1a",
+      "t6",
+      "s5",
+    ]);
+    expect(bytes(root)).toBeLessThanOrEqual(CAP);
+    expect(bytes(root)).toBe(net.sent());
+  });
+
+  it("wired through the DOM: hovering the phone hotspot past the 250 ms dwell plays S5 with the flag on, and nothing with it off", async () => {
+    const hover = async (on: boolean) => {
+      window.matchMedia = ((q: string) =>
+        ({
+          matches: true,
+          media: q,
+        }) as MediaQueryList) as typeof window.matchMedia;
+      const { container, unmount } = render(
+        <div className="scene_frame">
+          <a className="scene_hit" href="/contact" data-object="phone">
+            <span>Contact (phone)</span>
+          </a>
+          <HeroPlayer s5Phone={on} />
+        </div>,
+      );
+      const root = container.querySelector<HTMLElement>(".hero")!;
+      const base = container.querySelector<HTMLVideoElement>(
+        'video[data-clip="base"]',
+      )!;
+      Object.defineProperty(base, "readyState", {
+        configurable: true,
+        get: () => 4,
+      });
+      for (let i = 0; i < 40 && root.dataset.reactions !== "ready"; i++)
+        await settle(1);
+      container.querySelector("[data-object=phone] span")!.dispatchEvent(
+        new PointerEvent("pointerover", {
+          bubbles: true,
+          pointerType: "mouse",
+        }),
+      );
+      await run(2_500);
+      const fetched = net.fetched();
+      unmount();
+      return fetched;
+    };
+    const off = await hover(false);
+    expect(off).toEqual(["typing"]);
+    net.calls.length = 0;
+    resetHeroVisitForTests();
+    const on = await hover(true);
+    expect(on.filter((id) => id.startsWith("s5."))).toHaveLength(1);
   });
 });
 

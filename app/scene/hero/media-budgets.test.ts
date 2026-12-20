@@ -26,18 +26,19 @@ describe("check-media (M8)", () => {
     expect(r.status).toBe(0);
   });
 
-  it("on the shipped clips (typing, nod, 6 each of S1a, T6, S1b, T2): the static worst case, with the S5 reserve, fits the visit budget (enforced, not runtime-gated); the multi-hover model stays inside the caps", () => {
+  it("on the shipped clips (typing, nod, 6 each of S1a, T6, S1b, T2, S5): the static worst case, with the real S5 clips and no reserve, fits the unchanged visit budget (enforced, not runtime-gated); the multi-hover model stays inside the caps", () => {
     const r = run();
     // Raised 6 Dec 2026 (Ari: "raise the visit budget so the clips can
-    // play"): base + one variant per action (S1b and T2 included) + the S5
-    // phone check reserve (v28 maxima 119,520 / 130,013 B) is a plain `ok`
-    // line again, 953.6 / 1224.3 kB under 954.4 / 1224.7 kB.
+    // play"), not raised again for S5 (locked 20 Dec 2026, t1109u): base +
+    // one variant per action (S1b, T2 and S5 included) is a plain `ok` line,
+    // 951.0 / 1223.7 kB under 954.4 / 1224.7 kB, with no reserved row.
     expect(r.stdout).toContain(
-      "ok   worst-case av1 visit (base + one variant per action + reserved s5 119.5 kB): 953.6 kB / 954.4 kB",
+      "ok   worst-case av1 visit (base + one variant per action): 951.0 kB / 954.4 kB",
     );
     expect(r.stdout).toContain(
-      "ok   worst-case h264 visit (base + one variant per action + reserved s5 130.0 kB): 1224.3 kB / 1224.7 kB",
+      "ok   worst-case h264 visit (base + one variant per action): 1223.7 kB / 1224.7 kB",
     );
+    expect(r.stdout).not.toContain("reserved");
     expect(r.stdout).not.toContain("runtime-gated");
     // Every multi-hover model line passes, and the runtime peak is inside
     // the cap in both codecs (the egg nod is always fetched).
@@ -45,7 +46,7 @@ describe("check-media (M8)", () => {
       .split("\n")
       .filter((l) => l.includes("multi-hover") && l.includes("runtime peak"));
     expect(multi).toHaveLength(
-      2 * 2 * 5 /* codecs x eggs x orders (largest first + 4 families) */,
+      2 * 2 * 6 /* codecs x eggs x orders (largest first + 5 families) */,
     );
     for (const l of multi) {
       expect(l).toMatch(/^ok /);
@@ -56,13 +57,21 @@ describe("check-media (M8)", () => {
     // Spot checks, in the order of the model (egg after / egg first).
     for (const when of ["egg after", "egg first"]) {
       expect(r.stdout).toContain(
-        `ok   multi-hover av1 visit (4x every variant, t6 first, ${when}): 5 variant(s) [s1a 0, s1b 0, t2 0, t6 5] + nod.k180 fetched, runtime peak 912.4 kB / 954.4 kB`,
+        `ok   multi-hover av1 visit (4x every variant, t6 first, ${when}): 5 variant(s) [s1a 0, s1b 0, s5 0, t2 0, t6 5] + nod.k180 fetched, runtime peak 912.4 kB / 954.4 kB`,
       );
       expect(r.stdout).toContain(
-        `ok   multi-hover av1 visit (4x every variant, t2 first, ${when}): 4 variant(s) [s1a 0, s1b 0, t2 4, t6 0] + nod.k180 fetched, runtime peak 905.2 kB / 954.4 kB`,
+        `ok   multi-hover av1 visit (4x every variant, t2 first, ${when}): 4 variant(s) [s1a 0, s1b 0, s5 0, t2 4, t6 0] + nod.k180 fetched, runtime peak 905.2 kB / 954.4 kB`,
       );
       expect(r.stdout).toContain(
-        `ok   multi-hover h264 visit (4x every variant, s1b first, ${when}): 5 variant(s) [s1a 0, s1b 5, t2 0, t6 0] + nod.k180 fetched, runtime peak 1123.8 kB / 1224.7 kB`,
+        `ok   multi-hover h264 visit (4x every variant, s1b first, ${when}): 5 variant(s) [s1a 0, s1b 5, s5 0, t2 0, t6 0] + nod.k180 fetched, runtime peak 1123.8 kB / 1224.7 kB`,
+      );
+      // The S5 phone hover alone still fits, in both codecs, with the egg nod
+      // kept affordable: 4 variants (AV1), or 4 plus one S1a (H.264).
+      expect(r.stdout).toContain(
+        `ok   multi-hover av1 visit (4x every variant, s5 first, ${when}): 4 variant(s) [s1a 0, s1b 0, s5 4, t2 0, t6 0] + nod.k180 fetched, runtime peak 909.6 kB / 954.4 kB`,
+      );
+      expect(r.stdout).toContain(
+        `ok   multi-hover h264 visit (4x every variant, s5 first, ${when}): 5 variant(s) [s1a 1, s1b 0, s5 4, t2 0, t6 0] + nod.k180 fetched, runtime peak 1223.3 kB / 1224.7 kB`,
       );
     }
   });
@@ -90,40 +99,59 @@ describe("check-media (M8)", () => {
       const b = JSON.parse(readFileSync("media-budgets.json", "utf8"));
       expect(b.staticWorstCase).toBe("enforced");
       expect(b.visitBudget).toEqual({ av1: 954_368, h264: 1_224_704 });
-      expect(b.reserved.s5).toMatchObject({ av1: 119_520, h264: 130_013 });
+      // S5 ships (t1109u): the reserved.s5 placeholder is replaced by the
+      // real clips, and the cap is the one set on 6 Dec 2026, not raised.
+      expect(b.reserved).toEqual({});
     });
 
-    it("passes at the exact worst case (953,618 B AV1 / 1,224,263 B H.264) and fails one byte under it", () => {
+    it("passes at the exact worst case (950,962 B AV1 / 1,223,746 B H.264, S5 included) and fails one byte under it", () => {
       const exact = mutate((b) => {
-        b.visitBudget = { av1: 953_618, h264: 1_224_263 };
+        b.visitBudget = { av1: 950_962, h264: 1_223_746 };
       });
       expect(exact.stdout).not.toMatch(/FAIL worst-case/);
+      expect(exact.status).toBe(0);
       const under = mutate((b) => {
-        b.visitBudget = { av1: 953_617, h264: 1_224_262 };
+        b.visitBudget = { av1: 950_961, h264: 1_223_745 };
       });
       expect(under.status).toBe(1);
-      expect(under.stdout).toMatch(/FAIL worst-case av1 visit .*: 953\.6 kB/);
-      expect(under.stdout).toMatch(/FAIL worst-case h264 visit .*: 1224\.3 kB/);
+      expect(under.stdout).toMatch(/FAIL worst-case av1 visit .*: 951\.0 kB/);
+      expect(under.stdout).toMatch(/FAIL worst-case h264 visit .*: 1223\.7 kB/);
     });
 
-    it("fails when the old 768,000 / 993,280 B cap is put back (the shipped clips alone are 834.1 / 1094.3 kB)", () => {
+    it("keeps the unchanged cap above the shipped worst case by the headroom the S5 install measured (3,406 B AV1 / 958 B H.264)", () => {
+      const b = JSON.parse(
+        readFileSync("media-budgets.json", "utf8"),
+      ) as Budgets;
+      expect(b.visitBudget.av1 - 950_962).toBe(3_406);
+      expect(b.visitBudget.h264 - 1_223_746).toBe(958);
+    });
+
+    it("fails when the old 768,000 / 993,280 B cap is put back (the shipped clips, S5 included, are 951.0 / 1223.7 kB)", () => {
       const r = mutate((b) => {
         b.visitBudget = { av1: 768_000, h264: 993_280 };
         b.reserved = {};
       });
       expect(r.status).toBe(1);
-      expect(r.stdout).toMatch(/FAIL worst-case av1 visit .*: 834\.1 kB/);
-      expect(r.stdout).toMatch(/FAIL worst-case h264 visit .*: 1094\.3 kB/);
+      expect(r.stdout).toMatch(/FAIL worst-case av1 visit .*: 951\.0 kB/);
+      expect(r.stdout).toMatch(/FAIL worst-case h264 visit .*: 1223\.7 kB/);
     });
 
-    it("fails when the S5 reserve grows past the headroom, and ignores the reserve once an s5 group is installed", () => {
+    it("a reserved row (an action planned but not shipped) still counts toward the worst case and fails when it outgrows the headroom; it is ignored once its clip group is installed", () => {
+      // Headroom the S5 install left: 3,406 B AV1 / 958 B H.264.
+      const fits = mutate((b) => {
+        b.reserved = { fx: { av1: 3_406, h264: 958 } };
+      });
+      expect(fits.status).toBe(0);
+      expect(fits.stdout).toContain(
+        "ok   worst-case av1 visit (base + one variant per action + reserved fx 3.4 kB): 954.4 kB / 954.4 kB",
+      );
       const grown = mutate((b) => {
-        b.reserved.s5.av1 += 800;
+        b.reserved = { fx: { av1: 3_407, h264: 958 } };
       });
       expect(grown.status).toBe(1);
-      expect(grown.stdout).toMatch(/FAIL worst-case av1 visit/);
-      // Same reserve, but an s5 clip group exists: the reserve is replaced
-      // by the real file (a 1,000 B stand-in here).
+      expect(grown.stdout).toMatch(/FAIL worst-case av1 visit .*reserved fx/);
+      // Same oversize reserve, but an fx clip group exists: the reserve is
+      // replaced by the real file (a 1,000 B stand-in here).
       const shipped = path.join(dir, "clips");
       mkdirSync(shipped);
       for (const f of readdirSync("app/scene/hero/media"))
@@ -131,15 +159,15 @@ describe("check-media (M8)", () => {
           path.join("app/scene/hero/media", f),
           path.join(shipped, f),
         );
-      writeFileSync(path.join(shipped, "s5.k0.av1.mp4"), Buffer.alloc(1_000));
+      writeFileSync(path.join(shipped, "fx.k0.av1.mp4"), Buffer.alloc(1_000));
       const file = path.join(dir, "b2.json");
       const b = JSON.parse(readFileSync("media-budgets.json", "utf8"));
-      b.reserved.s5.av1 = 10_000_000;
+      b.reserved = { fx: { av1: 10_000_000, h264: 10_000_000 } };
       writeFileSync(file, JSON.stringify(b));
       const r = run("--budgets", file, "--dir", shipped, "--no-manifest");
-      expect(r.stdout).not.toMatch(/worst-case av1 visit .*reserved s5/);
+      expect(r.stdout).not.toMatch(/worst-case av1 visit .*reserved fx/);
       expect(r.stdout).toMatch(
-        /ok {3}worst-case av1 visit \(base \+ one variant per action\): 835\.1 kB/,
+        /ok {3}worst-case av1 visit \(base \+ one variant per action\): 952\.0 kB/,
       );
     });
 
@@ -150,7 +178,7 @@ describe("check-media (M8)", () => {
         b.reserved = {};
       });
       expect(r.stdout).toContain(
-        "info worst-case av1 visit (base + one variant per action): 834.1 kB / 768.0 kB (over: runtime-gated",
+        "info worst-case av1 visit (base + one variant per action): 951.0 kB / 768.0 kB (over: runtime-gated",
       );
     });
   });
@@ -208,7 +236,7 @@ describe("check-media (M8)", () => {
       for (const k of [0, 36, 72, 108, 144, 180])
         clip(`speaker.k${k}.${String(k).padStart(8, "0")}.av1.mp4`, 110_000);
       const r = run("--dir", dir, "--no-manifest");
-      expect(r.stdout).toMatch(/worst-case av1 visit .*: 559\.5 kB/);
+      expect(r.stdout).toMatch(/worst-case av1 visit .*: 440\.0 kB/);
       expect(r.status).toBe(0);
     });
 
@@ -261,7 +289,7 @@ describe("check-media (M8)", () => {
           `ok   multi-hover av1 visit (4x every variant, t6 first, ${when}): 5 variant(s) [s1a 0, t6 5] + nod.k180 fetched, runtime peak 946.0 kB / 954.4 kB`,
         );
       }
-      expect(r.stdout).toMatch(/worst-case av1 visit .*: 775\.5 kB/);
+      expect(r.stdout).toMatch(/worst-case av1 visit .*: 656\.0 kB/);
       expect(r.stdout).not.toMatch(/FAIL/);
       expect(r.status).toBe(0);
     });

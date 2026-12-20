@@ -46,7 +46,7 @@ export function HeroMount({
   rotationPrefetch?: boolean;
   /** FEATURE_HERO_ROTATION_NOD (off by default). */
   rotationNod?: boolean;
-  /** FEATURE_HERO_S5_PHONE (off by default; S5 is not locked). */
+  /** FEATURE_HERO_S5_PHONE (the server flag is on by default since 20 Dec 2026, S5 is locked; this prop defaults to false). */
   s5Phone?: boolean;
 }) {
   const [ready, setReady] = useState(false);

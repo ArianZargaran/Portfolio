@@ -30,9 +30,12 @@
  * locked "as they are" (Ari t1066s5979, locks_now34) and installed from the
  * locks' own encodes: S1b plays in rotation cycle 2 (schedule.ts), T2 is the
  * 45 s `doze` reaction (reactions.ts, triggers.ts). S5 phone reach v1 was
- * rejected by Ari (t1067u "Very very wrong") and dropped; the wide S5 v2
- * (`rect` from hero-rects.json) is not painted yet, so the phone hotspot has
- * no clip and stays off (FEATURE_HERO_S5_PHONE). Bounce
+ * rejected by Ari (t1067u "Very very wrong") and dropped. The S5 phone check
+ * (`s5.k0` .. `s5.k180`, 48 frames at the wide crop `rect` from
+ * hero-rects.json, x144 y272 640x448, LOCK_PAINTED_CHAR_ACTION_S5_PHONE_CHECK_V45_OPTION_C)
+ * is locked "Option C is locked" (Ari t1109u, locks_now35) and installed from
+ * the lock's own encodes: the phone hotspot plays it, on unless
+ * FEATURE_HERO_S5_PHONE is switched off (0/false/off/no). Bounce
  * v2 (inside the v5_2 lock record) is locked as an asset only and does not
  * ship.
  *
@@ -60,9 +63,8 @@ export type EntryJoin = (typeof ENTRY_JOINS)[number];
 
 /**
  * Action families: one per piece of art, one clip per entry within it.
- * Installed: the nod, S1a, T6, S1b and T2 (locked). `s5` (phone check) has no
- * clips: v1 was rejected (Ari t1067u) and v2 is not painted yet; its family
- * name and its wide crop (hero-rects.json) are reserved.
+ * Installed: the nod, S1a, T6, S1b, T2 and S5 (all locked). `s5` (phone
+ * check, Option C v45) bakes at its own wide crop (hero-rects.json).
  */
 export type ActionFamily = "nod" | "s1a" | "t6" | "s1b" | "t2" | "s5";
 export type ActionId =
@@ -70,7 +72,8 @@ export type ActionId =
   | `s1a.k${EntryJoin}`
   | `t6.k${EntryJoin}`
   | `s1b.k${EntryJoin}`
-  | `t2.k${EntryJoin}`;
+  | `t2.k${EntryJoin}`
+  | `s5.k${EntryJoin}`;
 
 export interface ActionDef {
   id: ActionId;
@@ -145,6 +148,12 @@ export const CLIP_BYTES: Record<
   "t2.k108": { av1: 112_399, h264: 149_624 },
   "t2.k144": { av1: 113_786, h264: 150_736 },
   "t2.k180": { av1: 113_337, h264: 148_200 },
+  "s5.k0": { av1: 116_864, h264: 128_904 },
+  "s5.k36": { av1: 115_003, h264: 127_355 },
+  "s5.k72": { av1: 114_686, h264: 127_852 },
+  "s5.k108": { av1: 114_079, h264: 129_496 },
+  "s5.k144": { av1: 109_522, h264: 129_006 },
+  "s5.k180": { av1: 115_064, h264: 127_543 },
 };
 
 const sources = (
@@ -157,8 +166,8 @@ const sources = (
   );
 
 /* Lock records the installed clips come from (Ari, cards t1003s5480,
-   t1014s5523, t1029s5606, t1043s5696 (T6 rename) and t1066s5979; verified
-   against portfolio-brain tools/locks_now29.sha .. locks_now34.sha by
+   t1014s5523, t1029s5606, t1043s5696 (T6 rename), t1066s5979 and t1109u (S5);
+   verified against portfolio-brain tools/locks_now29.sha .. locks_now35.sha by
    scripts/hero/verify_locks.py, see docs/hero-player.md).
    THE single source of truth for these ids and shas: join-config.ts derives
    V5_2_LOCK_RECORD / V5_2_LOCK_SHA256 from LOCK_RECORDS.typing, and
@@ -187,6 +196,10 @@ export const LOCK_RECORDS = {
   t2: {
     record: "LOCK_PAINTED_CHAR_ACTION_T2_DOZE_V3",
     sha256: "cdf726291029a828d4470762d6a32794ab4dbb469a0f5905ef077a776780a319",
+  },
+  s5: {
+    record: "LOCK_PAINTED_CHAR_ACTION_S5_PHONE_CHECK_V45_OPTION_C",
+    sha256: "d6a29a926201560434b68bf46cddf3098447766c5f75f851df53261e3c216896",
   },
 } as const;
 
@@ -296,6 +309,22 @@ export const ACTIONS = {
      crops, returns on the join k + 72. Measured: enter 1 (i0), exit 6
      (i66-i71, byte-exact to the loop). Shipped at AV1 crf 32 / H.264 crf 21. */
   ...entries("t2", "Doze (T2 v3)", 6, lockString(LOCK_RECORDS.t2), 1, 72),
+  /* S5 phone check v45 = Option C (the phone hotspot, reactions.ts "phone"):
+     48-frame baked opaque crops at the wide S5 crop (x144 y272 640x448,
+     hero-rects.json -> `rect`), locked by Ari t1109u ("Option C is locked").
+     Clean only at its own entry; returns on the join k + 48. Windows measured
+     on the lock's frames with the splice-proof rule (p99.9 <= 4, 0 px > 8
+     vs the loop frame (k+i) mod 216 in the crop) at all six entries: enter 5
+     (i0-i4), exit 4 (i44-i47). Shipped AV1 109,522-116,864 B and H.264
+     127,355-129,496 B (the lock's own encodes, crf 32-33 / 25.75-26). */
+  ...entries(
+    "s5",
+    "Phone check (S5 v45, Option C)",
+    4,
+    lockString(LOCK_RECORDS.s5),
+    5,
+    48,
+  ),
 } as Record<ActionId, ActionDef>;
 
 /** The nod (E2 egg, optional rotation slot). */

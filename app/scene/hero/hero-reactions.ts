@@ -96,8 +96,9 @@ export interface ReactionHost {
   rotationNod(): boolean;
   rotationPrefetch(): boolean;
   /**
-   * FEATURE_HERO_S5_PHONE (off by default): the phone hotspot sends the S5
-   * reach, which is NOT LOCKED. Absent means off.
+   * FEATURE_HERO_S5_PHONE (the server flag is on by default since the S5
+   * Option C lock; off = kill switch): the phone hotspot sends the S5 phone
+   * check. Absent means off (the prop defaults to false, like the other flags).
    */
   s5Phone?(): boolean;
   /** The base loop's download speed (adaptive fetch lead, review N1). */
@@ -409,8 +410,8 @@ export function startReactions(host: ReactionHost): ReactionEngine {
   // (fetchDue, change 3); until then a newer request may replace it for free.
   const offReaction = onHeroReaction((id, kind) => {
     if (host.dead() || host.frozen() || document.hidden) return;
-    // S5 is NOT LOCKED: the phone reaction is refused (nothing fetched)
-    // unless FEATURE_HERO_S5_PHONE is on, whoever sent it.
+    // S5 kill switch: the phone reaction is refused (nothing fetched) when
+    // FEATURE_HERO_S5_PHONE is off, whoever sent it.
     if (id === "phone" && !host.s5Phone?.()) return;
     const t = clock.now();
     const abs = stateAt(t).abs;
@@ -570,7 +571,7 @@ export function startReactions(host: ReactionHost): ReactionEngine {
   const offTriggers = (() => {
     const frame = root.closest<HTMLElement>(".scene_frame");
     if (!frame) return null;
-    // S5 is unlocked: without the flag the phone hotspot sends nothing.
+    // S5 kill switch: with FEATURE_HERO_S5_PHONE off the phone hotspot sends nothing.
     const hotspots = host.s5Phone?.()
       ? HOTSPOT_REACTIONS
       : Object.fromEntries(

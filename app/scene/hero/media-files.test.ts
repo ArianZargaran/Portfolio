@@ -2,7 +2,13 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { ACTIONS, BASE_LOOP, LOCK_RECORDS, rectOf } from "./actions";
+import {
+  ACTIONS,
+  BASE_LOOP,
+  ENTRY_JOINS,
+  LOCK_RECORDS,
+  rectOf,
+} from "./actions";
 import { HERO_JOIN, V5_2_LOCK_RECORD, V5_2_LOCK_SHA256 } from "./join-config";
 import { FAMILY_RECTS, HERO_RECT } from "./media";
 
@@ -77,7 +83,7 @@ describe("shipped hero clips match the registry", () => {
 
   it("stays small enough to commit (< 9 MB for every clip together)", () => {
     // Design A ships one baked clip per entry: typing, nod, 6 each of S1a,
-    // T6, S1b and T2 = 32 clips x 2 codecs.
+    // T6, S1b, T2 and S5 = 38 clips x 2 codecs.
     // A visit fetches far less (the base plus a few variants, budget.ts /
     // check:media).
     const total = Object.values(manifest.clips).reduce(
@@ -124,6 +130,7 @@ describe("lock ids and shas have one source (LOCK_RECORDS)", () => {
       t6: LOCK_RECORDS.t6,
       s1b: LOCK_RECORDS.s1b,
       t2: LOCK_RECORDS.t2,
+      s5: LOCK_RECORDS.s5,
     } as const;
     for (const a of Object.values(ACTIONS)) {
       const l = byFamily[a.family as keyof typeof byFamily];
@@ -167,17 +174,59 @@ describe("lock ids and shas have one source (LOCK_RECORDS)", () => {
     expect(manifest.locks.s1a).toMatchObject(LOCK_RECORDS.s1a);
     expect(manifest.locks.s1b).toMatchObject(LOCK_RECORDS.s1b);
     expect(manifest.locks.t2).toMatchObject(LOCK_RECORDS.t2);
+    expect(manifest.locks.s5).toMatchObject(LOCK_RECORDS.s5);
   });
 
-  it("S5 v1 is dropped: no clip, no registry row, no lock stub (Ari t1067u)", () => {
-    expect((LOCK_RECORDS as Record<string, unknown>).s5).toBeUndefined();
-    expect(manifest.locks.s5).toBeUndefined();
-    expect(Object.values(ACTIONS).filter((x) => x.family === "s5")).toEqual([]);
+  it('the S5 lock is the one Ari approved (t1109u, "Option C is locked", locks_now35)', () => {
+    expect(LOCK_RECORDS.s5).toEqual({
+      record: "LOCK_PAINTED_CHAR_ACTION_S5_PHONE_CHECK_V45_OPTION_C",
+      sha256:
+        "d6a29a926201560434b68bf46cddf3098447766c5f75f851df53261e3c216896",
+    });
+  });
+
+  it("S5 is the locked v45 (Option C), not the rejected v1 (Ari t1067u): 6 entries x 2 codecs, 48 frames, built from the v45 lock's encodes", () => {
+    const s5 = Object.values(ACTIONS).filter((x) => x.family === "s5");
+    expect(s5.map((a) => a.id)).toEqual(ENTRY_JOINS.map((k) => `s5.k${k}`));
+    const names = Object.keys(manifest.clips).filter((k) =>
+      k.startsWith("s5."),
+    );
+    expect(names).toHaveLength(12);
+    for (const n of names) {
+      const m = manifest.clips[n] as unknown as {
+        frames: number;
+        built_from: string;
+        proof: string;
+      };
+      expect(m.frames).toBe(48);
+      expect(m.built_from).toContain(
+        "v45_optionC_assembly/clip/s5.bodylean.v45.",
+      );
+      expect(m.proof).toMatch(
+        /^locked: .*LOCK_PAINTED_CHAR_ACTION_S5_PHONE_CHECK_V45_OPTION_C/,
+      );
+      expect(m.proof).not.toContain("NOT LOCKED");
+    }
+    for (const a of s5) {
+      expect(a.frames).toBe(48);
+      expect(a.rect).toEqual({ x: 144, y: 272, w: 640, h: 448 });
+    }
     expect(
-      Object.keys(manifest.clips).filter((k) => k.startsWith("s5.")),
-    ).toEqual([]);
-    const dir = path.join(__dirname, "media");
-    expect(readdirSync(dir).filter((f) => f.startsWith("s5."))).toEqual([]);
+      readdirSync(MEDIA_DIR).filter((f) => f.startsWith("s5.")),
+    ).toHaveLength(12);
+  });
+
+  it("every shipped S5 clip fits the lock's encode caps (AV1 <= 120,000 B, H.264 <= 130,013 B: the old reserve)", () => {
+    for (const a of Object.values(ACTIONS).filter((x) => x.family === "s5"))
+      for (const s of a.clip.sources) {
+        const bytes = readFileSync(
+          path.join(MEDIA_DIR, path.basename(s.src)),
+        ).length;
+        expect(bytes).toBe(s.bytes);
+        expect(bytes).toBeLessThanOrEqual(
+          s.codec === "av1" ? 120_000 : 130_013,
+        );
+      }
   });
 
   it("every S1a clip file is the one baked for its entry (s1a.k<entry>.*)", () => {
@@ -260,6 +309,61 @@ describe("lock ids and shas have one source (LOCK_RECORDS)", () => {
 
   // S1b v3 and T2 v3 are locked as they are (Ari t1066s5979): the shipped
   // files must be the locks' own encodes, byte for byte.
+  // S5 v45 (Option C) is locked too (Ari t1109u): its lock record has a
+  // different shape (variants.H<k>_k<k>.clips.<codec>, brain-relative paths
+  // named s5.bodylean.v45.k<k>.crop640x448.<codec>.mp4), so it has its own block.
+  describe("s5 lock (design brain)", () => {
+    const file = path.join(LOCK_DIR, `${LOCK_RECORDS.s5.record}.json`);
+    describe.skipIf(!existsSync(file))("with the lock file", () => {
+      it("the 12 files are byte-identical to the lock's encodes (crop 640x448 at 144,272; 48 frames)", () => {
+        const raw = readFileSync(file);
+        expect(createHash("sha256").update(raw).digest("hex")).toBe(
+          LOCK_RECORDS.s5.sha256,
+        );
+        const lock = JSON.parse(raw.toString("utf8")) as {
+          status: string;
+          locked: boolean;
+          crop_xywh: number[];
+          frames_per_clip: number;
+          variants: Record<
+            string,
+            {
+              entry_k: number;
+              frames: number;
+              clips: Record<
+                "av1" | "h264",
+                { path: string; bytes: number; sha256: string }
+              >;
+            }
+          >;
+        };
+        expect(lock.status).toBe("LOCKED");
+        expect(lock.locked).toBe(true);
+        expect(lock.crop_xywh).toEqual([144, 272, 640, 448]);
+        expect(lock.frames_per_clip).toBe(48);
+        let n = 0;
+        for (const v of Object.values(lock.variants)) {
+          expect(v.frames).toBe(48);
+          for (const codec of ["av1", "h264"] as const) {
+            const e = v.clips[codec];
+            expect(path.basename(e.path)).toBe(
+              `s5.bodylean.v45.k${v.entry_k}.crop640x448.${codec}.mp4`,
+            );
+            const buf = readFileSync(
+              path.join(MEDIA_DIR, `s5.k${v.entry_k}.${codec}.mp4`),
+            );
+            expect(buf.length).toBe(e.bytes);
+            expect(createHash("sha256").update(buf).digest("hex")).toBe(
+              e.sha256,
+            );
+            n++;
+          }
+        }
+        expect(n).toBe(12);
+      });
+    });
+  });
+
   describe.each([
     { fam: "s1b", rec: LOCK_RECORDS.s1b, frames: 36 },
     { fam: "t2", rec: LOCK_RECORDS.t2, frames: 72 },

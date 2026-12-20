@@ -14,7 +14,9 @@ export type Codec = "av1" | "h264";
  * and 1196 KiB H.264 (1,224,704 B). That is the static worst case rounded up
  * to a whole KiB: typing + the largest variant of the nod, S1a, S1b, T2 and
  * T6 (834,098 B AV1 / 1,094,250 B H.264) + the S5 phone check reserve (v28
- * maxima, 119,520 / 130,013 B; S5 is not locked) = 953,618 / 1,224,263 B.
+ * maxima, 119,520 / 130,013 B) = 953,618 / 1,224,263 B. S5 is now locked and
+ * shipped (20 Dec 2026, Option C v45: largest 116,864 / 129,496 B), so the
+ * real sum is 950,962 / 1,223,746 B and the budget was NOT raised.
  * Keep it equal to `visitBudget` in media-budgets.json (a test pins both);
  * check:media derives the sums. budget.ts enforces it per clip.
  */

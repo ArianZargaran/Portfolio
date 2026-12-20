@@ -86,9 +86,17 @@ describe("registry on the install (v5_2 option (a) + S1a V2 + T6 v3 + T2 v3 lock
       expect(dz.variants[k]!.id).toBe(`t2.k${k}`);
       expect(dz.variants[k]!.frames).toBe(72);
     }
+    // S5 phone check v45 (Option C, locked t1109u): a priority-3 hotspot
+    // reaction with one 48-frame variant per entry join, at the wide S5 crop.
     const ph = REACTIONS.phone!;
-    // S5 v1 was rejected and dropped (Ari t1067u): the slot stays, with no clip.
-    expect(Object.keys(ph.variants)).toEqual([]);
+    expect(ph.priority).toBe(3);
+    expect(Object.keys(ph.variants).map(Number)).toEqual([...ENTRY_JOINS]);
+    for (const k of ENTRY_JOINS) {
+      expect(ph.variants[k]!.id).toBe(`s5.k${k}`);
+      expect(ph.variants[k]!.frames).toBe(48);
+      expect(ph.variants[k]!.entry).toBe(k);
+      expect(ph.variants[k]!.rect).toEqual({ x: 144, y: 272, w: 640, h: 448 });
+    }
     // S1b has no reaction (no idle / return trigger): the bounce plays from
     // the rotation only, and is a cooldown key.
     expect(Object.keys(REACTIONS)).not.toContain("strong-bounce");

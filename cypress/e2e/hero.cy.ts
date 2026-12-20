@@ -126,6 +126,7 @@ const hoverOver = (sel: string) =>
   });
 const HEADPHONES = '.scene_hits--laptop [data-object="headphones"]';
 const POSTER = '.scene_hits--laptop [data-object="queen-poster"]';
+const PHONE = '.scene_hits--laptop [data-object="phone"]';
 
 /** Lazy hero chunks the page requested in the current visit (change 1). */
 let chunks: string[] = [];
@@ -522,6 +523,68 @@ describe("hero motion (stub clips)", () => {
         ...new Set(r.filter((id) => id.startsWith("t6."))),
       ]).to.deep.equal(["t6.k72"]),
     );
+  });
+
+  it("S5 (phone check v45 Option C, locked t1109u; FEATURE_HERO_S5_PHONE on by default): phone HOVER at f40 fetches only s5.k72 and it comes up exactly at f72 on the wide crop layer, then the loop at f116 (controlled clock)", () => {
+    const requested = visitHome(
+      { effectiveType: "4g" },
+      { pinnedClock: true, hover: true },
+    );
+    cy.get(LIVE, { timeout: 15000 });
+    setHeroMs(msAtFrame(40));
+    hoverOver(PHONE);
+    // eslint-disable-next-line cypress/no-unnecessary-waiting -- the 250 ms dwell runs on real timers
+    cy.wait(400);
+    cy.get(".hero").should("have.attr", "data-reaction", "phone:s5.k72");
+    due(72);
+    cy.wrap(requested).should((r) =>
+      expect([...new Set(r.filter((id) => id !== "typing"))]).to.deep.equal([
+        "s5.k72",
+      ]),
+    );
+    waitDecodable("s5.k72");
+    // Before its join only the base shows (f68 is inside the lead).
+    for (const f of [41, 60, 68, 71]) holdAt(f, /\/s5\.k\d+\./, ["base"]);
+    setHeroMs(msAtFrame(72)); // own entry
+    cy.get(".hero", { timeout: 5000 }).should(
+      "have.attr",
+      "data-shown",
+      "s5.k72",
+    );
+    // The clip plays in the wider S5 layer (x144 y272 640x448), over the loop's.
+    cy.get('video[data-clip="s5.k72"]')
+      .parent()
+      .should("have.attr", "data-rect", "144,272,640,448");
+    setHeroMs(msAtFrame(76)); // i4, still the enter window
+    cy.get(".hero").should("have.attr", "data-shown", "s5.k72");
+    setHeroMs(msAtFrame(95)); // core (i23): stays on
+    cy.get(".hero").should("have.attr", "data-shown", "s5.k72");
+    setHeroMs(msAtFrame(116)); // exit window (i44): back to the base
+    cy.get(".hero", { timeout: 5000 }).should(
+      "have.attr",
+      "data-shown",
+      "base",
+    );
+    // The next joins (f144) belong to s5.k144, which was never requested.
+    holdAt(144, /\/s5\.k\d+\./, ["base"]);
+    cy.wrap(requested).should((r) =>
+      expect([
+        ...new Set(r.filter((id) => id.startsWith("s5."))),
+      ]).to.deep.equal(["s5.k72"]),
+    );
+  });
+
+  it("S5: a phone hover that leaves before the 250 ms dwell fetches nothing and queues nothing", () => {
+    const requested = visitHome({ effectiveType: "4g" }, { hover: true });
+    cy.get(LIVE, { timeout: 15000 });
+    hoverOver(PHONE);
+    hoverOver(".scene_frame"); // straight off, onto the background
+    // eslint-disable-next-line cypress/no-unnecessary-waiting -- asserting that nothing is requested over a window (or the 250 ms dwell)
+    cy.wait(800);
+    cy.wrap(requested).should((r) =>
+      expect([...new Set(r)]).to.deep.equal(["typing"]),
+    );
+    cy.get(".hero").should("not.have.attr", "data-reaction");
   });
 
   it("T6: a headphones hover that leaves before the 250 ms dwell fetches nothing and queues nothing", () => {

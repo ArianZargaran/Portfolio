@@ -143,5 +143,62 @@ describe.skipIf(!hasPython || !existsSync(path.join(BRAIN, "tools")))(
         rmSync(tmp, { recursive: true, force: true });
       }
     }, 70_000);
+
+    it("checks locks_now35 (81 records) and every file of the S5 phone check v45 Option C lock (t1109u), including the files it pins by absolute path", () => {
+      const tmp = mkdtempSync(path.join(tmpdir(), "verify-locks-"));
+      try {
+        const r = spawnSync(
+          "python3",
+          [SCRIPT, "--brain", BRAIN, "--report", tmp],
+          {
+            cwd: path.dirname(SCRIPT),
+            encoding: "utf8",
+            env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" },
+            timeout: 60_000,
+          },
+        );
+        expect(r.status).toBe(0);
+        const out = JSON.parse(
+          readFileSync(path.join(tmp, "lock_check.json"), "utf8"),
+        ) as {
+          result: string;
+          mismatches: string[];
+          lists: Record<string, { entries: number; sha256: string }>;
+          locks: Record<
+            string,
+            {
+              sha256: string;
+              status?: string;
+              in_lists: Record<string, boolean | string>;
+              files?: number;
+              mismatch_count?: number;
+            }
+          >;
+        };
+        expect(out.result).toBe("PASS");
+        expect(out.mismatches).toEqual([]);
+        expect(out.lists["tools/locks_now35.sha"]).toEqual({
+          entries: 81,
+          sha256:
+            "3d13d90cbbb7b487da364c7186ca96c8be229730b4fa75ebcd3fc2263fdb135f",
+        });
+        const s5 = Object.entries(out.locks).find(([p]) =>
+          p.endsWith(
+            "/LOCK_PAINTED_CHAR_ACTION_S5_PHONE_CHECK_V45_OPTION_C.json",
+          ),
+        )?.[1];
+        expect(s5).toMatchObject({
+          sha256:
+            "d6a29a926201560434b68bf46cddf3098447766c5f75f851df53261e3c216896",
+          status: "LOCKED",
+          files: 1881,
+          mismatch_count: 0,
+        });
+        expect(s5?.in_lists["35"]).toBe(true);
+        expect(s5?.in_lists["34"]).toBe("absent");
+      } finally {
+        rmSync(tmp, { recursive: true, force: true });
+      }
+    }, 70_000);
   },
 );

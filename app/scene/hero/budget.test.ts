@@ -6,8 +6,10 @@ import { codecOfCurrentSrc, createBudget, VISIT_BUDGET_BYTES } from "./budget";
 
 const KiB = 1024;
 
-// S5 phone check v28 maxima (not locked, no clips shipped): the reserve the
-// cap leaves room for. check:media derives the same sums from the files.
+// S5 phone check v28 maxima: the reserve the cap was sized with on 6 Dec 2026,
+// while S5 was not locked. S5 (Option C v45, locked t1109u) now ships and fits
+// inside it, so the cap is unchanged. check:media derives the same sums from
+// the files.
 const S5_RESERVE = { av1: 119_520, h264: 130_013 };
 
 describe("per-visit byte budget (932 / 1196 KiB, raised 6 Dec 2026)", () => {
@@ -21,7 +23,7 @@ describe("per-visit byte budget (932 / 1196 KiB, raised 6 Dec 2026)", () => {
     expect(json.staticWorstCase).toBe("enforced");
   });
 
-  it("the worst-case visit (typing + the largest variant of the nod, S1a, S1b, T2 and T6) fits both codecs, S1b included, and the S5 reserve still fits beside it", () => {
+  it("the worst-case visit (typing + the largest variant of the nod, S1a, S1b, T2, T6 and S5) fits both codecs, S1b and the S5 phone check included", () => {
     const largest = (family: ActionFamily, codec: "av1" | "h264") =>
       Object.values(ACTIONS)
         .filter((a) => a.family === family)
@@ -31,14 +33,16 @@ describe("per-visit byte budget (932 / 1196 KiB, raised 6 Dec 2026)", () => {
           return size(a) > size(best) ? a : best;
         });
     const spent = { av1: 0, h264: 0 };
-    const families = ["nod", "s1a", "t6", "t2", "s1b"] as const;
+    const families = ["nod", "s1a", "t6", "t2", "s1b", "s5"] as const;
     for (const codec of ["av1", "h264"] as const) {
-      // Every order of the five families: nothing is ever refused.
+      // Every order of the six families: nothing is ever refused.
       const orders: (readonly (typeof families)[number][])[] = [
         families,
         [...families].reverse(),
         ["s1b", "t2", "t6", "s1a", "nod"],
-        ["t2", "s1b", "nod", "t6", "s1a"],
+        ["t2", "s1b", "nod", "t6", "s1a", "s5"],
+        ["s5", "t2", "s1b", "nod", "t6", "s1a"],
+        ["t6", "s5", "s1a", "s1b", "t2", "nod"],
       ];
       for (const order of orders) {
         const b = createBudget();
@@ -53,28 +57,38 @@ describe("per-visit byte budget (932 / 1196 KiB, raised 6 Dec 2026)", () => {
         spent[codec] = b.spent;
         expect(b.spent).toBeLessThanOrEqual(VISIT_BUDGET_BYTES[codec]);
       }
-      // The S5 phone check reserve (v28 maxima) is the one more clip that
-      // fits, up to the cap.
-      expect(spent[codec] + S5_RESERVE[codec]).toBeLessThanOrEqual(
-        VISIT_BUDGET_BYTES[codec],
-      );
+      // The largest shipped S5 variant is inside the reserve the cap was
+      // sized with, so the unchanged cap holds.
+      const s5 = largest("s5", codec).clip.sources.find(
+        (s) => s.codec === codec,
+      )!.bytes;
+      expect(s5).toBeLessThanOrEqual(S5_RESERVE[codec]);
     }
     // 834.1 kB AV1 / 1094.3 kB H.264: typing + nod.k180 + the largest S1a
     // (s1a.k180 AV1 90,507 B, s1a.k36 H.264 119,543 B) + the largest T6
     // (t6.k72 AV1 93,644 B, t6.k36 H.264 126,461 B) + the largest T2 (AV1
     // 116,403 B at t2.k0, H.264 150,736 B) + the largest S1b (AV1 85,541 B,
-    // H.264 107,407 B).
-    expect(spent).toEqual({ av1: 834_098, h264: 1_094_250 });
-    // + the S5 reserve = 953,618 / 1,224,263 B, under 954,368 / 1,224,704 B:
-    // the cap is that sum rounded up to the next KiB.
+    // H.264 107,407 B) + the largest S5 (AV1 116,864 B at s5.k0, H.264
+    // 129,496 B at s5.k108).
+    expect(spent).toEqual({ av1: 950_962, h264: 1_223_746 });
+    // = 950,962 / 1,223,746 B, under the unchanged 954,368 / 1,224,704 B
+    // cap (3,406 / 958 B of headroom). The cap is still the old sum with the
+    // S5 reserve (953,618 / 1,224,263 B) rounded up to the next KiB.
     for (const codec of ["av1", "h264"] as const) {
-      const need = spent[codec] + S5_RESERVE[codec];
+      const need =
+        spent[codec] -
+        largest("s5", codec).clip.sources.find((s) => s.codec === codec)!
+          .bytes +
+        S5_RESERVE[codec];
       expect(Math.ceil(need / KiB) * KiB).toBe(VISIT_BUDGET_BYTES[codec]);
+      expect(VISIT_BUDGET_BYTES[codec] - spent[codec]).toBe(
+        { av1: 3_406, h264: 958 }[codec],
+      );
     }
-    // Installed: nod, S1a, T6 (headphones), S1b and T2 (locked, t1066s5979).
-    // S5 v1 was rejected (t1067u) and has no clips.
+    // Installed: nod, S1a, T6 (headphones), S1b, T2 (locked, t1066s5979) and
+    // S5 (Option C v45, locked t1109u; v1 was rejected, t1067u).
     expect(new Set(Object.values(ACTIONS).map((a) => a.family))).toEqual(
-      new Set(["nod", "s1a", "t6", "s1b", "t2"]),
+      new Set(["nod", "s1a", "t6", "s1b", "t2", "s5"]),
     );
   });
 

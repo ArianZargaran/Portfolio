@@ -23,7 +23,7 @@
  * rotation 160 + MVP 330 = 746 -> 750 KiB). The locked install (typing,
  * nod.k180, the S1a, S1b, T2 and T6 variants) has a worst case of 834,098 B
  * AV1 / 1,094,250 B H.264 (base + nod + the largest variant of S1a, S1b, T2 and
- * T6; 953,618 / 1,224,263 B with the S5 phone check reserve) against these
+ * T6; plus the largest S5 phone check variant, 950,962 / 1,223,746 B) against these
  * 954,368 / 1,224,704 B (check:media enforces the sum). A visit that hovers a
  * hotspot at several different joins fetches more than one variant; this
  * budget then refuses the fetch that would go over, and that reaction

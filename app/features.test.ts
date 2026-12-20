@@ -7,7 +7,7 @@ describe("readFeatures", () => {
       heroPauseLink: false,
       heroRotationPrefetch: true,
       heroRotationNod: false,
-      heroS5Phone: false,
+      heroS5Phone: true,
     });
     expect(DEFAULT_FEATURES).toEqual(readFeatures({}));
   });
@@ -64,10 +64,28 @@ describe("hero rotation nod (review N1, pending Ari)", () => {
   });
 });
 
-describe("hero S5 phone (NOT locked, pending Ari)", () => {
-  it("is off by default and read from FEATURE_HERO_S5_PHONE", () => {
-    expect(DEFAULT_FEATURES.heroS5Phone).toBe(false);
-    expect(readFeatures({}).heroS5Phone).toBe(false);
+describe("hero S5 phone check (on: locked by Ari t1109u, \"Option C is locked\")", () => {
+  it("is on by default, also with the env unset or blank", () => {
+    expect(DEFAULT_FEATURES.heroS5Phone).toBe(true);
+    expect(readFeatures({}).heroS5Phone).toBe(true);
+    expect(readFeatures({ FEATURE_HERO_S5_PHONE: "" }).heroS5Phone).toBe(true);
     expect(readFeatures({ FEATURE_HERO_S5_PHONE: "1" }).heroS5Phone).toBe(true);
+    expect(readFeatures({ FEATURE_HERO_S5_PHONE: "true" }).heroS5Phone).toBe(
+      true,
+    );
+  });
+  it.each(["0", "false", "FALSE", "off", "no", " 0 "])(
+    "FEATURE_HERO_S5_PHONE=%j is the kill switch: it switches the phone check off",
+    (v) => {
+      expect(readFeatures({ FEATURE_HERO_S5_PHONE: v }).heroS5Phone).toBe(
+        false,
+      );
+    },
+  );
+  it("the kill switch touches no other flag", () => {
+    expect(readFeatures({ FEATURE_HERO_S5_PHONE: "0" })).toEqual({
+      ...readFeatures({}),
+      heroS5Phone: false,
+    });
   });
 });

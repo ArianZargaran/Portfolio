@@ -6,8 +6,8 @@
 // is tested against), and that the worst-case visit fits the per-visit
 // budget: every clip of a single-variant action, and the largest variant of
 // a multi-variant one (`<action>.k<join>.<codec>.mp4`; intent fetch loads
-// one variant per visit), plus any `reserved` group not installed yet (the
-// S5 phone check). `staticWorstCase: "enforced"` (the setting since the
+// one variant per visit), plus any `reserved` group not installed yet (none
+// now: the S5 phone check shipped on 20 Dec 2026 and its reserve row is gone). `staticWorstCase: "enforced"` (the setting since the
 // 6 Dec 2026 budget raise) fails the build when that sum is over the cap;
 // "runtime-gated" would make it an info line. It also models repeated
 // hotspot hovers in one visit (review N1; S1a glances and T6 grooves): the player's runtime budget
@@ -75,9 +75,10 @@ for (const f of files.sort()) {
   }
 }
 // Reserved headroom for an action that is wired in the plan but not shipped
-// yet (the S5 phone check, unlocked): media-budgets.json `reserved.<group>`.
-// It counts toward the static worst case until a clip group of that name is
-// installed, so locking S5 can't push the visit over the cap unnoticed.
+// yet (the S5 phone check was one until 20 Dec 2026): media-budgets.json
+// `reserved.<group>`. It counts toward the static worst case until a clip
+// group of that name is installed, so locking an action can't push the visit
+// over the cap unnoticed.
 const reservedFor = (codec) =>
   Object.entries(worst[codec].size ? (budgets.reserved ?? {}) : {})
     .filter(([g]) => !worst[codec].has(g))

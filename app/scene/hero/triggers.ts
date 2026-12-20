@@ -22,6 +22,9 @@
  *   fetched on intent the same way (one t6.k<join> variant). A headphones
  *   visit within 10 s of a poster visit completes the E2 egg (egg.ts): T6
  *   plays through the queue and the nod is armed for the f180 after it.
+ * - Hover/focus on phone: the S5 phone check (v45 Option C, locked t1109u),
+ *   fetched on intent the same way (one s5.k<join> variant, the wide S5 crop).
+ *   Off with FEATURE_HERO_S5_PHONE=0/false/off/no (hero-reactions.ts).
  * - Doze (T2 v3, locked t1066s5979): 45 s with no pointer, key, wheel or
  *   scroll input while the tab is shown and at least half the scene is in
  *   view, once per quiet period (the queue also makes it once per visit).
@@ -32,8 +35,10 @@
  * Sip stays off until S4 exists (planned timer-only at 90 s, not 45 s, so
  * it can't collide with the doze).
  *
- * Requests without a clip (phone today) are refused by the queue
- * as "unknown"; they start working when their clips are registered. Every
+ * Requests without a clip (sip today) are refused by the queue
+ * as "unknown"; they start working when their clips are registered. The
+ * phone hotspot plays the S5 phone check (locked, t1109u) unless
+ * FEATURE_HERO_S5_PHONE is off (hero-reactions.ts). Every
  * request still goes through the queue: cooldowns, freeze, one slot.
  */
 import {

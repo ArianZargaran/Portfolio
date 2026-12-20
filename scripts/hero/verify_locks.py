@@ -11,7 +11,7 @@ def sha(p):
     return h.hexdigest()
 out = {"checked_at": __import__("datetime").datetime.now().astimezone().isoformat(), "lists": {}, "locks": {}, "deps": {}}
 lists = {}
-for n in (26, 27, 28, 29, 30, 31, 32, 33, 34):
+for n in (26, 27, 28, 29, 30, 31, 32, 33, 34, 35):
     p = f"tools/locks_now{n}.sha"
     if os.path.exists(os.path.join(B, p)):
         lists[n] = dict(reversed(l.strip().split("|", 1)) for l in open(os.path.join(B, p)) if "|" in l)
@@ -19,6 +19,7 @@ for n in (26, 27, 28, 29, 30, 31, 32, 33, 34):
 latest = lists[max(lists)]
 S1B = f"{CP}/LOCK_PAINTED_CHAR_ACTION_S1B_BOUNCE_STRONG_V3.json"
 T2 = f"{CP}/LOCK_PAINTED_CHAR_ACTION_T2_DOZE_V3.json"
+S5 = f"{CP}/LOCK_PAINTED_CHAR_ACTION_S5_PHONE_CHECK_V45_OPTION_C.json"
 wanted = [f"{CP}/LOCK_PAINTED_CHAR_STILL_POLISH_V5.json", f"{CP}/LOCK_PAINTED_CHAR_TYPING_LOOP_V5_1.json",
           f"{CP}/LOCK_PAINTED_CHAR_ACTION_E2_NOD_V3.json", f"{S}/m2/variants/room_v12/LOCK_ROOM_M2_V12.json",
           f"{S}/m2/variants/d4_armrest/LOCK_D4.json",
@@ -32,7 +33,9 @@ wanted = [f"{CP}/LOCK_PAINTED_CHAR_STILL_POLISH_V5.json", f"{CP}/LOCK_PAINTED_CH
           # Same T6 v3 lock under its current name (rename only, t1043s5696, locks_now31):
           f"{CP}/LOCK_PAINTED_CHAR_ACTION_T6_HEADPHONES_GROOVE_V3.json",
           # S1b bounce v3 and T2 doze v3 (Ari t1066s5979 "Lock both the bounce and the doze as they are", locks_now34):
-          S1B, T2]
+          S1B, T2,
+          # S5 phone check v45 = Option C (Ari t1109u "Option C is locked", locks_now35):
+          S5]
 SPK = f"{CP}/LOCK_PAINTED_CHAR_ACTION_T6_SPEAKER_GROOVE_V3.json"
 HPH = f"{CP}/LOCK_PAINTED_CHAR_ACTION_T6_HEADPHONES_GROOVE_V3.json"
 mism = []
@@ -45,6 +48,8 @@ pins = {
     "tools/locks_now32.sha": "6ad847bad933e45659ae4ea3d85dfa1d3fb16b94bb8c0b300002811fbc10f583",
     "tools/locks_now33.sha": "f2afba54bc4430133f460f449dbd94275f22b432ad2a4f6449ee2aa8a6fbde28",
     "tools/locks_now34.sha": "c629bee0ed05b7f8f93b280b021cc0fd7f2f45e5c0459bf90e9b4356d7e6e830",
+    "tools/locks_now35.sha": "3d13d90cbbb7b487da364c7186ca96c8be229730b4fa75ebcd3fc2263fdb135f",
+    S5: "d6a29a926201560434b68bf46cddf3098447766c5f75f851df53261e3c216896",
     S1B: "428bbb13f3c3fba7966d6ec3b1ddd66e4b5f07a041677752fd5fdbe874366c4c",
     T2: "cdf726291029a828d4470762d6a32794ab4dbb469a0f5905ef077a776780a319",
     "tools/locks_now31.superseded": "ace0deda5e097f06b9dd1b8f8784d537fec9b90672811f99e464358de5a82d3f",
@@ -64,6 +69,7 @@ if len(lists.get(31, {})) != 71: mism.append("locks_now31 must have 71 records")
 if len(lists.get(32, {})) != 77: mism.append("locks_now32 must have 77 records")
 if len(lists.get(33, {})) != 78: mism.append("locks_now33 must have 78 records")
 if len(lists.get(34, {})) != 80: mism.append("locks_now34 must have 80 records")
+if len(lists.get(35, {})) != 81: mism.append("locks_now35 must have 81 records")
 # locks_now34 = locks_now33 + exactly the S1b bounce v3 and T2 doze v3 records (t1066s5979);
 # every earlier entry unchanged and none dropped.
 if 33 in lists and 34 in lists:
@@ -71,6 +77,13 @@ if 33 in lists and 34 in lists:
     gone = [k for k in lists[33] if k not in lists[34]]
     if sorted(extra) != sorted([S1B, T2]) or gone:
         mism.append(f"locks_now34 must add only the S1b v3 and T2 v3 records to locks_now33 (got {sorted(extra)}, dropped {gone})")
+# locks_now35 = locks_now34 + exactly the S5 phone check V45 Option C record (t1109u);
+# every earlier entry unchanged and none dropped.
+if 34 in lists and 35 in lists:
+    extra = {k: v for k, v in lists[35].items() if lists[34].get(k) != v}
+    gone = [k for k in lists[34] if k not in lists[35]]
+    if list(extra) != [S5] or gone:
+        mism.append(f"locks_now35 must add only the S5 phone check V45 Option C record to locks_now34 (got {sorted(extra)}, dropped {gone})")
 # locks_now29 = locks_now28 + exactly the S1a V2 record (review_locks_now29 §1).
 if 28 in lists and 29 in lists:
     extra = {k: v for k, v in lists[29].items() if lists[28].get(k) != v}
@@ -111,8 +124,10 @@ for lp in wanted:
     rec["status"] = m.get("status"); rec["locked_at_ct"] = m.get("locked_at_ct") or m.get("decided_at_ct")
     files = m.get("files")
     if isinstance(files, dict):
-        base = "" if next(iter(files)).startswith(("designs/", "scenes/")) else os.path.dirname(lp) + "/"
-        bad = [k for k, v in files.items() if not os.path.exists(os.path.join(B, base + k)) or sha(base + k) != v]
+        # A key is brain-relative (designs/, scenes/), absolute (the S5 v45 record also pins
+        # files outside the brain), or relative to the record's own folder.
+        res = lambda k: k if k.startswith(("designs/", "scenes/", "/")) else os.path.dirname(lp) + "/" + k
+        bad = [k for k, v in files.items() if not os.path.exists(os.path.join(B, res(k))) or sha(res(k)) != v]
         rec["files"] = len(files); rec["mismatched"] = bad[:20]; rec["mismatch_count"] = len(bad)
         mism += [f"{lp}: {b}" for b in bad]
     if "frames" in m and isinstance(m["frames"], dict) and "dusk" in m["frames"]:
@@ -139,6 +154,7 @@ for lp in wanted:
 for lp in wanted:
     for p, h in (json.load(open(os.path.join(B, lp))).get("builds_on") or {}).items():
         if not isinstance(h, str) or "/" not in p: continue  # some entries name a lock, not a file
+        if not (len(h) == 64 and all(c in "0123456789abcdef" for c in h)): continue  # prose entries (e.g. S5 v45's unlocked-history note)
         ok = sha(p) == h; out["deps"][f"{os.path.basename(lp)}: {p}"] = ok
         if not ok: mism.append(f"{os.path.basename(lp)} builds_on {p}")
 out["mismatches"] = mism

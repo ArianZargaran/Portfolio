@@ -1,8 +1,9 @@
 /**
  * Feature flags. Values come from env on the server and reach the client only
  * through the root loader. Every flag defaults to OFF, except
- * FEATURE_HERO_ROTATION_PREFETCH, which Ari turned ON on 6 Dec 2026 (set it
- * to 0/false/off to switch it back off).
+ * FEATURE_HERO_ROTATION_PREFETCH (Ari turned it ON on 6 Dec 2026) and
+ * FEATURE_HERO_S5_PHONE (on since the S5 Option C lock, 20 Dec 2026); set
+ * either to 0/false/off/no to switch it back off.
  *
  *   FEATURE_SKILLS_CHAT=1   /skills page, its nav entry and POST /api/chat.
  *                           Paused for the launch (Arian, 2026-10-13); code kept.
@@ -18,8 +19,12 @@
  *                           rotation clips are skipped.
  *   FEATURE_HERO_ROTATION_NOD=1  Keep the nod (E2) in the draft auto-rotation.
  *                           Off: PLAN §3 removed it (Ari, Q3). Review N1.
- *   FEATURE_HERO_S5_PHONE=1  The phone hotspot plays the S5 reach (v1). S5 is NOT
- *                           locked (Ari has to see it first), so it is off.
+ *   FEATURE_HERO_S5_PHONE   ON by default (Ari t1109u, "Option C is locked",
+ *                           S5 phone check v45, LOCK_PAINTED_CHAR_ACTION_
+ *                           S5_PHONE_CHECK_V45_OPTION_C): the phone hotspot
+ *                           plays the S5 phone check. =0/false/off/no is the
+ *                           kill switch: the phone hotspot sends nothing and
+ *                           no S5 clip is fetched.
  */
 export interface Features {
   skillsChat: boolean;
@@ -44,7 +49,7 @@ export function readFeatures(
     heroPauseLink: truthy(env.FEATURE_HERO_PAUSE_LINK),
     heroRotationPrefetch: onUnlessOff(env.FEATURE_HERO_ROTATION_PREFETCH),
     heroRotationNod: truthy(env.FEATURE_HERO_ROTATION_NOD),
-    heroS5Phone: truthy(env.FEATURE_HERO_S5_PHONE),
+    heroS5Phone: onUnlessOff(env.FEATURE_HERO_S5_PHONE),
   };
 }
 
@@ -53,7 +58,7 @@ export const DEFAULT_FEATURES: Features = {
   heroPauseLink: false,
   heroRotationPrefetch: true,
   heroRotationNod: false,
-  heroS5Phone: false,
+  heroS5Phone: true,
 };
 
 /** 404 for a route whose feature is off (thrown from loaders/actions). */

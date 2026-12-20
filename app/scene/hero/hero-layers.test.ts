@@ -23,11 +23,26 @@ const rootWithDefaultLayer = () => {
 describe("heroLayer (the layer a clip plays in)", () => {
   it("hands every clip of the installed crop the player's own layer", () => {
     const { root, layer } = rootWithDefaultLayer();
-    for (const a of Object.values(ACTIONS)) {
+    for (const a of Object.values(ACTIONS).filter((x) => x.family !== "s5")) {
       expect(rectOf(a)).toEqual(HERO_RECT);
       expect(heroLayer(root, rectOf(a))).toBe(layer);
     }
     expect(root.querySelectorAll(".hero_layer")).toHaveLength(1);
+  });
+
+  it("puts every S5 phone check clip (x144 y272 640x448, hero-rects.json) in its own wider layer, over the loop's", () => {
+    const { root, layer } = rootWithDefaultLayer();
+    const s5 = Object.values(ACTIONS).filter((x) => x.family === "s5");
+    expect(s5).toHaveLength(6);
+    const wide = heroLayer(root, rectOf(s5[0]!));
+    for (const a of s5) {
+      expect(rectOf(a)).toEqual({ x: 144, y: 272, w: 640, h: 448 });
+      expect(heroLayer(root, rectOf(a))).toBe(wide);
+    }
+    expect(wide).not.toBe(layer);
+    expect(wide.dataset.rect).toBe("144,272,640,448");
+    expect(root.children).toHaveLength(2);
+    expect(root.children[1]).toBe(wide);
   });
 
   it("creates one layer per distinct wider crop, after the default one, with its own box and feather", () => {

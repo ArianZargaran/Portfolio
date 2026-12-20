@@ -9,6 +9,7 @@ function scene() {
         <a class="scene_hit" href="/podcast" data-object="headphones"><span>Podcast (headphones)</span></a>
         <a class="scene_hit" href="/about" data-object="queen-poster"><span>About me</span></a>
         <a class="scene_hit" href="/work" data-object="laptop"><span>Work</span></a>
+        <a class="scene_hit" href="/contact" data-object="phone"><span>Contact (phone)</span></a>
       </nav>
     </div>
     <button id="outside">x</button>`;
@@ -128,6 +129,42 @@ describe("hero triggers (M5)", () => {
       off();
       document.body.innerHTML = "";
     }
+  });
+
+  it("phone hover/focus: the S5 phone check (v45 Option C, locked t1109u) after the dwell, intent -> visit -> request; the kill switch (hotspots without phone) sends nothing", () => {
+    expect(HOTSPOT_REACTIONS.phone).toBe("phone");
+    for (const how of ["hover", "focus"] as const) {
+      const s = sink();
+      const off = wireTriggers(scene(), s, { hoverOK: true });
+      if (how === "hover") over(hit("phone").querySelector("span")!);
+      else hit("phone").focus();
+      vi.advanceTimersByTime(TRIGGERS.dwellMs - 1);
+      expect(s.intent).not.toHaveBeenCalled(); // nothing before the dwell
+      expect(s.request).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(s.hotspot.mock.calls).toEqual([
+        ["phone", "intent"],
+        ["phone", "visit"],
+      ]);
+      expect(s.intent.mock.calls).toEqual([["phone"]]);
+      expect(s.request.mock.calls).toEqual([["phone"]]);
+      off();
+      document.body.innerHTML = "";
+    }
+    // FEATURE_HERO_S5_PHONE off (hero-reactions.ts drops the phone row): the
+    // dwell still reports the visit, but no reaction is asked for or fetched.
+    const { phone: _phone, ...withoutPhone } = HOTSPOT_REACTIONS;
+    void _phone;
+    const s = sink();
+    const off = wireTriggers(scene(), s, {
+      hoverOK: true,
+      hotspots: withoutPhone,
+    });
+    over(hit("phone").querySelector("span")!);
+    vi.advanceTimersByTime(TRIGGERS.dwellMs);
+    expect(s.intent).not.toHaveBeenCalled();
+    expect(s.request).not.toHaveBeenCalled();
+    off();
   });
 
   it("poster then headphones (keyboard): two visits in order, glance-up then speaker, nothing extra", () => {

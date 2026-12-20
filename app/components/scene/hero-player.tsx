@@ -63,7 +63,7 @@ export default function HeroPlayer({
   rotationPrefetch?: boolean;
   /** FEATURE_HERO_ROTATION_NOD: keep the nod's auto-rotation slot (off: PLAN §3). */
   rotationNod?: boolean;
-  /** FEATURE_HERO_S5_PHONE: the phone hotspot plays S5 (NOT LOCKED; off by default). */
+  /** FEATURE_HERO_S5_PHONE: the phone hotspot plays S5 (locked; the server flag is on by default since 20 Dec 2026; this prop defaults to false). */
   s5Phone?: boolean;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
