@@ -270,3 +270,48 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Weather overlay (hero-weather-overlay.tsx, laptop composition only). Two
+   canvases over the still and the hero clips: the room grade (multiply: the
+   overcast light, no sun patches, Ari cut out) and the window glass (clouds,
+   foliage, rain; the glass box of the 1440x900 composition as %). They fade in
+   per canvas, not on .wx: an opacity on the wrapper would isolate the
+   multiply blend from the scene behind it. Pointer-events none; the tablet and
+   mobile compositions have another window, so the overlay is hidden there. */
+.wx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.wx_grade,
+.wx_glass {
+  position: absolute;
+  opacity: 0;
+}
+.wx[data-ready] .wx_grade,
+.wx[data-ready] .wx_glass {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wx_grade,
+  .wx_glass {
+    transition: opacity 700ms ease-out;
+  }
+}
+.wx_grade {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: multiply;
+}
+.wx_glass {
+  left: 8.6111%;
+  top: 8.4444%;
+  width: 25.8333%;
+  height: 44.8889%;
+}
+@media (max-width: 1024px) {
+  .wx {
+    display: none;
+  }
+}

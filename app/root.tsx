@@ -17,7 +17,7 @@ import MainMenuNav from "~/components/main-menu-nav/main-menu-nav";
 import { menuOptionsFor } from "~/constants/main-menu-options";
 import { DEFAULT_FEATURES, readFeatures } from "~/features";
 import { useNonce } from "~/nonce";
-import { resolveHeroPack } from "~/server/hero-scene.server";
+import { resolveHeroScene } from "~/server/hero-scene.server";
 import borderStylesheet from "~/stylesheets/border.css?url";
 import colorsStylesheet from "~/stylesheets/colors.css?url";
 import elevationStylesheet from "~/stylesheets/elevation.css?url";
@@ -63,12 +63,15 @@ export const meta: MetaFunction = ({ location }) => {
 };
 
 /** Exposes only the feature flags (booleans) to the client, plus the hero
-    pack id once the phase can change the hero (hero-scene.server.ts). */
+    pack id once the phase can change the hero (hero-scene.server.ts), plus
+    the resolved weather only when it is not clear (the cloudy/rain overlay,
+    hero-weather-overlay.tsx): a clear visit's loader data is unchanged. */
 export const loader = async () => {
-  const heroPack = await resolveHeroPack();
-  return heroPack
+  const { pack: heroPack, weather } = await resolveHeroScene();
+  const data = heroPack
     ? { features: readFeatures(), heroPack }
     : { features: readFeatures() };
+  return weather === "clear" ? data : { ...data, heroWeather: weather };
 };
 
 /** Review N3: the root loader data (feature flags + the hero pack id) is

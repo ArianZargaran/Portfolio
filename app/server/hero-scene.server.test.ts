@@ -9,8 +9,10 @@ import type { TimeOfDay } from "~/scene/vocab";
 import { MockCalendarProvider, NoCalendarProvider } from "./calendar/mock";
 import {
   HERO_RESOLVE_BUDGET_MS,
+  HERO_WEATHER_MARGIN_MS,
   heroNeedsWeather,
   resolveHeroPack,
+  resolveHeroScene,
 } from "./hero-scene.server";
 import {
   resolveScene,
@@ -361,8 +363,9 @@ describe("resolveHeroPack: active registry, failure modes", () => {
       await resolveHeroPack({ now, resolve, deps, registry: FUTURE }),
     ).toBe("desk-morning");
     expect(now).toHaveBeenCalledTimes(1);
-    // The same deps, except the weather lookup (S2-2: no pack but dusk
-    // depends on the weather, so the hero skips it).
+    // The same deps, except the weather lookup (no pack but dusk depends on
+    // the weather; it only feeds the cloudy/rain overlay, so it is wrapped
+    // in a latency cut-off, not skipped).
     const built = deps.mock.results[0].value as SceneDeps;
     expect(resolve).toHaveBeenCalledWith(at(9), {
       ...built,
@@ -370,7 +373,7 @@ describe("resolveHeroPack: active registry, failure modes", () => {
     });
     const passed = (resolve.mock.calls[0] as unknown[])[1] as SceneDeps;
     expect(passed.weather).not.toBe(built.weather);
-    expect(await passed.weather(DALLAS)).toBeNull();
+    expect(await passed.weather(DALLAS)).toBe("clear");
   });
 
   it(`a backend slower than ${HERO_RESOLVE_BUDGET_MS} ms -> dusk, logged, no unhandled rejection`, async () => {
@@ -450,19 +453,68 @@ describe("review S2-2: the hero's latency budget on the document request", () =>
     expect(heroNeedsWeather([...HERO_PACKS, rainNoon])).toBe(true);
   });
 
-  it("the real registry never calls the weather for the hero; a slow weather can't delay it", async () => {
+  it("the real registry still looks the weather up (it feeds the overlay), but a slow weather can't delay the hero: pack kept, weather clear", async () => {
     noNet();
     const d = emptyCalendarDeps(() => new Promise(() => undefined)); // never answers
     const t0 = performance.now();
     expect(
-      await resolveHeroPack({
+      await resolveHeroScene({
         now: () => at(9),
         deps: () => d,
-        budgetMs: 2_000,
+        budgetMs: 300,
+        env: {},
       }),
-    ).toBe(REAL.morning);
-    expect(performance.now() - t0).toBeLessThan(500);
-    expect(d.weather).not.toHaveBeenCalled();
+    ).toEqual({ pack: REAL.morning, weather: "clear" });
+    const took = performance.now() - t0;
+    // cut off HERO_WEATHER_MARGIN_MS before the budget, never after it
+    expect(took).toBeLessThan(300);
+    expect(took).toBeGreaterThanOrEqual(300 - HERO_WEATHER_MARGIN_MS - 80);
+    expect(d.weather).toHaveBeenCalledTimes(1);
+  });
+
+  it("a prompt weather is returned with the pack (the pack never depends on it)", async () => {
+    noNet();
+    for (const w of ["cloudy", "rain", "storm"] as const) {
+      const d = emptyCalendarDeps(async () => w);
+      expect(
+        await resolveHeroScene({ now: () => at(9), deps: () => d, env: {} }),
+      ).toEqual({ pack: REAL.morning, weather: w });
+    }
+  });
+
+  it("a failing weather lookup is clear weather and the pack is kept", async () => {
+    noNet();
+    const d = emptyCalendarDeps(async () => {
+      throw new Error("open-meteo down");
+    });
+    expect(
+      await resolveHeroScene({ now: () => at(12, 30), deps: () => d, env: {} }),
+    ).toEqual({ pack: REAL.noon, weather: "clear" });
+  });
+
+  it("HERO_WEATHER_PIN (test/e2e only) forces the weather; an unknown value is ignored", async () => {
+    noNet();
+    const d = emptyCalendarDeps(async () => "clear");
+    const at9 = { now: () => at(9), deps: () => d };
+    expect(
+      (await resolveHeroScene({ ...at9, env: { HERO_WEATHER_PIN: "rain" } }))
+        .weather,
+    ).toBe("rain");
+    expect(
+      (await resolveHeroScene({ ...at9, env: { HERO_WEATHER_PIN: "hail" } }))
+        .weather,
+    ).toBe("clear");
+    // dormant registry (dusk alone): still no resolve, the pin still applies
+    expect(
+      await resolveHeroScene({
+        registry: DUSK_ONLY,
+        env: { HERO_WEATHER_PIN: "cloudy" },
+      }),
+    ).toEqual({ pack: undefined, weather: "cloudy" });
+    expect(await resolveHeroScene({ registry: DUSK_ONLY, env: {} })).toEqual({
+      pack: undefined,
+      weather: "clear",
+    });
   });
 
   it("a weather-specific pack turns the lookup back on (and is picked)", async () => {

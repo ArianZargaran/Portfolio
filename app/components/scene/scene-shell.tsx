@@ -10,8 +10,9 @@ import {
   useSceneFreezeHandlers,
 } from "~/components/scene/scene-freeze";
 import { SceneStill } from "~/components/scene/scene-still";
-import { useHeroPack } from "~/components/scene/use-hero-pack";
+import { useHeroPack, useHeroWeather } from "~/components/scene/use-hero-pack";
 import { useMotionAllowed } from "~/components/scene/use-motion-allowed";
+import { WeatherMount } from "~/components/scene/weather-mount";
 import { DEFAULT_FEATURES, type Features } from "~/features";
 import { heroFreeze } from "~/scene/hero/freeze";
 import {
@@ -60,6 +61,8 @@ export function SceneShell({
   // still; only a pack with motion painted for it gets the player (and
   // so the pause UI). Today every phase resolves to the dusk pack.
   const pack = useHeroPack();
+  // Weather (cloudy / rain overlay): the server-resolved weather; clear = nothing loads.
+  const weather = useHeroWeather();
   const hasMotion = motion && !focused && pack.motion !== null;
   const animated = hasMotion && allowed;
   const frameRef = useRef<HTMLDivElement>(null);
@@ -128,6 +131,9 @@ export function SceneShell({
               rotationNod={features.heroRotationNod}
               s5Phone={features.heroS5Phone}
             />
+          ) : null}
+          {motion && !focused ? (
+            <WeatherMount weather={weather} phase={pack.serves.time} />
           ) : null}
           {STILL_SOURCES.map((s) => (
             <nav

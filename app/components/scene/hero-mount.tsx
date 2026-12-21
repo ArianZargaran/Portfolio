@@ -9,7 +9,7 @@ import type { HeroMotionId } from "~/scene/hero-packs";
 const HeroPlayer = lazy(() => import("./hero-player"));
 
 /** Resolves after the window load event, then an idle slot (or 1.5 s). */
-function afterLoadAndIdle(cb: () => void): () => void {
+export function afterLoadAndIdle(cb: () => void): () => void {
   let cancelled = false;
   let idle: number | undefined;
   const go = () => {
