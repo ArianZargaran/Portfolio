@@ -383,16 +383,19 @@
 
 /* The four objects paint their own hover, so the generic yellow box goes for
    them (laptop only); keyboard focus keeps its white outline. */
-@media (min-width: 1025px) {
-  .scene_hits--laptop
-    .scene_hit[data-object="notebook"]:is(:hover, :focus-visible),
-  .scene_hits--laptop .scene_hit[data-object="lego"]:is(:hover, :focus-visible),
-  .scene_hits--laptop
-    .scene_hit[data-object="laptop"]:is(:hover, :focus-visible),
-  .scene_hits--laptop
-    .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible) {
-    box-shadow: none;
-    background: none;
+@supports selector(:has(*)) {
+  @media (min-width: 1025px) {
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible),
+    .scene_hits--laptop
+      .scene_hit[data-object="lego"]:is(:hover, :focus-visible),
+    .scene_hits--laptop
+      .scene_hit[data-object="laptop"]:is(:hover, :focus-visible),
+    .scene_hits--laptop
+      .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible) {
+      box-shadow: none;
+      background: none;
+    }
   }
 }
 
