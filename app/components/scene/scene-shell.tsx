@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useRouteLoaderData } from "react-router";
 
 import { HeroMount } from "~/components/scene/hero-mount";
+import { HotspotHover } from "~/components/scene/hotspot-hover";
 import {
   FREEZE_HINT_ID,
   SceneFreezeControls,
@@ -135,6 +136,9 @@ export function SceneShell({
           {motion && !focused ? (
             <WeatherMount weather={weather} phase={pack.serves.time} />
           ) : null}
+          {/* Painted hover / focus art for notebook, lego, laptop, bookshelf
+            (laptop composition; CSS only, nothing fetched until hover/focus). */}
+          {!focused ? <HotspotHover phase={pack.serves.time} /> : null}
           {STILL_SOURCES.map((s) => (
             <nav
               key={s.breakpoint}

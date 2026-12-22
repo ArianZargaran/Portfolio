@@ -315,3 +315,361 @@
     display: none;
   }
 }
+
+/* Painted hover / keyboard-focus art for four hero hotspots (hotspot-hover.tsx,
+   laptop composition only). Layers are decoration: pointer-events none, under
+   the hit links (z-index 1). Background images are only set by the :has()
+   rules below, so /hotspots/* is fetched on the first hover or focus, never
+   on load. Positions are the painted crops of the 1440x900 laptop still, in %. */
+.hh {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hh > div {
+  position: absolute;
+  opacity: 0;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+@media (max-width: 1024px) {
+  .hh {
+    display: none;
+  }
+}
+.hh_nb {
+  left: 34.7222%;
+  top: 55.7778%;
+  width: 15.5556%;
+  height: 14.4444%;
+}
+.hh_lap {
+  left: 31.25%;
+  top: 46.4444%;
+  width: 12.9167%;
+  height: 14.8889%;
+}
+.hh_lap > div {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.hh_lap-lift {
+  background: rgb(255 214 160 / 8%);
+  mix-blend-mode: screen;
+}
+.hh_lap-lines {
+  background-size: 800% 100%;
+  background-position: 0 0;
+  mix-blend-mode: screen;
+}
+.hh_shelf,
+.hh_shelf-shim {
+  left: 60.8333%;
+  top: 21.7778%;
+  width: 36.3889%;
+  height: 75.1111%;
+}
+.hh_xw,
+.hh_xw-eng {
+  left: 72.5%;
+  top: 60.8889%;
+  width: 23.3333%;
+  height: 22.4444%;
+}
+.hh_light {
+  mix-blend-mode: screen;
+}
+
+/* The four objects paint their own hover, so the generic yellow box goes for
+   them (laptop only); keyboard focus keeps its white outline. */
+@media (min-width: 1025px) {
+  .scene_hits--laptop
+    .scene_hit[data-object="notebook"]:is(:hover, :focus-visible),
+  .scene_hits--laptop .scene_hit[data-object="lego"]:is(:hover, :focus-visible),
+  .scene_hits--laptop
+    .scene_hit[data-object="laptop"]:is(:hover, :focus-visible),
+  .scene_hits--laptop
+    .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible) {
+    box-shadow: none;
+    background: none;
+  }
+}
+
+/* Activation. Notebook: the open spread is the resting hover state. */
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh_nb-open {
+  opacity: 1;
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh_nb-half {
+  opacity: 0;
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="dawn"]
+  .hh_nb-half {
+  background-image: url("/hotspots/notebook-dawn-half.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="dawn"]
+  .hh_nb-open {
+  background-image: url("/hotspots/notebook-dawn-open.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="morning"]
+  .hh_nb-half {
+  background-image: url("/hotspots/notebook-morning-half.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="morning"]
+  .hh_nb-open {
+  background-image: url("/hotspots/notebook-morning-open.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="noon"]
+  .hh_nb-half {
+  background-image: url("/hotspots/notebook-noon-half.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="noon"]
+  .hh_nb-open {
+  background-image: url("/hotspots/notebook-noon-open.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="afternoon"]
+  .hh_nb-half {
+  background-image: url("/hotspots/notebook-afternoon-half.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="afternoon"]
+  .hh_nb-open {
+  background-image: url("/hotspots/notebook-afternoon-open.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="golden-hour"]
+  .hh_nb-half {
+  background-image: url("/hotspots/notebook-golden-hour-half.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="golden-hour"]
+  .hh_nb-open {
+  background-image: url("/hotspots/notebook-golden-hour-open.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="dusk"]
+  .hh_nb-half {
+  background-image: url("/hotspots/notebook-dusk-half.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="dusk"]
+  .hh_nb-open {
+  background-image: url("/hotspots/notebook-dusk-open.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="night"]
+  .hh_nb-half {
+  background-image: url("/hotspots/notebook-night-half.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="night"]
+  .hh_nb-open {
+  background-image: url("/hotspots/notebook-night-open.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="laptop"]:is(:hover, :focus-visible)
+  )
+  .hh_lap {
+  opacity: 1;
+  -webkit-mask: url("/hotspots/laptop-screen-mask.webp") center / 100% 100%
+    no-repeat;
+  mask: url("/hotspots/laptop-screen-mask.webp") center / 100% 100% no-repeat;
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="laptop"]:is(:hover, :focus-visible)
+  )
+  .hh_lap-lift {
+  opacity: 1;
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="laptop"]:is(:hover, :focus-visible)
+  )
+  .hh_lap-lines {
+  opacity: 0.3;
+  background-image: url("/hotspots/laptop-lines.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible)
+  )
+  .hh_shelf {
+  opacity: 1;
+  background-image: url("/hotspots/bookshelf-glow.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible)
+  )
+  .hh_shelf-shim {
+  opacity: 0.8;
+  background-image: url("/hotspots/bookshelf-shimmer.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
+  )
+  .hh_xw {
+  opacity: 1;
+  background-image: url("/hotspots/xwing-glow.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
+  )
+  .hh_xw-eng {
+  opacity: 0.9;
+  background-image: url("/hotspots/xwing-engines.webp");
+}
+
+/* Motion only when the visitor allows it and the hero is not frozen
+   (WCAG 2.2.2). Otherwise the hover state above is shown as one still frame. */
+@media (prefers-reduced-motion: no-preference) {
+  .hh > div,
+  .hh_lap > div {
+    transition: opacity 160ms ease-out;
+  }
+  .scene_frame:not([data-frozen]):has(
+      .scene_hits--laptop
+        .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+    )
+    .hh_nb-half {
+    animation: hh-nb-half 520ms ease-out both;
+  }
+  .scene_frame:not([data-frozen]):has(
+      .scene_hits--laptop
+        .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+    )
+    .hh_nb-open {
+    animation: hh-nb-open 520ms ease-out both;
+  }
+  .scene_frame:not([data-frozen]):has(
+      .scene_hits--laptop
+        .scene_hit[data-object="laptop"]:is(:hover, :focus-visible)
+    )
+    .hh_lap-lines {
+    animation: hh-lines 2.4s steps(8) infinite;
+  }
+  .scene_frame:not([data-frozen]):has(
+      .scene_hits--laptop
+        .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible)
+    )
+    .hh_shelf-shim {
+    animation: hh-shim 2.8s ease-in-out infinite;
+  }
+  .scene_frame:not([data-frozen]):has(
+      .scene_hits--laptop
+        .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
+    )
+    .hh_xw-eng {
+    animation: hh-eng 1.8s ease-in-out infinite;
+  }
+}
+@keyframes hh-nb-half {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hh-nb-open {
+  0%,
+  45% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes hh-lines {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 114.2857% 0;
+  }
+}
+@keyframes hh-shim {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@keyframes hh-eng {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
