@@ -676,3 +676,42 @@
     opacity: 1;
   }
 }
+
+/* Opt-in ambient sound toggle (scene-sound.tsx): muted by default. Sits in
+   the top-left corner of the stage; on the laptop composition it sits just
+   right of where the pause button appears on keyboard focus (that button is
+   up to about 190px wide, including its paused state); same z-index and focus
+   ring. Not top-right: the site's fixed menu toggle sits there. No hotspot
+   or tooltip is in the top-left corner. */
+.scene_sound {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 50%;
+  background: rgb(27 22 34 / 62%);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 0.2s;
+}
+.scene_sound:hover,
+.scene_sound[aria-pressed="true"] {
+  opacity: 1;
+}
+.scene_sound:focus-visible {
+  opacity: 1;
+  outline: 3px solid #ffd27a;
+  outline-offset: 2px;
+}
+@media (min-width: 1025px) {
+  .scene_sound {
+    left: 214px;
+  }
+}

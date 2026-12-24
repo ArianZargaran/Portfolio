@@ -10,6 +10,7 @@ import {
   sceneLabel,
   useSceneFreezeHandlers,
 } from "~/components/scene/scene-freeze";
+import { SceneSound } from "~/components/scene/scene-sound";
 import { SceneStill } from "~/components/scene/scene-still";
 import { useHeroPack, useHeroWeather } from "~/components/scene/use-hero-pack";
 import { useMotionAllowed } from "~/components/scene/use-motion-allowed";
@@ -106,6 +107,10 @@ export function SceneShell({
             announcement={announcement}
             onToggle={() => announce(heroFreeze().toggle("keyboard"))}
           />
+        ) : null}
+        {/* Opt-in ambient sound (muted by default; engine loads on click). */}
+        {motion && !focused ? (
+          <SceneSound weather={weather} phase={pack.serves.time} />
         ) : null}
         <div
           ref={frameRef}
