@@ -345,6 +345,35 @@ describe("opt-in ambient soundscape", () => {
     });
     expect(contexts).toHaveLength(0);
     expect(btn).toBeInTheDocument();
+    // Review N3: the toggle must not claim to be on when nothing can play.
+    expect(btn).toHaveAttribute("aria-pressed", "false");
+    expect(btn).toHaveAccessibleName("Play ambient sound");
+    fireEvent.click(btn);
+    expect(btn).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("stays muted when only webkitAudioContext is missing too", async () => {
+    g.AudioContext = undefined;
+    (g as { webkitAudioContext?: unknown }).webkitAudioContext = undefined;
+    await mountHome();
+    const btn = await clickSound();
+    await act(async () => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(btn).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("returns to muted when the AudioContext constructor throws", async () => {
+    g.AudioContext = class {
+      constructor() {
+        throw new Error("audio blocked");
+      }
+    };
+    await mountHome();
+    const btn = await clickSound();
+    await waitFor(() => expect(btn).toHaveAttribute("aria-pressed", "false"));
+    expect(btn).toHaveAccessibleName("Play ambient sound");
+    expect(contexts).toHaveLength(0);
   });
 
   it("is not rendered on zoomed content routes", async () => {

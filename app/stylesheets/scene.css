@@ -678,11 +678,15 @@
 }
 
 /* Opt-in ambient sound toggle (scene-sound.tsx): muted by default. Sits in
-   the top-left corner of the stage; on the laptop composition it sits just
-   right of where the pause button appears on keyboard focus (that button is
-   up to about 190px wide, including its paused state); same z-index and focus
-   ring. Not top-right: the site's fixed menu toggle sits there. No hotspot
-   or tooltip is in the top-left corner. */
+   the top-left corner of the stage on tablet; on the laptop composition it
+   sits just right of where the pause button appears on keyboard focus (that
+   button is up to about 190px wide, including its paused state), but only
+   while that button is rendered (see below); same z-index and focus ring.
+   Not top-right: the site's fixed menu toggle sits there. On the mobile
+   composition the Queen-poster "About me" hotspot fills the top-left
+   corner (review F1), so the toggle moves right onto the plain wall between
+   that poster (right edge ~26% of the width) and the jersey frame (left
+   edge ~52%). */
 .scene_sound {
   position: absolute;
   top: 12px;
@@ -710,8 +714,18 @@
   outline: 3px solid #ffd27a;
   outline-offset: 2px;
 }
-@media (min-width: 1025px) {
+/* Mobile: centre the 40px button in the wall gap (about 39% across). */
+@media (max-width: 600px) {
   .scene_sound {
+    left: calc(39% - 20px);
+  }
+}
+/* Laptop: beside the pause button only when it exists in the DOM. With
+   reduced motion (or any still-only laptop scene) no pause button is
+   rendered, so the toggle stays tucked into the top-left corner
+   (review N4). */
+@media (min-width: 1025px) {
+  .scene_pause ~ .scene_sound {
     left: 214px;
   }
 }

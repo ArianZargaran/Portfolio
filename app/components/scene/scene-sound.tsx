@@ -12,6 +12,16 @@ const loadEngine = () => {
   return import("~/components/scene/ambient-engine");
 };
 
+/** True when the browser exposes a Web Audio constructor (checked before
+    the toggle turns "on", so an unsupported browser stays muted). */
+const webAudioSupported = () => {
+  const w = globalThis as unknown as {
+    AudioContext?: unknown;
+    webkitAudioContext?: unknown;
+  };
+  return typeof (w.AudioContext ?? w.webkitAudioContext) === "function";
+};
+
 /**
  * Opt-in ambient sound toggle for the home scene. Muted on every page load:
  * no AudioContext is created and the audio engine chunk is not fetched until
@@ -33,6 +43,7 @@ export function SceneSound({
   const engine = useRef<Soundscape | null>(null);
   const want = useRef(false);
   const loading = useRef(false);
+  const failed = useRef(false);
   const alive = useRef(true);
   const scene = useRef({ weather, phase, frozen });
   scene.current = { weather, phase, frozen };
@@ -58,8 +69,22 @@ export function SceneSound({
     };
   }, []);
 
+  /** Return the toggle to its muted state (aria-pressed=false). */
+  const stayMuted = () => {
+    want.current = false;
+    setOn(false);
+  };
+
   const toggle = () => {
-    const next = !want.current;
+    const turningOn = !want.current;
+    // Review N3: never show "on" when nothing can play.
+    if (
+      turningOn &&
+      !engine.current &&
+      (!webAudioSupported() || failed.current)
+    )
+      return;
+    const next = turningOn;
     want.current = next;
     setOn(next);
     if (engine.current) {
@@ -76,7 +101,12 @@ export function SceneSound({
           weather: scene.current.weather,
           phase: scene.current.phase,
         });
-        if (!e) return; // Web Audio unavailable: the toggle is a no-op.
+        if (!e) {
+          // Web Audio unavailable or the context failed to start: stay muted.
+          failed.current = true;
+          stayMuted();
+          return;
+        }
         engine.current = e;
         e.setScene(scene.current.weather, scene.current.phase);
         e.setFrozen(scene.current.frozen);
@@ -85,6 +115,8 @@ export function SceneSound({
       })
       .catch(() => {
         loading.current = false;
+        // Engine chunk failed to load: nothing can play, so stay muted.
+        if (!engine.current) stayMuted();
       });
   };
 
