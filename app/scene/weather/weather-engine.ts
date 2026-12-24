@@ -77,6 +77,20 @@ const TILE_W = 248;
 const TILE_H = 202;
 const TILE_DRAW_W = TILE_W * 2;
 const SPR_CELL = { w: 24, h: 32, n: 10 };
+/**
+ * Room-distance scale of the glass drops. The baked bead / rivulet-head
+ * sprites are painted at close-up size (up to ~18x20 px beads, ~8x26 px
+ * heads on the 372x404 glass), which read as giant marbles from across the
+ * room. They are drawn at this fraction of the atlas cell, centred on the
+ * same point, so beads become small delicate glints (largest ~6x7 px).
+ */
+const DROP_SCALE = 0.34;
+const DROP_W = SPR_CELL.w * DROP_SCALE;
+const DROP_H = SPR_CELL.h * DROP_SCALE;
+/** Rivulets: hair-thin trails and a proportionally smaller sway. */
+const RIVULET_EDGE_W = 2.6 * DROP_SCALE * 1.3;
+const RIVULET_CORE_W = 1.3 * DROP_SCALE * 1.3;
+const RIVULET_AMP_SCALE = DROP_SCALE;
 const GRADE_W = WX_COMP.w / 2;
 const GRADE_H = WX_COMP.h / 2;
 
@@ -407,10 +421,10 @@ export function createWeatherEngine(opts: WeatherEngineOptions): WeatherEngine {
           0,
           SPR_CELL.w,
           SPR_CELL.h,
-          bd.x - 12,
-          bd.y - 16,
-          SPR_CELL.w,
-          SPR_CELL.h,
+          bd.x - DROP_W / 2,
+          bd.y - DROP_H / 2,
+          DROP_W,
+          DROP_H,
         );
         c.globalAlpha = Math.min(1, beadSparkle(bd, ts));
         c.drawImage(
@@ -419,10 +433,10 @@ export function createWeatherEngine(opts: WeatherEngineOptions): WeatherEngine {
           0,
           SPR_CELL.w,
           SPR_CELL.h,
-          bd.x - 12,
-          bd.y - 16,
-          SPR_CELL.w,
-          SPR_CELL.h,
+          bd.x - DROP_W / 2,
+          bd.y - DROP_H / 2,
+          DROP_W,
+          DROP_H,
         );
         c.globalAlpha = 1;
       }
@@ -438,20 +452,24 @@ export function createWeatherEngine(opts: WeatherEngineOptions): WeatherEngine {
           const y1 = head.y - (r.trail * (i + 1)) / seg;
           const xa =
             r.x +
-            r.amp * Math.sin((2 * Math.PI * y0) / r.wave + r.phase * 6.2832);
+            r.amp *
+              RIVULET_AMP_SCALE *
+              Math.sin((2 * Math.PI * y0) / r.wave + r.phase * 6.2832);
           const xb =
             r.x +
-            r.amp * Math.sin((2 * Math.PI * y1) / r.wave + r.phase * 6.2832);
+            r.amp *
+              RIVULET_AMP_SCALE *
+              Math.sin((2 * Math.PI * y1) / r.wave + r.phase * 6.2832);
           const fall = 1 - i / seg;
           c.lineCap = "round";
           c.strokeStyle = "rgba(0,0,0," + (0.07 * f * fall).toFixed(3) + ")";
-          c.lineWidth = 2.6;
+          c.lineWidth = RIVULET_EDGE_W;
           c.beginPath();
           c.moveTo(xa + 0.6, y0);
           c.lineTo(xb + 0.6, y1);
           c.stroke();
           c.strokeStyle = rgba(amb, 0.2 * f * fall);
-          c.lineWidth = 1.3;
+          c.lineWidth = RIVULET_CORE_W;
           c.beginPath();
           c.moveTo(xa, y0);
           c.lineTo(xb, y1);
@@ -465,10 +483,10 @@ export function createWeatherEngine(opts: WeatherEngineOptions): WeatherEngine {
           0,
           SPR_CELL.w,
           SPR_CELL.h,
-          head.x - 12,
-          head.y - 16,
-          SPR_CELL.w,
-          SPR_CELL.h,
+          head.x - DROP_W / 2,
+          head.y - DROP_H / 2,
+          DROP_W,
+          DROP_H,
         );
         c.drawImage(
           b.hiAtlas,
@@ -476,10 +494,10 @@ export function createWeatherEngine(opts: WeatherEngineOptions): WeatherEngine {
           0,
           SPR_CELL.w,
           SPR_CELL.h,
-          head.x - 12,
-          head.y - 16,
-          SPR_CELL.w,
-          SPR_CELL.h,
+          head.x - DROP_W / 2,
+          head.y - DROP_H / 2,
+          DROP_W,
+          DROP_H,
         );
         c.globalAlpha = 1;
       }
