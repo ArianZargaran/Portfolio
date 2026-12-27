@@ -121,6 +121,61 @@
   }
 }
 
+/* Bookshelf v2: the desktop "Resume" label used to sit above whichever
+   bookshelf rect was hovered: over the Funko Pops (lower tier rect, also the
+   keyboard-focus rect), over the hutch books and neon (middle tier rect) or
+   over the photo frames (hutch rect). All five bookshelf labels now land in
+   the wall just above the photo frames on top of the shelf (label bottom
+   y 197 at 1440x900, centred at x 1150), clear of the frames, the jersey and
+   the bat signal. Offsets are percentages of each rect, so the spot scales
+   with the scene. Tablet / mobile keep the default placement. */
+@media (min-width: 1025px) {
+  .scene_hits--laptop .scene_hit[data-object="bookshelf"] .scene_hit-label {
+    transform: translate(-50%, 0);
+  }
+  .scene_hits--laptop
+    .scene_hit[data-object="bookshelf"]:not([aria-hidden])
+    .scene_hit-label {
+    left: 44.97%;
+    bottom: 190.06%;
+  }
+  .scene_hits--laptop
+    .scene_hit[data-object="bookshelf"]:not([aria-hidden])
+    + .scene_hit[data-object="bookshelf"]
+    .scene_hit-label {
+    left: 47.04%;
+    bottom: 234.51%;
+  }
+  .scene_hits--laptop
+    .scene_hit[data-object="bookshelf"]:not([aria-hidden])
+    + .scene_hit[data-object="bookshelf"]
+    + .scene_hit[data-object="bookshelf"]
+    .scene_hit-label {
+    left: 46.57%;
+    bottom: 152.21%;
+  }
+  .scene_hits--laptop
+    .scene_hit[data-object="bookshelf"]:not([aria-hidden])
+    + .scene_hit[data-object="bookshelf"]
+    + .scene_hit[data-object="bookshelf"]
+    + .scene_hit[data-object="bookshelf"]
+    + .scene_hit[data-object="bookshelf"]
+    .scene_hit-label {
+    left: 797.06%;
+    bottom: 427.59%;
+  }
+  /* The photo-frames rect keeps its default 6 px lift, which already put its
+     label in that same spot above the frames. */
+  .scene_hits--laptop
+    .scene_hit[data-object="bookshelf"]:not([aria-hidden])
+    + .scene_hit[data-object="bookshelf"]
+    + .scene_hit[data-object="bookshelf"]
+    + .scene_hit[data-object="bookshelf"]
+    .scene_hit-label {
+    transform: translate(-50%, -6px);
+  }
+}
+
 /* Deep link: the still lands "already zoomed" on the route's object. */
 .scene--zoomed {
   overflow: hidden;
@@ -459,12 +514,14 @@
   mix-blend-mode: screen;
   pointer-events: none;
 }
+/* Bookshelf v2 (Ari: highlighting, more alive): box 906,276 434x434 on the
+   1440x900 plate, padded so the painted alpha is 0 within 10 px of the edges. */
 .hh_shelf,
 .hh_shelf-shim {
-  left: 60.8333%;
-  top: 21.7778%;
-  width: 36.3889%;
-  height: 75.1111%;
+  left: 62.9167%;
+  top: 30.6667%;
+  width: 30.1389%;
+  height: 48.2222%;
 }
 /* X-Wing v4/v5 (Ari t1160u): warm top-down display-case wash clipped to the
    verified inner opening of the Star Wars cubicle only (inset 2 px from the
@@ -723,16 +780,74 @@
       .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible)
   )
   .hh_shelf {
+  opacity: 0.62;
+  background-image: url("/hotspots/bookshelf-cubbies.webp");
+}
+/* The sweep's cubby mask is only referenced while the bookshelf is hovered
+   or focused, so /hotspots/* is never fetched on load. */
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible)
+  )
+  .hh_shelf {
+  -webkit-mask: url("/hotspots/bookshelf-cubbies.webp") center / 100% 100%
+    no-repeat;
+  mask: url("/hotspots/bookshelf-cubbies.webp") center / 100% 100% no-repeat;
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible)
+  )
+  .hh_shelf::after {
   opacity: 1;
-  background-image: url("/hotspots/bookshelf-glow.webp");
+}
+/* v2: warm top-down light inside the six open cubbies only (hutch books,
+   neon cubby, middle books, Funko shelf, mug cubby, lower books), each
+   traced on the plate and inset 2 px from the wood seams
+   (bookshelf-cubbies.webp). Closed cabinet doors, drawer fronts, frames,
+   the Star Wars cubicle and the photo frames stay untouched. */
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="night"]
+  .hh_shelf,
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="dusk"]
+  .hh_shelf {
+  opacity: 0.7;
+}
+.hh_shelf::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* The band is a background that slides via background-position, so the
+     pseudo-element itself never moves and the cubby mask on .hh_shelf
+     stays locked to the shelf. */
+  background: linear-gradient(
+      100deg,
+      rgb(255 236 200 / 0%) 0%,
+      rgb(255 236 200 / 22%) 40%,
+      rgb(255 246 226 / 48%) 50%,
+      rgb(255 236 200 / 22%) 60%,
+      rgb(255 236 200 / 0%) 100%
+    )
+    no-repeat;
+  background-size: 60% 100%;
+  background-position: -70% 0;
+  mix-blend-mode: screen;
+  opacity: 0;
 }
 .scene_frame:has(
     .scene_hits--laptop
       .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible)
   )
   .hh_shelf-shim {
-  opacity: 0.8;
-  background-image: url("/hotspots/bookshelf-shimmer.webp");
+  opacity: 0.75;
+  background-image: url("/hotspots/bookshelf-glints.webp");
 }
 .scene_frame:has(
     .scene_hits--laptop
@@ -856,7 +971,14 @@
         .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible)
     )
     .hh_shelf-shim {
-    animation: hh-shim 2.8s ease-in-out infinite;
+    animation: hh-shim 3.2s ease-in-out infinite;
+  }
+  .scene_frame:not([data-frozen]):has(
+      .scene_hits--laptop
+        .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible)
+    )
+    .hh_shelf::after {
+    animation: hh-shelf-sweep 4.6s cubic-bezier(0.4, 0, 0.2, 1) 200ms infinite;
   }
   .scene_frame:not([data-frozen]):has(
       .scene_hits--laptop
@@ -923,10 +1045,23 @@
 @keyframes hh-shim {
   0%,
   100% {
-    opacity: 0.35;
+    opacity: 0.4;
   }
   50% {
-    opacity: 0.9;
+    opacity: 0.95;
+  }
+}
+/* Bookshelf v2: one soft warm light sweep travels left to right across the
+   cubbies, then rests before the next pass. Parked off the left edge at rest,
+   so reduced motion (no animation) shows only the calm lit cubbies. The band
+   moves by background-position only; a transform would drag the mask along. */
+@keyframes hh-shelf-sweep {
+  0% {
+    background-position: -70% 0;
+  }
+  60%,
+  100% {
+    background-position: 170% 0;
   }
 }
 @keyframes hh-eng {

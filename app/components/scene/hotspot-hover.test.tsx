@@ -289,8 +289,8 @@ describe("HotspotHover assets", () => {
     "laptop-screen-mask.webp",
     "notebook-open-mask.webp",
     "laptop-rim.webp",
-    "bookshelf-glow.webp",
-    "bookshelf-shimmer.webp",
+    "bookshelf-cubbies.webp",
+    "bookshelf-glints.webp",
     "xwing-cubicle.webp",
     "xwing-mask.webp",
     "xwing-engines.webp",
@@ -317,7 +317,7 @@ describe("HotspotHover assets", () => {
     const dims: Record<string, [number, number]> = {
       "notebook-dusk-seq.webp": [2912, 130],
       "laptop-screen-mask.webp": [186, 134],
-      "bookshelf-glow.webp": [524, 676],
+      "bookshelf-cubbies.webp": [434, 434],
       "xwing-cubicle.webp": [352, 224],
       "xwing-mask.webp": [336, 202],
       "xwing-engines.webp": [336, 202],
@@ -343,7 +343,7 @@ describe("HotspotHover assets", () => {
       size("laptop-rim.webp") + size("laptop-screen-mask.webp"),
     ).toBeLessThan(60_000);
     expect(
-      size("bookshelf-glow.webp") + size("bookshelf-shimmer.webp"),
+      size("bookshelf-cubbies.webp") + size("bookshelf-glints.webp"),
     ).toBeLessThan(60_000);
     expect(
       size("xwing-cubicle.webp") +
