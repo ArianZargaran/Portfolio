@@ -514,7 +514,7 @@
   mix-blend-mode: screen;
   pointer-events: none;
 }
-/* Bookshelf v2 (Ari: highlighting, more alive): box 906,276 434x434 on the
+/* Bookshelf v2/v3 (Ari: highlighting, more alive): box 906,276 434x434 on the
    1440x900 plate, padded so the painted alpha is 0 within 10 px of the edges. */
 .hh_shelf,
 .hh_shelf-shim {
@@ -780,7 +780,10 @@
       .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible)
   )
   .hh_shelf {
-  opacity: 0.62;
+  /* v3: matched to the X-Wing v5 display-case wash on the same unit:
+     0.39 for dawn / golden hour / dusk (base), 0.45 for morning / noon /
+     afternoon, 0.32 at night. */
+  opacity: 0.39;
   background-image: url("/hotspots/bookshelf-cubbies.webp");
 }
 /* The sweep's cubby mask is only referenced while the bookshelf is hovered
@@ -801,7 +804,7 @@
   .hh_shelf::after {
   opacity: 1;
 }
-/* v2: warm top-down light inside the six open cubbies only (hutch books,
+/* v2/v3: warm amber top-down light inside the six open cubbies only (hutch books,
    neon cubby, middle books, Funko shelf, mug cubby, lower books), each
    traced on the plate and inset 2 px from the wood seams
    (bookshelf-cubbies.webp). Closed cabinet doors, drawer fronts, frames,
@@ -810,15 +813,29 @@
     .scene_hits--laptop
       .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible)
   )
-  .hh[data-phase="night"]
+  .hh[data-phase="morning"]
   .hh_shelf,
 .scene_frame:has(
     .scene_hits--laptop
       .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible)
   )
-  .hh[data-phase="dusk"]
+  .hh[data-phase="noon"]
+  .hh_shelf,
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="afternoon"]
   .hh_shelf {
-  opacity: 0.7;
+  opacity: 0.45;
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="night"]
+  .hh_shelf {
+  opacity: 0.32;
 }
 .hh_shelf::after {
   content: "";
