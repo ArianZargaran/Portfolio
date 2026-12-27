@@ -358,8 +358,10 @@
   background: rgb(255 214 160 / 9%);
   mix-blend-mode: screen;
 }
-/* v2: diagonal glass sheen that sweeps across the display (clipped by the
-   screen mask on .hh_lap). Parked off-screen left at rest. */
+/* v3: diagonal glass sheen that sweeps across the display (clipped by the
+   screen mask on .hh_lap). Parked off-screen left at rest. skewX(-11deg)
+   leans the band the same way as the screen's side edges (~11deg from
+   vertical), so it reads as light on the tilted glass. */
 .hh_lap-lift::after {
   content: "";
   position: absolute;
@@ -375,26 +377,13 @@
     rgb(255 238 214 / 16%) 65%,
     rgb(255 238 214 / 0%) 100%
   );
-  transform: translateX(-130%) skewX(-16deg);
+  transform: translateX(-130%) skewX(-11deg);
   mix-blend-mode: screen;
 }
-/* v2: blinking text cursor, painted as a small warm bar on the display. */
-.hh_lap-lines::after {
-  content: "";
-  position: absolute;
-  left: 70.5%;
-  top: 62%;
-  width: 2.2%;
-  height: 6.5%;
-  border-radius: 1px;
-  background: rgb(255 226 176 / 85%);
-  box-shadow: 0 0 3px rgb(255 206 140 / 60%);
-  transform: skewX(-8deg);
-  mix-blend-mode: screen;
-}
-/* v2: warm screen-light bounce on the laptop's own bezel, the right palm
-   rest and the front lip of the base (laptop-rim.webp, alpha avoids the
-   hands and stops at the outer lid edge). */
+/* v2/v3: warm screen-light bounce on the laptop's own bezel, the right palm
+   rest, the front lip of the base and the desk just in front of it
+   (laptop-rim.webp, alpha avoids the hands and stops at the outer lid
+   edge). */
 .hh::after {
   content: "";
   position: absolute;
@@ -407,11 +396,6 @@
   background-size: 100% 100%;
   mix-blend-mode: screen;
   pointer-events: none;
-}
-.hh_lap-lines {
-  background-size: 800% 100%;
-  background-position: 0 0;
-  mix-blend-mode: screen;
 }
 .hh_shelf,
 .hh_shelf-shim {
@@ -597,14 +581,6 @@
     .scene_hits--laptop
       .scene_hit[data-object="laptop"]:is(:hover, :focus-visible)
   )
-  .hh_lap-lines {
-  opacity: 0.34;
-  background-image: url("/hotspots/laptop-lines.webp");
-}
-.scene_frame:has(
-    .scene_hits--laptop
-      .scene_hit[data-object="laptop"]:is(:hover, :focus-visible)
-  )
   .hh::after {
   opacity: 0.6;
   background-image: url("/hotspots/laptop-rim.webp");
@@ -668,22 +644,8 @@
       .scene_hits--laptop
         .scene_hit[data-object="laptop"]:is(:hover, :focus-visible)
     )
-    .hh_lap-lines {
-    animation: hh-lines 2.4s steps(8) infinite;
-  }
-  .scene_frame:not([data-frozen]):has(
-      .scene_hits--laptop
-        .scene_hit[data-object="laptop"]:is(:hover, :focus-visible)
-    )
     .hh_lap-lift::after {
     animation: hh-sheen 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  }
-  .scene_frame:not([data-frozen]):has(
-      .scene_hits--laptop
-        .scene_hit[data-object="laptop"]:is(:hover, :focus-visible)
-    )
-    .hh_lap-lines::after {
-    animation: hh-cursor 1.06s steps(1) infinite;
   }
   .scene_frame:not([data-frozen]):has(
       .scene_hits--laptop
@@ -723,31 +685,13 @@
     opacity: 1;
   }
 }
-@keyframes hh-lines {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: 114.2857% 0;
-  }
-}
 @keyframes hh-sheen {
   0% {
-    transform: translateX(-130%) skewX(-16deg);
+    transform: translateX(-130%) skewX(-11deg);
   }
   55%,
   100% {
-    transform: translateX(330%) skewX(-16deg);
-  }
-}
-@keyframes hh-cursor {
-  0%,
-  49% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
+    transform: translateX(330%) skewX(-11deg);
   }
 }
 @keyframes hh-shim {

@@ -80,7 +80,6 @@ describe("HotspotHover markup", () => {
       "hh_nb-open",
       "hh_lap",
       "hh_lap-lift",
-      "hh_lap-lines",
       "hh_shelf",
       "hh_shelf-shim",
       "hh_xw",
@@ -166,7 +165,7 @@ describe("HotspotHover CSS", () => {
     for (const anim of [
       "hh-nb-half",
       "hh-nb-open",
-      "hh-lines",
+      "hh-sheen",
       "hh-shim",
       "hh-eng",
     ]) {
@@ -201,6 +200,26 @@ describe("HotspotHover CSS", () => {
   it("clips the laptop art to the screen mask", () => {
     expect(css).toContain('mask: url("/hotspots/laptop-screen-mask.webp")');
   });
+
+  it("laptop v3: no fake code-line overlay or painted cursor over the video", () => {
+    render(<HotspotHoverLayers phase="dusk" />);
+    expect(document.querySelector(".hh_lap-lines")).toBeNull();
+    for (const gone of [
+      "hh_lap-lines",
+      "hh-lines",
+      "hh-cursor",
+      "laptop-lines.webp",
+    ]) {
+      expect(css).not.toContain(gone);
+    }
+    expect(existsSync(resolve(publicDir, "laptop-lines.webp"))).toBe(false);
+  });
+
+  it("laptop v3: glass sheen leans ~11deg, matching the screen side edges", () => {
+    const skews = [...css.matchAll(/skewX\((-?[\d.]+)deg\)/g)].map((m) => m[1]);
+    expect(skews.length).toBeGreaterThan(0);
+    expect(new Set(skews)).toEqual(new Set(["-11"]));
+  });
 });
 
 describe("HotspotHover assets", () => {
@@ -210,7 +229,6 @@ describe("HotspotHover assets", () => {
       "notebook-" + p + "-half.webp",
       "notebook-" + p + "-open.webp",
     ]),
-    "laptop-lines.webp",
     "laptop-screen-mask.webp",
     "laptop-rim.webp",
     "bookshelf-glow.webp",
@@ -238,7 +256,6 @@ describe("HotspotHover assets", () => {
     const dims: Record<string, [number, number]> = {
       "notebook-dusk-open.webp": [224, 130],
       "laptop-screen-mask.webp": [186, 134],
-      "laptop-lines.webp": [1488, 134],
       "bookshelf-glow.webp": [524, 676],
       "xwing-glow.webp": [336, 202],
     };
@@ -257,7 +274,7 @@ describe("HotspotHover assets", () => {
       ).toBeLessThan(60_000);
     }
     expect(
-      size("laptop-lines.webp") + size("laptop-screen-mask.webp"),
+      size("laptop-rim.webp") + size("laptop-screen-mask.webp"),
     ).toBeLessThan(60_000);
     expect(
       size("bookshelf-glow.webp") + size("bookshelf-shimmer.webp"),
