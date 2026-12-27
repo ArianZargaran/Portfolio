@@ -89,12 +89,14 @@
    clear of the opening book trajectory. The 13-frame cover peaks at y 511
    on the 1440x900 still, 73 px above the hit's top (584). The lift is a
    percentage of the hit's own height (45 px at 1440), so it scales with the
-   scene: bottom 320% puts the label's bottom edge 2.2 hit-heights (99 px at
-   1440) above the hit, about 26 px above the cover's peak. Tablet / mobile
-   (no notebook animation) keep the default placement. */
+   scene: bottom 320% put the label's bottom edge 2.2 hit-heights (99 px at
+   1440) above the hit, about 26 px above the cover's peak. Notebook v6 (Ari
+   t1155u): pulled down a little to bottom 290%, about 12.5 px above the
+   peak at 1440. Tablet / mobile (no notebook animation) keep the default
+   placement. */
 @media (min-width: 1025px) {
   .scene_hits--laptop .scene_hit[data-object="notebook"] .scene_hit-label {
-    bottom: 320%;
+    bottom: 290%;
     transform: translate(-50%, 0);
   }
 }
