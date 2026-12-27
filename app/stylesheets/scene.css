@@ -466,8 +466,9 @@
   width: 36.3889%;
   height: 75.1111%;
 }
-/* X-Wing v4 (Ari t1160u): warm display-case wash clipped to the inner
-   polygon of the Star Wars cubicle only. Box is padded so the painted
+/* X-Wing v4/v5 (Ari t1160u): warm top-down display-case wash clipped to the
+   verified inner opening of the Star Wars cubicle only (inset 2 px from the
+   wood seams, following the sloped shelf). Box is padded so the painted
    alpha stays 0 within 10 px of the overlay edges. */
 .hh_xw-cub {
   left: 71.9444%;
@@ -738,7 +739,7 @@
       .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
   )
   .hh_xw-cub {
-  opacity: 0.55;
+  opacity: 0.4;
   background-image: url("/hotspots/xwing-cubicle.webp");
 }
 .scene_frame:has(
@@ -759,7 +760,7 @@
   )
   .hh[data-phase="afternoon"]
   .hh_xw-cub {
-  opacity: 0.62;
+  opacity: 0.46;
 }
 .scene_frame:has(
     .scene_hits--laptop
@@ -767,7 +768,7 @@
   )
   .hh[data-phase="night"]
   .hh_xw-cub {
-  opacity: 0.48;
+  opacity: 0.34;
 }
 .scene_frame:has(
     .scene_hits--laptop
