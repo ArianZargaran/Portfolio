@@ -44,6 +44,7 @@ export function HotspotHoverLayers({ phase }: { phase: string }) {
       </div>
       <div className="hh_light hh_shelf" />
       <div className="hh_light hh_shelf-shim" />
+      <div className="hh_light hh_xw-cub" />
       <div className="hh_xw">
         <div className="hh_xw-hull" />
       </div>

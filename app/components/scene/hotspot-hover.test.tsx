@@ -83,6 +83,7 @@ describe("HotspotHover markup", () => {
       "hh_lap-lift",
       "hh_shelf",
       "hh_shelf-shim",
+      "hh_xw-cub",
       "hh_xw",
       "hh_xw-hull",
       "hh_xw-fx",
@@ -264,6 +265,12 @@ describe("HotspotHover CSS", () => {
     );
   });
 
+  it("xwing v4: cubicle wash is a painted layer loaded only on lego hover/focus", () => {
+    expect(css).toContain('url("/hotspots/xwing-cubicle.webp")');
+    expect(css).toContain(".hh_xw-cub");
+    expect(css).toContain('data-object="lego"');
+  });
+
   it("xwing v2: clips hull highlight & sheen to silhouette mask and drops the old bay-frame glow", () => {
     expect(css).toContain('mask: url("/hotspots/xwing-mask.webp")');
     expect(css).toContain(".hh_xw-hull");
@@ -284,6 +291,7 @@ describe("HotspotHover assets", () => {
     "laptop-rim.webp",
     "bookshelf-glow.webp",
     "bookshelf-shimmer.webp",
+    "xwing-cubicle.webp",
     "xwing-mask.webp",
     "xwing-engines.webp",
     "xwing-plume.webp",
@@ -310,6 +318,7 @@ describe("HotspotHover assets", () => {
       "notebook-dusk-seq.webp": [2912, 130],
       "laptop-screen-mask.webp": [186, 134],
       "bookshelf-glow.webp": [524, 676],
+      "xwing-cubicle.webp": [352, 224],
       "xwing-mask.webp": [336, 202],
       "xwing-engines.webp": [336, 202],
       "xwing-plume.webp": [336, 202],
@@ -337,7 +346,8 @@ describe("HotspotHover assets", () => {
       size("bookshelf-glow.webp") + size("bookshelf-shimmer.webp"),
     ).toBeLessThan(60_000);
     expect(
-      size("xwing-mask.webp") +
+      size("xwing-cubicle.webp") +
+        size("xwing-mask.webp") +
         size("xwing-engines.webp") +
         size("xwing-plume.webp") +
         size("xwing-fx.webp"),

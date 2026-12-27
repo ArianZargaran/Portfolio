@@ -466,6 +466,15 @@
   width: 36.3889%;
   height: 75.1111%;
 }
+/* X-Wing v4 (Ari t1160u): warm display-case wash clipped to the inner
+   polygon of the Star Wars cubicle only. Box is padded so the painted
+   alpha stays 0 within 10 px of the overlay edges. */
+.hh_xw-cub {
+  left: 71.9444%;
+  top: 59.5556%;
+  width: 24.4444%;
+  height: 24.8889%;
+}
 .hh_xw,
 .hh_xw-fx,
 .hh_xw-eng,
@@ -723,6 +732,42 @@
   .hh_shelf-shim {
   opacity: 0.8;
   background-image: url("/hotspots/bookshelf-shimmer.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
+  )
+  .hh_xw-cub {
+  opacity: 0.55;
+  background-image: url("/hotspots/xwing-cubicle.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="morning"]
+  .hh_xw-cub,
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="noon"]
+  .hh_xw-cub,
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="afternoon"]
+  .hh_xw-cub {
+  opacity: 0.62;
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="night"]
+  .hh_xw-cub {
+  opacity: 0.48;
 }
 .scene_frame:has(
     .scene_hits--laptop
