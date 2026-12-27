@@ -39,7 +39,7 @@ export function bindNotebookToggle(hh: HTMLElement) {
     const a = seq
       ?.getAnimations?.()
       .find((x) => (x as CSSAnimation).animationName === "hh-nb-seq");
-    const d = Number(a?.effect?.getTiming().duration) || 960;
+    const d = Number(a?.effect?.getTiming().duration) || 520;
     const t = Math.min(1, Math.max(0, Number(a?.currentTime ?? 0) / d));
     return state === "closing" ? 1 - t : t;
   };
@@ -52,7 +52,7 @@ export function bindNotebookToggle(hh: HTMLElement) {
       ?.getAnimations?.()
       .find((x) => (x as CSSAnimation).animationName === "hh-nb-seq");
     if (!a) return;
-    const d = Number(a.effect?.getTiming().duration) || 960;
+    const d = Number(a.effect?.getTiming().duration) || 520;
     a.currentTime = (next === "closing" ? 1 - p : p) * d;
   };
   const toggle = () => {

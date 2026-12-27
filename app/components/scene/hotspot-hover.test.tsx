@@ -214,10 +214,10 @@ describe("HotspotHover CSS", () => {
   it("notebook v3: frames step opaque, with no opacity transition, and close in reverse", () => {
     expect(css).toMatch(/\.hh_nb \{\s*transition: none;/);
     expect(css).toContain(
-      'animation: hh-nb-seq 960ms steps(13, jump-none) both;',
+      'animation: hh-nb-seq 520ms steps(13, jump-none) both;',
     );
     expect(css).toContain(
-      'animation: hh-nb-seq 960ms steps(13, jump-none) reverse both;',
+      'animation: hh-nb-seq 520ms steps(13, jump-none) reverse both;',
     );
   });
 

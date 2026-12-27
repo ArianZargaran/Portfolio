@@ -85,18 +85,17 @@
   }
 }
 
-/* Notebook v4 (Ari t1151u): take the "Notebook" label out of the opening
-   book trajectory. On the laptop composition the 13-frame cover lifts up
-   through the default tooltip slot above the hit, so the label sits just to
-   the right of the notebook instead, clear of every frame. Tablet / mobile
-   (no notebook animation) keep the default placement above the hit. */
+/* Notebook v5 (Ari t1154u): the "Notebook" label goes back on top, lifted
+   clear of the opening book trajectory. The 13-frame cover peaks at y 511
+   on the 1440x900 still, 73 px above the hit's top (584). The lift is a
+   percentage of the hit's own height (45 px at 1440), so it scales with the
+   scene: bottom 320% puts the label's bottom edge 2.2 hit-heights (99 px at
+   1440) above the hit, about 26 px above the cover's peak. Tablet / mobile
+   (no notebook animation) keep the default placement. */
 @media (min-width: 1025px) {
   .scene_hits--laptop .scene_hit[data-object="notebook"] .scene_hit-label {
-    top: 50%;
-    right: auto;
-    bottom: auto;
-    left: 100%;
-    transform: translate(12px, -50%);
+    bottom: 320%;
+    transform: translate(-50%, 0);
   }
 }
 
@@ -695,10 +694,10 @@
   /* 13 frames: steps(13, jump-none) holds 13 positions, 0%..100% in twelfths,
      so each lands exactly on one 224 px frame. steps(12) landed between frames. */
   .scene_frame:not([data-frozen]) .hh[data-nb="opening"] .hh_nb-seq {
-    animation: hh-nb-seq 960ms steps(13, jump-none) both;
+    animation: hh-nb-seq 520ms steps(13, jump-none) both;
   }
   .scene_frame:not([data-frozen]) .hh[data-nb="closing"] .hh_nb-seq {
-    animation: hh-nb-seq 960ms steps(13, jump-none) reverse both;
+    animation: hh-nb-seq 520ms steps(13, jump-none) reverse both;
   }
   .scene_frame:not([data-frozen]) .hh[data-nb="open"] .hh_nb-glow {
     animation: hh-nb-glow 420ms ease-out both;
