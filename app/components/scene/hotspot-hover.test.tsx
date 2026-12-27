@@ -84,7 +84,10 @@ describe("HotspotHover markup", () => {
       "hh_shelf",
       "hh_shelf-shim",
       "hh_xw",
+      "hh_xw-hull",
+      "hh_xw-fx",
       "hh_xw-eng",
+      "hh_xw-plume",
     ]) {
       expect(document.querySelector("." + cls)).not.toBeNull();
     }
@@ -175,6 +178,9 @@ describe("HotspotHover CSS", () => {
       "hh-sheen",
       "hh-shim",
       "hh-eng",
+      "hh-xw-sheen",
+      "hh-xw-fx",
+      "hh-xw-plume",
     ]) {
       const at = motion.indexOf("animation: " + anim);
       expect(at).toBeGreaterThan(0);
@@ -251,6 +257,15 @@ describe("HotspotHover CSS", () => {
     expect(skews.length).toBeGreaterThan(0);
     expect(new Set(skews)).toEqual(new Set(["-11"]));
   });
+
+  it("xwing v2: clips hull highlight & sheen to silhouette mask and drops the old bay-frame glow", () => {
+    expect(css).toContain('mask: url("/hotspots/xwing-mask.webp")');
+    expect(css).toContain(".hh_xw-hull");
+    expect(css).toContain(".hh_xw-plume");
+    expect(css).toContain(".hh_xw-fx");
+    expect(css).not.toContain("xwing-glow.webp");
+    expect(existsSync(resolve(publicDir, "xwing-glow.webp"))).toBe(false);
+  });
 });
 
 describe("HotspotHover assets", () => {
@@ -263,8 +278,10 @@ describe("HotspotHover assets", () => {
     "laptop-rim.webp",
     "bookshelf-glow.webp",
     "bookshelf-shimmer.webp",
-    "xwing-glow.webp",
+    "xwing-mask.webp",
     "xwing-engines.webp",
+    "xwing-plume.webp",
+    "xwing-fx.webp",
   ].sort();
   const size = (f: string) => statSync(resolve(publicDir, f)).size;
 
@@ -287,7 +304,10 @@ describe("HotspotHover assets", () => {
       "notebook-dusk-seq.webp": [2912, 130],
       "laptop-screen-mask.webp": [186, 134],
       "bookshelf-glow.webp": [524, 676],
-      "xwing-glow.webp": [336, 202],
+      "xwing-mask.webp": [336, 202],
+      "xwing-engines.webp": [336, 202],
+      "xwing-plume.webp": [336, 202],
+      "xwing-fx.webp": [336, 202],
     };
     for (const [f, [w, h]] of Object.entries(dims)) {
       const info = webpInfo(resolve(publicDir, f));
@@ -310,8 +330,11 @@ describe("HotspotHover assets", () => {
     expect(
       size("bookshelf-glow.webp") + size("bookshelf-shimmer.webp"),
     ).toBeLessThan(60_000);
-    expect(size("xwing-glow.webp") + size("xwing-engines.webp")).toBeLessThan(
-      60_000,
-    );
+    expect(
+      size("xwing-mask.webp") +
+        size("xwing-engines.webp") +
+        size("xwing-plume.webp") +
+        size("xwing-fx.webp"),
+    ).toBeLessThan(60_000);
   });
 });

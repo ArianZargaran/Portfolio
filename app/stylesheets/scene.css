@@ -447,11 +447,57 @@
   height: 75.1111%;
 }
 .hh_xw,
-.hh_xw-eng {
+.hh_xw-fx,
+.hh_xw-eng,
+.hh_xw-plume {
   left: 72.5%;
   top: 60.8889%;
   width: 23.3333%;
   height: 22.4444%;
+}
+/* X-Wing v2: sculpted hull highlight + diagonal LEGO gloss sheen, clipped to
+   the X-Wing silhouette mask (xwing-mask.webp). No squared diorama frame. */
+.hh_xw {
+  overflow: hidden;
+}
+.hh_xw > div {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.hh_xw-hull {
+  background: rgb(255 238 212 / 15%);
+  mix-blend-mode: screen;
+}
+.hh[data-phase="morning"] .hh_xw-hull,
+.hh[data-phase="noon"] .hh_xw-hull,
+.hh[data-phase="afternoon"] .hh_xw-hull {
+  background: rgb(255 242 220 / 17%);
+}
+.hh[data-phase="night"] .hh_xw-hull {
+  background: rgb(255 232 198 / 14%);
+}
+.hh_xw-hull::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 30%;
+  background: linear-gradient(
+    90deg,
+    rgb(255 244 224 / 0%) 0%,
+    rgb(255 244 224 / 22%) 36%,
+    rgb(255 250 238 / 54%) 50%,
+    rgb(255 244 224 / 22%) 64%,
+    rgb(255 244 224 / 0%) 100%
+  );
+  transform: translateX(-140%) skewX(-11deg);
+  mix-blend-mode: screen;
+}
+/* Plume flutter anchors at the rear engine nozzles (1241, 656 inside 1044..1380, 548..750). */
+.hh_xw-plume {
+  transform-origin: 58.6% 53.5%;
 }
 .hh_light {
   mix-blend-mode: screen;
@@ -664,15 +710,39 @@
   )
   .hh_xw {
   opacity: 1;
-  background-image: url("/hotspots/xwing-glow.webp");
+  -webkit-mask: url("/hotspots/xwing-mask.webp") center / 100% 100% no-repeat;
+  mask: url("/hotspots/xwing-mask.webp") center / 100% 100% no-repeat;
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
+  )
+  .hh_xw-hull {
+  opacity: 1;
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
+  )
+  .hh_xw-fx {
+  opacity: 0.92;
+  background-image: url("/hotspots/xwing-fx.webp");
 }
 .scene_frame:has(
     .scene_hits--laptop
       .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
   )
   .hh_xw-eng {
-  opacity: 0.9;
+  opacity: 0.95;
   background-image: url("/hotspots/xwing-engines.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
+  )
+  .hh_xw-plume {
+  opacity: 0.92;
+  background-image: url("/hotspots/xwing-plume.webp");
 }
 
 /* Motion only when the visitor allows it and the hero is not frozen
@@ -680,6 +750,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .hh > div,
   .hh_lap > div,
+  .hh_xw > div,
   .hh::after {
     transition: opacity 220ms ease-out;
   }
@@ -725,8 +796,29 @@
       .scene_hits--laptop
         .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
     )
+    .hh_xw-hull::after {
+    animation: hh-xw-sheen 2.8s cubic-bezier(0.35, 0, 0.2, 1) infinite;
+  }
+  .scene_frame:not([data-frozen]):has(
+      .scene_hits--laptop
+        .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
+    )
+    .hh_xw-fx {
+    animation: hh-xw-fx 2.4s ease-in-out infinite;
+  }
+  .scene_frame:not([data-frozen]):has(
+      .scene_hits--laptop
+        .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
+    )
     .hh_xw-eng {
-    animation: hh-eng 1.8s ease-in-out infinite;
+    animation: hh-eng 1.4s ease-in-out infinite;
+  }
+  .scene_frame:not([data-frozen]):has(
+      .scene_hits--laptop
+        .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
+    )
+    .hh_xw-plume {
+    animation: hh-xw-plume 0.95s ease-in-out infinite;
   }
 }
 @keyframes hh-nb-seq {
@@ -774,10 +866,47 @@
 @keyframes hh-eng {
   0%,
   100% {
-    opacity: 0.45;
+    opacity: 0.78;
   }
   50% {
     opacity: 1;
+  }
+}
+@keyframes hh-xw-sheen {
+  0% {
+    transform: translateX(-140%) skewX(-11deg);
+  }
+  52%,
+  100% {
+    transform: translateX(360%) skewX(-11deg);
+  }
+}
+@keyframes hh-xw-fx {
+  0%,
+  100% {
+    opacity: 0.68;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes hh-xw-plume {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scaleX(0.88) scaleY(0.95);
+  }
+  30% {
+    opacity: 1;
+    transform: scaleX(1.1) scaleY(1.04);
+  }
+  58% {
+    opacity: 0.84;
+    transform: scaleX(0.96) scaleY(0.98);
+  }
+  80% {
+    opacity: 1;
+    transform: scaleX(1.14) scaleY(1.06);
   }
 }
 
