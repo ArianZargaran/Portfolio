@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Painted hover / keyboard-focus art for the four hero hotspots that had no
@@ -7,18 +7,37 @@ import { useEffect, useState } from "react";
  * painted on the 1440x900 laptop still.
  *
  * Pure decoration: aria-hidden and pointer-events: none, so the hotspot links
- * stay the only interactive thing and keep their names and navigation. No
- * listener is added and no hover state is tracked in JS; scene.css switches the layers on with
- * :has() on the hovered / focus-visible link, and only then sets the
- * background images, so nothing under /hotspots/ is fetched before the first
- * hover or focus. The notebook art is the locked D6b notebook (half-open and
- * open spread), graded per time of day (data-phase on the frame).
+ * stay the only interactive thing. Lego, laptop and bookshelf stay CSS-only
+ * (:has() on the hovered / focus-visible link sets their background images).
+ *
+ * Notebook v3 (Ari t1150s6846): on the laptop composition the notebook is a
+ * toggle on the desk, not a link. The 1st click / Enter / Space plays the
+ * 13-frame painted sequence forward and holds the open, lit spread (also
+ * after the mouse leaves); the 2nd click plays the same frames in reverse.
+ * Hover or focus while closed only shows the tooltip and a soft cover
+ * highlight. The sequence sheet loads on the first hover, focus or click
+ * (data-nb-ready). Tablet / mobile and no-JS keep the plain /articles link.
  */
+
 export function HotspotHoverLayers({ phase }: { phase: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const hh = ref.current;
+    if (!hh) return;
+    let cleanup: (() => void) | undefined;
+    let gone = false;
+    void import("./notebook-toggle").then((m) => {
+      if (!gone) cleanup = m.bindNotebookToggle(hh);
+    });
+    return () => {
+      gone = true;
+      cleanup?.();
+    };
+  }, []);
   return (
-    <div className="hh" aria-hidden="true" data-phase={phase}>
-      <div className="hh_nb hh_nb-half" />
-      <div className="hh_nb hh_nb-open" />
+    <div className="hh" aria-hidden="true" data-phase={phase} ref={ref}>
+      <div className="hh_nb hh_nb-seq" />
+      <div className="hh_nb hh_nb-hint" />
       <div className="hh_nb hh_nb-glow" />
       <div className="hh_lap">
         <div className="hh_lap-lift" />

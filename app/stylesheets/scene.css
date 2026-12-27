@@ -459,180 +459,148 @@
   }
 }
 
-/* Activation. Notebook: the open spread is the resting hover state. */
+/* Notebook v3 (Ari t1150s6846): click toggles the notebook on the desk.
+   1st click plays the 13-frame painted sequence (closed -> lift -> open
+   spread) and holds the lit spread, even after the mouse leaves; 2nd click
+   plays the same frames in reverse. Hover / focus while closed only shows
+   the tooltip and a soft cover highlight. data-nb / data-nb-ready are set by
+   hotspot-hover.tsx on the laptop composition; the sheet URLs sit only on
+   [data-nb-ready], which is set on the first hover, focus or click. */
+.hh > .hh_nb-seq {
+  background-size: 1300% 100%;
+  background-position: 100% 0;
+}
+/* The closed-cover mask stays on the hint at all times, so its fade-out on
+   click never shows an unmasked rectangle over the notebook layer. */
+.hh_nb-hint {
+  background: rgb(255 226 176 / 22%);
+  mix-blend-mode: screen;
+}
+/* The closed-cover mask is only referenced once the notebook is hovered,
+   focused or ready, so nothing is fetched at load; it then stays on while the
+   hint fades out after the pointer leaves (data-nb-ready sticks). */
+.hh[data-nb-ready] .hh_nb-hint,
 .scene_frame:has(
     .scene_hits--laptop
       .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
   )
-  .hh_nb-open {
+  .hh_nb-hint {
+  -webkit-mask: url("/hotspots/notebook-closed-mask.webp") center / 100% 100%
+    no-repeat;
+  mask: url("/hotspots/notebook-closed-mask.webp") center / 100% 100% no-repeat;
+}
+.hh[data-nb="opening"] .hh_nb-seq,
+.hh[data-nb="open"] .hh_nb-seq,
+.hh[data-nb="closing"] .hh_nb-seq {
   opacity: 1;
 }
-.scene_frame:has(
-    .scene_hits--laptop
-      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
-  )
-  .hh_nb-half {
-  opacity: 0;
-}
-/* v2 warm highlight sits on the open spread (static end state). */
-.scene_frame:has(
-    .scene_hits--laptop
-      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
-  )
-  .hh_nb-glow {
+.hh[data-nb="open"] .hh_nb-glow {
   opacity: 1;
   -webkit-mask: url("/hotspots/notebook-open-mask.webp") center / 100% 100%
     no-repeat;
   mask: url("/hotspots/notebook-open-mask.webp") center / 100% 100% no-repeat;
 }
-.scene_frame:has(
-    .scene_hits--laptop
-      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
-  )
-  .hh[data-phase="night"]
-  .hh_nb-glow {
+.hh[data-nb="open"][data-phase="night"] .hh_nb-glow {
   background: rgb(255 214 150 / 32%);
 }
-.scene_frame:has(
-    .scene_hits--laptop
-      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
-  )
-  .hh[data-phase="dawn"]
-  .hh_nb-glow,
-.scene_frame:has(
-    .scene_hits--laptop
-      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
-  )
-  .hh[data-phase="dusk"]
-  .hh_nb-glow {
+.hh[data-nb="open"][data-phase="dawn"] .hh_nb-glow,
+.hh[data-nb="open"][data-phase="dusk"] .hh_nb-glow {
   background: rgb(255 220 164 / 20%);
 }
-.scene_frame:has(
-    .scene_hits--laptop
-      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
-  )
-  .hh[data-phase="noon"]
-  .hh_nb-glow,
-.scene_frame:has(
-    .scene_hits--laptop
-      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
-  )
-  .hh[data-phase="morning"]
-  .hh_nb-glow {
+.hh[data-nb="open"][data-phase="noon"] .hh_nb-glow,
+.hh[data-nb="open"][data-phase="morning"] .hh_nb-glow {
   background: rgb(255 228 184 / 12%);
 }
-.scene_frame:has(
-    .scene_hits--laptop
-      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
-  )
-  .hh[data-phase="dawn"]
-  .hh_nb-half {
-  background-image: url("/hotspots/notebook-dawn-half.webp");
+.hh[data-nb-ready][data-phase="dawn"] .hh_nb-seq {
+  background-image: url("/hotspots/notebook-dawn-seq.webp");
 }
+.hh[data-nb-ready][data-phase="morning"] .hh_nb-seq {
+  background-image: url("/hotspots/notebook-morning-seq.webp");
+}
+.hh[data-nb-ready][data-phase="noon"] .hh_nb-seq {
+  background-image: url("/hotspots/notebook-noon-seq.webp");
+}
+.hh[data-nb-ready][data-phase="afternoon"] .hh_nb-seq {
+  background-image: url("/hotspots/notebook-afternoon-seq.webp");
+}
+.hh[data-nb-ready][data-phase="golden-hour"] .hh_nb-seq {
+  background-image: url("/hotspots/notebook-golden-hour-seq.webp");
+}
+.hh[data-nb-ready][data-phase="dusk"] .hh_nb-seq {
+  background-image: url("/hotspots/notebook-dusk-seq.webp");
+}
+.hh[data-nb-ready][data-phase="night"] .hh_nb-seq {
+  background-image: url("/hotspots/notebook-night-seq.webp");
+}
+
+/* Fetch the sheet on the first notebook hover / focus even before the lazy toggle module binds. */
 .scene_frame:has(
     .scene_hits--laptop
       .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
   )
   .hh[data-phase="dawn"]
-  .hh_nb-open {
-  background-image: url("/hotspots/notebook-dawn-open.webp");
+  .hh_nb-seq {
+  background-image: url("/hotspots/notebook-dawn-seq.webp");
 }
 .scene_frame:has(
     .scene_hits--laptop
       .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
   )
   .hh[data-phase="morning"]
-  .hh_nb-half {
-  background-image: url("/hotspots/notebook-morning-half.webp");
-}
-.scene_frame:has(
-    .scene_hits--laptop
-      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
-  )
-  .hh[data-phase="morning"]
-  .hh_nb-open {
-  background-image: url("/hotspots/notebook-morning-open.webp");
+  .hh_nb-seq {
+  background-image: url("/hotspots/notebook-morning-seq.webp");
 }
 .scene_frame:has(
     .scene_hits--laptop
       .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
   )
   .hh[data-phase="noon"]
-  .hh_nb-half {
-  background-image: url("/hotspots/notebook-noon-half.webp");
-}
-.scene_frame:has(
-    .scene_hits--laptop
-      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
-  )
-  .hh[data-phase="noon"]
-  .hh_nb-open {
-  background-image: url("/hotspots/notebook-noon-open.webp");
+  .hh_nb-seq {
+  background-image: url("/hotspots/notebook-noon-seq.webp");
 }
 .scene_frame:has(
     .scene_hits--laptop
       .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
   )
   .hh[data-phase="afternoon"]
-  .hh_nb-half {
-  background-image: url("/hotspots/notebook-afternoon-half.webp");
-}
-.scene_frame:has(
-    .scene_hits--laptop
-      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
-  )
-  .hh[data-phase="afternoon"]
-  .hh_nb-open {
-  background-image: url("/hotspots/notebook-afternoon-open.webp");
+  .hh_nb-seq {
+  background-image: url("/hotspots/notebook-afternoon-seq.webp");
 }
 .scene_frame:has(
     .scene_hits--laptop
       .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
   )
   .hh[data-phase="golden-hour"]
-  .hh_nb-half {
-  background-image: url("/hotspots/notebook-golden-hour-half.webp");
-}
-.scene_frame:has(
-    .scene_hits--laptop
-      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
-  )
-  .hh[data-phase="golden-hour"]
-  .hh_nb-open {
-  background-image: url("/hotspots/notebook-golden-hour-open.webp");
+  .hh_nb-seq {
+  background-image: url("/hotspots/notebook-golden-hour-seq.webp");
 }
 .scene_frame:has(
     .scene_hits--laptop
       .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
   )
   .hh[data-phase="dusk"]
-  .hh_nb-half {
-  background-image: url("/hotspots/notebook-dusk-half.webp");
-}
-.scene_frame:has(
-    .scene_hits--laptop
-      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
-  )
-  .hh[data-phase="dusk"]
-  .hh_nb-open {
-  background-image: url("/hotspots/notebook-dusk-open.webp");
+  .hh_nb-seq {
+  background-image: url("/hotspots/notebook-dusk-seq.webp");
 }
 .scene_frame:has(
     .scene_hits--laptop
       .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
   )
   .hh[data-phase="night"]
-  .hh_nb-half {
-  background-image: url("/hotspots/notebook-night-half.webp");
+  .hh_nb-seq {
+  background-image: url("/hotspots/notebook-night-seq.webp");
 }
+
+/* Closed-cover affordance on hover / keyboard focus (never opens it). */
 .scene_frame:has(
     .scene_hits--laptop
       .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
   )
-  .hh[data-phase="night"]
-  .hh_nb-open {
-  background-image: url("/hotspots/notebook-night-open.webp");
+  .hh:not([data-nb])
+  .hh_nb-hint {
+  opacity: 1;
 }
+
 .scene_frame:has(
     .scene_hits--laptop
       .scene_hit[data-object="laptop"]:is(:hover, :focus-visible)
@@ -701,36 +669,27 @@
   }
   /* Notebook frames swap while fully opaque, so the lifted cover never
      turns see-through over the closed notebook. No opacity transition. */
-  .hh_nb {
+  /* (.hh > .hh_nb beats .hh > div above, which would otherwise keep the fade.) */
+  .hh > .hh_nb {
     transition: none;
   }
-  .scene_frame:not([data-frozen]):has(
-      .scene_hits--laptop
-        .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
-    )
-    .hh_nb-half {
-    animation: hh-nb-half 560ms linear both;
+  /* Closed-cover hover highlight fades in / out instead of snapping. */
+  .hh > .hh_nb-hint {
+    transition: opacity 220ms ease-out;
   }
-  .scene_frame:not([data-frozen]):has(
-      .scene_hits--laptop
-        .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
-    )
-    .hh_nb-open {
-    animation: hh-nb-open 560ms linear both;
+  /* 13 frames: steps(13, jump-none) holds 13 positions, 0%..100% in twelfths,
+     so each lands exactly on one 224 px frame. steps(12) landed between frames. */
+  .scene_frame:not([data-frozen]) .hh[data-nb="opening"] .hh_nb-seq {
+    animation: hh-nb-seq 960ms steps(13, jump-none) both;
   }
-  .scene_frame:not([data-frozen]):has(
-      .scene_hits--laptop
-        .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
-    )
-    .hh_nb-glow {
-    animation: hh-nb-glow 900ms ease-out both;
+  .scene_frame:not([data-frozen]) .hh[data-nb="closing"] .hh_nb-seq {
+    animation: hh-nb-seq 960ms steps(13, jump-none) reverse both;
   }
-  .scene_frame:not([data-frozen]):has(
-      .scene_hits--laptop
-        .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
-    )
-    .hh_nb-glow::after {
-    animation: hh-nb-sheen 1100ms cubic-bezier(0.22, 0.7, 0.3, 1) 480ms both;
+  .scene_frame:not([data-frozen]) .hh[data-nb="open"] .hh_nb-glow {
+    animation: hh-nb-glow 420ms ease-out both;
+  }
+  .scene_frame:not([data-frozen]) .hh[data-nb="open"] .hh_nb-glow::after {
+    animation: hh-nb-sheen 1100ms cubic-bezier(0.22, 0.7, 0.3, 1) 120ms both;
   }
   .scene_frame:not([data-frozen]):has(
       .scene_hits--laptop
@@ -754,36 +713,19 @@
     animation: hh-eng 1.8s ease-in-out infinite;
   }
 }
-@keyframes hh-nb-half {
-  0%,
-  12% {
-    opacity: 0;
+@keyframes hh-nb-seq {
+  from {
+    background-position: 0% 0;
   }
-  12.01%,
-  48% {
-    opacity: 1;
-  }
-  48.01%,
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes hh-nb-open {
-  0%,
-  48% {
-    opacity: 0;
-  }
-  48.01%,
-  100% {
-    opacity: 1;
+  to {
+    background-position: 100% 0;
   }
 }
 @keyframes hh-nb-glow {
-  0%,
-  48% {
+  from {
     opacity: 0;
   }
-  100% {
+  to {
     opacity: 1;
   }
 }

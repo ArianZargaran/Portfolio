@@ -76,8 +76,8 @@ describe("HotspotHover markup", () => {
   it("renders the layers for all four hotspots", () => {
     render(<HotspotHoverLayers phase="noon" />);
     for (const cls of [
-      "hh_nb-half",
-      "hh_nb-open",
+      "hh_nb-seq",
+      "hh_nb-hint",
       "hh_nb-glow",
       "hh_lap",
       "hh_lap-lift",
@@ -136,25 +136,30 @@ describe("HotspotHover CSS", () => {
     );
   });
 
-  it("only sets the art images inside hover/focus :has() rules (nothing fetched at load)", () => {
+  it("only sets the art images on hover/focus or after the first notebook interaction (nothing fetched at load)", () => {
     const urls = [...css.matchAll(/url\("(\/hotspots\/[^"]+)"\)/g)];
-    expect(urls.length).toBeGreaterThanOrEqual(20);
+    expect(urls.length).toBeGreaterThanOrEqual(16);
     for (const m of urls) {
       const sel = selectorOf(m.index!);
-      expect(m[1] + " | " + sel).toContain(":has(");
-      expect(m[1] + " | " + sel).toContain(":is(:hover, :focus-visible)");
+      const hover =
+        sel.includes(":has(") && sel.includes(":is(:hover, :focus-visible)");
+      // notebook v3: sheets load once data-nb-ready is set (first hover,
+      // focus or click); the open mask only once the spread is open.
+      const nb = sel.includes("[data-nb-ready]") || sel.includes('[data-nb="open"]');
+      expect(m[1] + " | " + sel + " | " + String(hover || nb)).toContain(
+        "true",
+      );
     }
   });
 
-  it("has notebook art for every phase", () => {
+  it("has a notebook frame sheet for every phase, loaded only when ready", () => {
     for (const ph of PHASES) {
-      for (const st of ["half", "open"]) {
-        expect(css).toContain('.hh[data-phase="' + ph + '"]');
-        expect(css).toContain(
-          'url("/hotspots/notebook-' + ph + "-" + st + '.webp")',
-        );
-      }
+      expect(css).toContain(
+        '.hh[data-nb-ready][data-phase="' + ph + '"] .hh_nb-seq',
+      );
+      expect(css).toContain('url("/hotspots/notebook-' + ph + '-seq.webp")');
     }
+    expect(css).not.toContain("-half.webp");
   });
 
   it("animates only when motion is allowed and the hero is not frozen", () => {
@@ -164,8 +169,7 @@ describe("HotspotHover CSS", () => {
     expect(i).toBeGreaterThan(0);
     const motion = css.slice(i);
     for (const anim of [
-      "hh-nb-half",
-      "hh-nb-open",
+      "hh-nb-seq",
       "hh-nb-glow",
       "hh-nb-sheen",
       "hh-sheen",
@@ -182,10 +186,12 @@ describe("HotspotHover CSS", () => {
     expect(before).not.toMatch(/animation: hh-/);
   });
 
-  it("reduced motion / frozen still show the hover end state (open notebook)", () => {
+  it("reduced motion / frozen still show the open spread as one still frame", () => {
     expect(css).toMatch(
-      /scene_hit\[data-object="notebook"\]:is\(:hover, :focus-visible\)\s*\)\s*\.hh_nb-open \{\s*opacity: 1;/,
+      /\.hh\[data-nb="opening"\] \.hh_nb-seq,\s*\.hh\[data-nb="open"\] \.hh_nb-seq,\s*\.hh\[data-nb="closing"\] \.hh_nb-seq \{\s*opacity: 1;/,
     );
+    // default sheet position is the last (open) frame
+    expect(css).toMatch(/\.hh_nb-seq \{\s*background-size: 1300% 100%;\s*background-position: 100% 0;/);
   });
 
   it("drops the generic yellow hover box for the four objects on laptop only", () => {
@@ -205,10 +211,21 @@ describe("HotspotHover CSS", () => {
     expect(css).toContain(".hh_nb-glow");
   });
 
-  it("notebook v2: page frames swap opaque, with no opacity transition", () => {
+  it("notebook v3: frames step opaque, with no opacity transition, and close in reverse", () => {
     expect(css).toMatch(/\.hh_nb \{\s*transition: none;/);
-    expect(css).toContain("12.01%");
-    expect(css).toContain("48.01%");
+    expect(css).toContain(
+      'animation: hh-nb-seq 960ms steps(13, jump-none) both;',
+    );
+    expect(css).toContain(
+      'animation: hh-nb-seq 960ms steps(13, jump-none) reverse both;',
+    );
+  });
+
+  it("notebook v3: hover while closed never opens it", () => {
+    expect(css).not.toMatch(
+      /notebook"\]:is\(:hover, :focus-visible\)\s*\)\s*\.hh_nb-(seq|open|half)/,
+    );
+    expect(css).toContain('mask: url("/hotspots/notebook-closed-mask.webp")');
   });
 
   it("clips the laptop art to the screen mask", () => {
@@ -239,10 +256,8 @@ describe("HotspotHover CSS", () => {
 describe("HotspotHover assets", () => {
   const files = existsSync(publicDir) ? readdirSync(publicDir).sort() : [];
   const expected = [
-    ...PHASES.flatMap((p) => [
-      "notebook-" + p + "-half.webp",
-      "notebook-" + p + "-open.webp",
-    ]),
+    ...PHASES.map((p) => "notebook-" + p + "-seq.webp"),
+    "notebook-closed-mask.webp",
     "laptop-screen-mask.webp",
     "notebook-open-mask.webp",
     "laptop-rim.webp",
@@ -258,18 +273,18 @@ describe("HotspotHover assets", () => {
     for (const f of files) expect(css).toContain("/hotspots/" + f);
   });
 
-  it("keeps the art tiny: <= 40 kB per file, <= 160 kB total", () => {
+  it("keeps the art tiny: <= 40 kB per file, <= 280 kB total", () => {
     let total = 0;
     for (const f of files) {
       total += size(f);
       expect(size(f)).toBeLessThanOrEqual(40_000);
     }
-    expect(total).toBeLessThanOrEqual(160_000);
+    expect(total).toBeLessThanOrEqual(280_000);
   });
 
   it("uses the painted crop sizes and keeps alpha where the blend needs it", () => {
     const dims: Record<string, [number, number]> = {
-      "notebook-dusk-open.webp": [224, 130],
+      "notebook-dusk-seq.webp": [2912, 130],
       "laptop-screen-mask.webp": [186, 134],
       "bookshelf-glow.webp": [524, 676],
       "xwing-glow.webp": [336, 202],
@@ -284,8 +299,9 @@ describe("HotspotHover assets", () => {
   it("a single hover fetches only that object's art, well under 60 kB", () => {
     for (const ph of PHASES) {
       expect(
-        size("notebook-" + ph + "-half.webp") +
-          size("notebook-" + ph + "-open.webp"),
+        size("notebook-" + ph + "-seq.webp") +
+          size("notebook-closed-mask.webp") +
+          size("notebook-open-mask.webp"),
       ).toBeLessThan(60_000);
     }
     expect(
