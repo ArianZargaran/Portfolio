@@ -19,6 +19,7 @@ export function HotspotHoverLayers({ phase }: { phase: string }) {
     <div className="hh" aria-hidden="true" data-phase={phase}>
       <div className="hh_nb hh_nb-half" />
       <div className="hh_nb hh_nb-open" />
+      <div className="hh_nb hh_nb-glow" />
       <div className="hh_lap">
         <div className="hh_lap-lift" />
       </div>

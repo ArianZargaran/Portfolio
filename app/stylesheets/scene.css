@@ -343,6 +343,32 @@
   width: 15.5556%;
   height: 14.4444%;
 }
+/* v2: warm paper highlight on the open spread, clipped to the locked
+   notebook outline (notebook-open-mask.webp). Screen blend lifts the pages
+   without painting over the desk, laptop, phone stand or hands. */
+.hh_nb-glow {
+  background: rgb(255 224 176 / 16%);
+  mix-blend-mode: screen;
+  overflow: hidden;
+}
+.hh_nb-glow::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  bottom: -40%;
+  left: 0;
+  width: 42%;
+  background: linear-gradient(
+    90deg,
+    rgb(255 240 214 / 0%) 0%,
+    rgb(255 236 200 / 28%) 38%,
+    rgb(255 246 226 / 55%) 50%,
+    rgb(255 236 200 / 28%) 62%,
+    rgb(255 240 214 / 0%) 100%
+  );
+  transform: translateX(-140%);
+  mix-blend-mode: screen;
+}
 .hh_lap {
   left: 31.25%;
   top: 46.4444%;
@@ -447,6 +473,53 @@
   )
   .hh_nb-half {
   opacity: 0;
+}
+/* v2 warm highlight sits on the open spread (static end state). */
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh_nb-glow {
+  opacity: 1;
+  -webkit-mask: url("/hotspots/notebook-open-mask.webp") center / 100% 100%
+    no-repeat;
+  mask: url("/hotspots/notebook-open-mask.webp") center / 100% 100% no-repeat;
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="night"]
+  .hh_nb-glow {
+  background: rgb(255 214 150 / 32%);
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="dawn"]
+  .hh_nb-glow,
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="dusk"]
+  .hh_nb-glow {
+  background: rgb(255 220 164 / 20%);
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="noon"]
+  .hh_nb-glow,
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="morning"]
+  .hh_nb-glow {
+  background: rgb(255 228 184 / 12%);
 }
 .scene_frame:has(
     .scene_hits--laptop
@@ -626,19 +699,38 @@
   .hh::after {
     transition: opacity 220ms ease-out;
   }
+  /* Notebook frames swap while fully opaque, so the lifted cover never
+     turns see-through over the closed notebook. No opacity transition. */
+  .hh_nb {
+    transition: none;
+  }
   .scene_frame:not([data-frozen]):has(
       .scene_hits--laptop
         .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
     )
     .hh_nb-half {
-    animation: hh-nb-half 520ms ease-out both;
+    animation: hh-nb-half 560ms linear both;
   }
   .scene_frame:not([data-frozen]):has(
       .scene_hits--laptop
         .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
     )
     .hh_nb-open {
-    animation: hh-nb-open 520ms ease-out both;
+    animation: hh-nb-open 560ms linear both;
+  }
+  .scene_frame:not([data-frozen]):has(
+      .scene_hits--laptop
+        .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+    )
+    .hh_nb-glow {
+    animation: hh-nb-glow 900ms ease-out both;
+  }
+  .scene_frame:not([data-frozen]):has(
+      .scene_hits--laptop
+        .scene_hit[data-object="notebook"]:is(:hover, :focus-visible)
+    )
+    .hh_nb-glow::after {
+    animation: hh-nb-sheen 1100ms cubic-bezier(0.22, 0.7, 0.3, 1) 480ms both;
   }
   .scene_frame:not([data-frozen]):has(
       .scene_hits--laptop
@@ -663,26 +755,44 @@
   }
 }
 @keyframes hh-nb-half {
-  0% {
+  0%,
+  12% {
     opacity: 0;
   }
-  25% {
+  12.01%,
+  48% {
     opacity: 1;
   }
-  60% {
-    opacity: 1;
-  }
+  48.01%,
   100% {
     opacity: 0;
   }
 }
 @keyframes hh-nb-open {
   0%,
-  45% {
+  48% {
+    opacity: 0;
+  }
+  48.01%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes hh-nb-glow {
+  0%,
+  48% {
     opacity: 0;
   }
   100% {
     opacity: 1;
+  }
+}
+@keyframes hh-nb-sheen {
+  0% {
+    transform: translateX(-140%);
+  }
+  100% {
+    transform: translateX(280%);
   }
 }
 @keyframes hh-sheen {

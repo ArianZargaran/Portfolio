@@ -78,6 +78,7 @@ describe("HotspotHover markup", () => {
     for (const cls of [
       "hh_nb-half",
       "hh_nb-open",
+      "hh_nb-glow",
       "hh_lap",
       "hh_lap-lift",
       "hh_shelf",
@@ -165,6 +166,8 @@ describe("HotspotHover CSS", () => {
     for (const anim of [
       "hh-nb-half",
       "hh-nb-open",
+      "hh-nb-glow",
+      "hh-nb-sheen",
       "hh-sheen",
       "hh-shim",
       "hh-eng",
@@ -195,6 +198,17 @@ describe("HotspotHover CSS", () => {
     expect(css).toMatch(
       /@media \(max-width: 1024px\) \{\s*\.hh \{\s*display: none;/,
     );
+  });
+
+  it("notebook v2: warm highlight is clipped to the open-spread mask", () => {
+    expect(css).toContain('mask: url("/hotspots/notebook-open-mask.webp")');
+    expect(css).toContain(".hh_nb-glow");
+  });
+
+  it("notebook v2: page frames swap opaque, with no opacity transition", () => {
+    expect(css).toMatch(/\.hh_nb \{\s*transition: none;/);
+    expect(css).toContain("12.01%");
+    expect(css).toContain("48.01%");
   });
 
   it("clips the laptop art to the screen mask", () => {
@@ -230,6 +244,7 @@ describe("HotspotHover assets", () => {
       "notebook-" + p + "-open.webp",
     ]),
     "laptop-screen-mask.webp",
+    "notebook-open-mask.webp",
     "laptop-rim.webp",
     "bookshelf-glow.webp",
     "bookshelf-shimmer.webp",
