@@ -212,6 +212,7 @@ describe("HotspotHover assets", () => {
     ]),
     "laptop-lines.webp",
     "laptop-screen-mask.webp",
+    "laptop-rim.webp",
     "bookshelf-glow.webp",
     "bookshelf-shimmer.webp",
     "xwing-glow.webp",
