@@ -85,6 +85,21 @@
   }
 }
 
+/* Notebook v4 (Ari t1151u): take the "Notebook" label out of the opening
+   book trajectory. On the laptop composition the 13-frame cover lifts up
+   through the default tooltip slot above the hit, so the label sits just to
+   the right of the notebook instead, clear of every frame. Tablet / mobile
+   (no notebook animation) keep the default placement above the hit. */
+@media (min-width: 1025px) {
+  .scene_hits--laptop .scene_hit[data-object="notebook"] .scene_hit-label {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 100%;
+    transform: translate(12px, -50%);
+  }
+}
+
 /* Deep link: the still lands "already zoomed" on the route's object. */
 .scene--zoomed {
   overflow: hidden;
