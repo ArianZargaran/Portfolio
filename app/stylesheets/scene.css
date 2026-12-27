@@ -101,6 +101,26 @@
   }
 }
 
+/* X-Wing v3 (Ari t1158u): bring the desktop "Case studies" label way
+   closer to the spaceship. It used to sit above the diorama hit (bottom
+   edge y 546 at 1440x900), 88 px above the X-Wing's top wingtip (y 634).
+   Drop it into the sky directly above the ship. The label is centred at
+   x 1223, just right of the X-Wing centre (x 1195), so its left edge
+   clears the Death Star (right edge x 1168) at 1440 instead of covering
+   its lower corner, while staying over the ship rather than the empty
+   right side of the diorama. bottom 66.6% of the 194 px hit puts the
+   label's bottom edge about 17 px above the wingtip at 1440.
+   Percentages are of the hit, so the placement scales with the scene.
+   Tablet / mobile keep the default placement. */
+@media (min-width: 1025px) {
+  .scene_hits--laptop .scene_hit[data-object="lego"] .scene_hit-label {
+    left: 53.2%;
+    bottom: 66.6%;
+    transform: translate(-50%, 0);
+    pointer-events: none;
+  }
+}
+
 /* Deep link: the still lands "already zoomed" on the route's object. */
 .scene--zoomed {
   overflow: hidden;

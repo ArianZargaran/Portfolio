@@ -258,6 +258,12 @@ describe("HotspotHover CSS", () => {
     expect(new Set(skews)).toEqual(new Set(["-11"]));
   });
 
+  it("xwing v3: desktop Case studies label sits just above the ship, laptop only", () => {
+    expect(css).toContain(
+      '@media (min-width: 1025px) { .scene_hits--laptop .scene_hit[data-object="lego"] .scene_hit-label { left: 53.2%; bottom: 66.6%; transform: translate(-50%, 0); pointer-events: none; } }',
+    );
+  });
+
   it("xwing v2: clips hull highlight & sheen to silhouette mask and drops the old bay-frame glow", () => {
     expect(css).toContain('mask: url("/hotspots/xwing-mask.webp")');
     expect(css).toContain(".hh_xw-hull");
