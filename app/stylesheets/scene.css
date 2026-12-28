@@ -1104,15 +1104,23 @@
   .hh_phone-glints {
   opacity: 0.56;
 }
-/* While the locked S5 phone-check video plays (Ari's hand reaching across the
-   phone), yield the static phone overlay so the glow and shimmer never paint
-   over the back of his hand; fade right back in once S5 returns to base. */
+/* Phone v3: while the locked S5 phone-check video plays (Ari's hand reaching
+   across the phone), yield the static phone overlay so the glow, glints and
+   shimmer never paint over the back of his hand; they fade right back in once
+   S5 returns to base. animation: none is required: the hh-phone-glints
+   keyframes animate opacity (0.36-0.86), and a running animation overrides a
+   plain opacity declaration, so opacity: 0 alone left the glints visible.
+   Specificity (0,10,0) beats the hover animation rules (0,7,0) inside
+   @media (prefers-reduced-motion: no-preference). transition: none makes the
+   layers hide the moment S5 cuts in instead of fading out over the hand. */
 .scene_frame:has(
     .scene_hits--laptop
       .scene_hit[data-object="phone"]:is(:hover, :focus-visible)
   ):has(.hero[data-shown^="s5."])
   .hh[data-phase]
   :is(.hh_phone, .hh_phone-glints, .hh_phone-sheen) {
+  animation: none;
+  transition: none;
   opacity: 0;
 }
 

@@ -286,6 +286,33 @@ describe("HotspotHover CSS", () => {
     expect(css).toContain('.hero[data-shown^="s5."]');
   });
 
+  it("phone v3: S5 phone-check stops the phone animations and hides all three phone layers", () => {
+    const at = css.indexOf(':has(.hero[data-shown^="s5."])');
+    expect(at).toBeGreaterThan(0);
+    const open = css.indexOf("{", at);
+    const sel = css.slice(css.lastIndexOf("}", at) + 1, open);
+    const body = css.slice(open + 1, css.indexOf("}", open));
+    // covers hover and keyboard focus, and targets screen, glints and sheen
+    expect(sel).toContain(
+      '.scene_hit[data-object="phone"]:is(:hover, :focus-visible)',
+    );
+    for (const cls of [".hh_phone,", ".hh_phone-glints,", ".hh_phone-sheen)"]) {
+      expect(sel).toContain(cls);
+    }
+    // the glints keyframes animate opacity, so the animation must be stopped
+    expect(css).toMatch(/@keyframes hh-phone-glints \{[^}]*\{[^}]*opacity:/);
+    expect(body).toContain("animation: none;");
+    expect(body).toContain("opacity: 0;");
+    // the rule sits outside the motion media block and outranks the hover
+    // animation rules (one more :has() and the .hh[data-phase] attribute)
+    const motionAt = css.indexOf(
+      "@media (prefers-reduced-motion: no-preference) { .hh > div,",
+    );
+    expect(at).toBeLessThan(motionAt);
+    expect((sel.match(/:has\(/g) ?? []).length).toBe(2);
+    expect(sel).toContain(".hh[data-phase]");
+  });
+
   it("xwing v2: clips hull highlight & sheen to silhouette mask and drops the old bay-frame glow", () => {
     expect(css).toContain('mask: url("/hotspots/xwing-mask.webp")');
     expect(css).toContain(".hh_xw-hull");
