@@ -29,7 +29,7 @@ const PHASES = [
   "dusk",
   "night",
 ];
-const OBJECTS = ["notebook", "lego", "laptop", "bookshelf", "queen-poster", "phone"];
+const OBJECTS = ["notebook", "lego", "laptop", "bookshelf", "queen-poster", "phone", "headphones"];
 
 /** WebP header: width, height and whether the file carries alpha. */
 function webpInfo(file: string) {
@@ -95,6 +95,9 @@ describe("HotspotHover markup", () => {
       "hh_phone",
       "hh_phone-glints",
       "hh_phone-sheen",
+      "hh_hp",
+      "hh_hp-glints",
+      "hh_hp-sheen",
     ]) {
       expect(document.querySelector("." + cls)).not.toBeNull();
     }
@@ -191,6 +194,8 @@ describe("HotspotHover CSS", () => {
       "hh-queen-sweep",
       "hh-phone-sweep",
       "hh-phone-glints",
+      "hh-hp-sweep",
+      "hh-hp-glints",
     ]) {
       const at = motion.indexOf("animation: " + anim);
       expect(at).toBeGreaterThan(0);
@@ -313,6 +318,32 @@ describe("HotspotHover CSS", () => {
     expect(sel).toContain(".hh[data-phase]");
   });
 
+  it("headphones v2: clips shimmer to inset silhouette mask and yields whenever any hero action clip plays", () => {
+    expect(css).toContain('mask: url("/hotspots/headphones-mask.webp")');
+    expect(css).toContain(".hh_hp-sheen");
+    const at = css.indexOf(':has(.hero:not([data-shown="base"]))');
+    expect(at).toBeGreaterThan(0);
+    const open = css.indexOf("{", at);
+    const sel = css.slice(css.lastIndexOf("}", at) + 1, open);
+    const body = css.slice(open + 1, css.indexOf("}", open));
+    expect(sel).toContain(
+      '.scene_hit[data-object="headphones"]:is(:hover, :focus-visible)',
+    );
+    for (const cls of [".hh_hp,", ".hh_hp-glints,", ".hh_hp-sheen)"]) {
+      expect(sel).toContain(cls);
+    }
+    expect(css).toMatch(/@keyframes hh-hp-glints \{[^}]*\{[^}]*opacity:/);
+    expect(body).toContain("animation: none;");
+    expect(body).toContain("transition: none;");
+    expect(body).toContain("opacity: 0;");
+    const motionAt = css.indexOf(
+      "@media (prefers-reduced-motion: no-preference) { .hh > div,",
+    );
+    expect(at).toBeLessThan(motionAt);
+    expect((sel.match(/:has\(/g) ?? []).length).toBe(2);
+    expect(sel).toContain(".hh[data-phase]");
+  });
+
   it("xwing v2: clips hull highlight & sheen to silhouette mask and drops the old bay-frame glow", () => {
     expect(css).toContain('mask: url("/hotspots/xwing-mask.webp")');
     expect(css).toContain(".hh_xw-hull");
@@ -344,6 +375,9 @@ describe("HotspotHover assets", () => {
     "phone-screen.webp",
     "phone-glints.webp",
     "phone-mask.webp",
+    "headphones-glow.webp",
+    "headphones-glints.webp",
+    "headphones-mask.webp",
   ].sort();
   const size = (f: string) => statSync(resolve(publicDir, f)).size;
 
@@ -377,6 +411,9 @@ describe("HotspotHover assets", () => {
       "phone-screen.webp": [76, 114],
       "phone-glints.webp": [76, 114],
       "phone-mask.webp": [76, 114],
+      "headphones-glow.webp": [128, 128],
+      "headphones-glints.webp": [128, 128],
+      "headphones-mask.webp": [128, 128],
     };
     for (const [f, [w, h]] of Object.entries(dims)) {
       const info = webpInfo(resolve(publicDir, f));
@@ -410,6 +447,11 @@ describe("HotspotHover assets", () => {
       size("phone-screen.webp") +
         size("phone-glints.webp") +
         size("phone-mask.webp"),
+    ).toBeLessThan(60_000);
+    expect(
+      size("headphones-glow.webp") +
+        size("headphones-glints.webp") +
+        size("headphones-mask.webp"),
     ).toBeLessThan(60_000);
   });
 });

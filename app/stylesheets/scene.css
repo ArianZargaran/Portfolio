@@ -562,6 +562,18 @@
   width: 5.2778%;
   height: 12.6667%;
 }
+/* Headphones v2 (/podcast): warm studio rim/dome glow, breathing catchlights
+   and dedicated diagonal shimmer clipped strictly inside the traced on-head
+   headphones silhouette (inset 1.5-1.8 px; 128x128 at 236,292, >= 15 px
+   zero-alpha padding on every edge). */
+.hh_hp,
+.hh_hp-glints,
+.hh_hp-sheen {
+  left: 16.3889%;
+  top: 32.4444%;
+  width: 8.8889%;
+  height: 14.2222%;
+}
 .hh_light {
   mix-blend-mode: screen;
 }
@@ -581,7 +593,9 @@
     .scene_hits--laptop
       .scene_hit[data-object="queen-poster"]:is(:hover, :focus-visible),
     .scene_hits--laptop
-      .scene_hit[data-object="phone"]:is(:hover, :focus-visible) {
+      .scene_hit[data-object="phone"]:is(:hover, :focus-visible),
+    .scene_hits--laptop
+      .scene_hit[data-object="headphones"]:is(:hover, :focus-visible) {
       box-shadow: none;
       background: none;
     }
@@ -1124,6 +1138,116 @@
   opacity: 0;
 }
 
+/* Headphones v2 (/podcast): warm studio rim/shell highlight clipped strictly
+   inside the traced on-head headphones silhouette. */
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="headphones"]:is(:hover, :focus-visible)
+  )
+  .hh_hp {
+  /* dawn / golden hour / dusk (base) */
+  opacity: 0.6;
+  background-image: url("/hotspots/headphones-glow.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="headphones"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="morning"]
+  .hh_hp,
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="headphones"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="noon"]
+  .hh_hp,
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="headphones"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="afternoon"]
+  .hh_hp {
+  opacity: 0.7;
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="headphones"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="night"]
+  .hh_hp {
+  opacity: 0.48;
+}
+/* Headphones v2: dedicated full-opacity diagonal studio shimmer wave masked by
+   headphones-mask.webp (inset 1.5-1.8 px inside the headphones silhouette). */
+.hh > .hh_hp-sheen {
+  overflow: hidden;
+  /* Wide 320% gradient keeps the diagonal band surrounded by transparent
+     padding so it never clips against a vertical tile edge. Parked at 100% 0
+     (off the left edge) at rest, so reduced motion or a frozen hero shows
+     only the calm lit headphones. */
+  background: linear-gradient(
+      118deg,
+      rgb(255 244 224 / 0%) 40%,
+      rgb(255 244 224 / 20%) 46%,
+      rgb(255 250 238 / 58%) 50%,
+      rgb(255 244 224 / 20%) 54%,
+      rgb(255 244 224 / 0%) 60%
+    )
+    no-repeat;
+  background-size: 320% 100%;
+  background-position: 100% 0;
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="headphones"]:is(:hover, :focus-visible)
+  )
+  .hh_hp-sheen {
+  opacity: 1;
+  -webkit-mask: url("/hotspots/headphones-mask.webp") center / 100% 100%
+    no-repeat;
+  mask: url("/hotspots/headphones-mask.webp") center / 100% 100% no-repeat;
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="headphones"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="night"]
+  .hh_hp-sheen {
+  opacity: 0.86;
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="headphones"]:is(:hover, :focus-visible)
+  )
+  .hh_hp-glints {
+  opacity: 0.64;
+  background-image: url("/hotspots/headphones-glints.webp");
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="headphones"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="night"]
+  .hh_hp-glints {
+  opacity: 0.52;
+}
+/* Headphones v2: every hero action clip (t6 groove, s1b bounce, t2 doze,
+   s1a glance-up, nod, s5 phone-check) moves Ari's head, so yield the static
+   headphones overlay whenever the hero is not on its steady base loop.
+   animation: none stops hh-hp-glints from overriding opacity: 0, transition:
+   none hides immediately on cut-in, and specificity (0,10,0) beats the hover
+   animation rules (0,7,0) inside @media (prefers-reduced-motion: no-preference). */
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="headphones"]:is(:hover, :focus-visible)
+  ):has(.hero:not([data-shown="base"]))
+  .hh[data-phase]
+  :is(.hh_hp, .hh_hp-glints, .hh_hp-sheen) {
+  animation: none;
+  transition: none;
+  opacity: 0;
+}
+
 /* Motion only when the visitor allows it and the hero is not frozen
    (WCAG 2.2.2). Otherwise the hover state above is shown as one still frame. */
 @media (prefers-reduced-motion: no-preference) {
@@ -1229,6 +1353,20 @@
   }
   .scene_frame:not([data-frozen]):has(
       .scene_hits--laptop
+        .scene_hit[data-object="headphones"]:is(:hover, :focus-visible)
+    )
+    .hh_hp-sheen {
+    animation: hh-hp-sweep 3.6s ease-in-out 200ms infinite;
+  }
+  .scene_frame:not([data-frozen]):has(
+      .scene_hits--laptop
+        .scene_hit[data-object="headphones"]:is(:hover, :focus-visible)
+    )
+    .hh_hp-glints {
+    animation: hh-hp-glints 3.2s ease-in-out infinite;
+  }
+  .scene_frame:not([data-frozen]):has(
+      .scene_hits--laptop
         .scene_hit[data-object="lego"]:is(:hover, :focus-visible)
     )
     .hh_xw-plume {
@@ -1322,6 +1460,27 @@
   }
   50% {
     opacity: 0.86;
+  }
+}
+/* Headphones v2: smooth diagonal studio sheen gliding across the earcup and
+   headband arch (~0.9s visible pass inside a 3.6s cycle), moving by
+   background-position only so headphones-mask.webp stays locked to the silhouette. */
+@keyframes hh-hp-sweep {
+  0% {
+    background-position: 100% 0;
+  }
+  50%,
+  100% {
+    background-position: 0% 0;
+  }
+}
+@keyframes hh-hp-glints {
+  0%,
+  100% {
+    opacity: 0.34;
+  }
+  50% {
+    opacity: 0.84;
   }
 }
 @keyframes hh-eng {
