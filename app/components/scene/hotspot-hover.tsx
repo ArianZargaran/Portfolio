@@ -54,6 +54,7 @@ export function HotspotHoverLayers({ phase }: { phase: string }) {
       <div className="hh_light hh_xw-plume" />
       <div className="hh_light hh_queen" />
       <div className="hh_light hh_queen-glints" />
+      <div className="hh_light hh_queen-sheen" />
     </div>
   );
 }

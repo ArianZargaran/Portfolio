@@ -539,12 +539,13 @@
 .hh_xw-plume {
   transform-origin: 58.6% 53.5%;
 }
-/* Queen poster v2 (/about): warm stadium-spotlight lift, masked glass sheen
+/* Queen poster v2/v3 (/about): warm stadium-spotlight lift, masked glass sheen
    and stage/crowd glints, clipped to the poster's inner artwork (traced on
    the 1440x900 plate, inset 2 px from the cream frame seam). Box 646,74
    144x348, padded so the painted alpha is 0 within 10 px of the edges. */
 .hh_queen,
-.hh_queen-glints {
+.hh_queen-glints,
+.hh_queen-sheen {
   left: 44.8611%;
   top: 8.2222%;
   width: 10%;
@@ -950,32 +951,45 @@
   .hh_queen {
   opacity: 0.34;
 }
-.hh_queen::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  /* Diagonal glass sheen that slides by background-position, so the
-     poster mask on .hh_queen stays locked to the artwork. */
+/* Queen poster v3: the diagonal glass sheen lives on its own sibling layer
+   (.hh_queen-sheen) at full opacity, clipped by the solid-alpha artwork mask
+   (queen-mask.webp, inset 2 px from the cream frame seam), so the wave is no
+   longer dimmed by the stadium light's 0.34-0.40 opacity or its eased-down
+   dark-area alpha. */
+/* .hh > .hh_queen-sheen beats the .hh > div background-size: 100% 100%
+   reset, so the band stays narrower than the poster and can travel. */
+.hh > .hh_queen-sheen {
+  overflow: hidden;
+  /* Parked off the left edge at rest, so reduced motion or a frozen hero
+     (no animation) shows only the calm lit poster. */
   background: linear-gradient(
       115deg,
-      rgb(255 236 200 / 0%) 0%,
-      rgb(255 236 200 / 20%) 40%,
-      rgb(255 248 230 / 46%) 50%,
-      rgb(255 236 200 / 20%) 60%,
-      rgb(255 236 200 / 0%) 100%
+      rgb(255 240 214 / 0%) 0%,
+      rgb(255 240 214 / 18%) 34%,
+      rgb(255 250 236 / 50%) 50%,
+      rgb(255 240 214 / 18%) 66%,
+      rgb(255 240 214 / 0%) 100%
     )
     no-repeat;
-  background-size: 60% 100%;
-  background-position: -70% 0;
-  mix-blend-mode: screen;
-  opacity: 0;
+  background-size: 34% 100%;
+  background-position: -140% 0;
 }
 .scene_frame:has(
     .scene_hits--laptop
       .scene_hit[data-object="queen-poster"]:is(:hover, :focus-visible)
   )
-  .hh_queen::after {
+  .hh_queen-sheen {
   opacity: 1;
+  -webkit-mask: url("/hotspots/queen-mask.webp") center / 100% 100% no-repeat;
+  mask: url("/hotspots/queen-mask.webp") center / 100% 100% no-repeat;
+}
+.scene_frame:has(
+    .scene_hits--laptop
+      .scene_hit[data-object="queen-poster"]:is(:hover, :focus-visible)
+  )
+  .hh[data-phase="night"]
+  .hh_queen-sheen {
+  opacity: 0.9;
 }
 .scene_frame:has(
     .scene_hits--laptop
@@ -1065,8 +1079,8 @@
       .scene_hits--laptop
         .scene_hit[data-object="queen-poster"]:is(:hover, :focus-visible)
     )
-    .hh_queen::after {
-    animation: hh-queen-sweep 4.8s cubic-bezier(0.4, 0, 0.2, 1) 200ms infinite;
+    .hh_queen-sheen {
+    animation: hh-queen-sweep 3.8s cubic-bezier(0.4, 0, 0.2, 1) 250ms infinite;
   }
   .scene_frame:not([data-frozen]):has(
       .scene_hits--laptop
@@ -1138,16 +1152,17 @@
     background-position: 170% 0;
   }
 }
-/* Queen poster v2: one soft warm sheen travels diagonally across the poster
-   artwork, then rests before the next pass. Parked off the left edge at
-   rest, so reduced motion (no animation) shows only the calm lit poster. */
+/* Queen poster v3: one warm white-gold glass reflection glides diagonally
+   across the framed poster artwork, then rests before the next pass.
+   The band moves by background-position only, so the artwork mask on
+   .hh_queen-sheen stays locked to the poster. */
 @keyframes hh-queen-sweep {
   0% {
-    background-position: -70% 0;
+    background-position: -140% 0;
   }
-  60%,
+  62%,
   100% {
-    background-position: 170% 0;
+    background-position: 240% 0;
   }
 }
 @keyframes hh-eng {

@@ -298,6 +298,7 @@ describe("HotspotHover assets", () => {
     "xwing-fx.webp",
     "queen-poster.webp",
     "queen-glints.webp",
+    "queen-mask.webp",
   ].sort();
   const size = (f: string) => statSync(resolve(publicDir, f)).size;
 
@@ -327,6 +328,7 @@ describe("HotspotHover assets", () => {
       "xwing-fx.webp": [336, 202],
       "queen-poster.webp": [144, 348],
       "queen-glints.webp": [144, 348],
+      "queen-mask.webp": [144, 348],
     };
     for (const [f, [w, h]] of Object.entries(dims)) {
       const info = webpInfo(resolve(publicDir, f));
