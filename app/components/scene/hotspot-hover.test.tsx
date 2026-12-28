@@ -29,7 +29,7 @@ const PHASES = [
   "dusk",
   "night",
 ];
-const OBJECTS = ["notebook", "lego", "laptop", "bookshelf", "queen-poster"];
+const OBJECTS = ["notebook", "lego", "laptop", "bookshelf", "queen-poster", "phone"];
 
 /** WebP header: width, height and whether the file carries alpha. */
 function webpInfo(file: string) {
@@ -89,6 +89,12 @@ describe("HotspotHover markup", () => {
       "hh_xw-fx",
       "hh_xw-eng",
       "hh_xw-plume",
+      "hh_queen",
+      "hh_queen-glints",
+      "hh_queen-sheen",
+      "hh_phone",
+      "hh_phone-glints",
+      "hh_phone-sheen",
     ]) {
       expect(document.querySelector("." + cls)).not.toBeNull();
     }
@@ -182,6 +188,9 @@ describe("HotspotHover CSS", () => {
       "hh-xw-sheen",
       "hh-xw-fx",
       "hh-xw-plume",
+      "hh-queen-sweep",
+      "hh-phone-sweep",
+      "hh-phone-glints",
     ]) {
       const at = motion.indexOf("animation: " + anim);
       expect(at).toBeGreaterThan(0);
@@ -271,6 +280,12 @@ describe("HotspotHover CSS", () => {
     expect(css).toContain('data-object="lego"');
   });
 
+  it("phone v2: clips shimmer to inset screen mask and yields while S5 phone-check plays", () => {
+    expect(css).toContain('mask: url("/hotspots/phone-mask.webp")');
+    expect(css).toContain(".hh_phone-sheen");
+    expect(css).toContain('.hero[data-shown^="s5."]');
+  });
+
   it("xwing v2: clips hull highlight & sheen to silhouette mask and drops the old bay-frame glow", () => {
     expect(css).toContain('mask: url("/hotspots/xwing-mask.webp")');
     expect(css).toContain(".hh_xw-hull");
@@ -299,6 +314,9 @@ describe("HotspotHover assets", () => {
     "queen-poster.webp",
     "queen-glints.webp",
     "queen-mask.webp",
+    "phone-screen.webp",
+    "phone-glints.webp",
+    "phone-mask.webp",
   ].sort();
   const size = (f: string) => statSync(resolve(publicDir, f)).size;
 
@@ -329,6 +347,9 @@ describe("HotspotHover assets", () => {
       "queen-poster.webp": [144, 348],
       "queen-glints.webp": [144, 348],
       "queen-mask.webp": [144, 348],
+      "phone-screen.webp": [76, 114],
+      "phone-glints.webp": [76, 114],
+      "phone-mask.webp": [76, 114],
     };
     for (const [f, [w, h]] of Object.entries(dims)) {
       const info = webpInfo(resolve(publicDir, f));
@@ -357,6 +378,11 @@ describe("HotspotHover assets", () => {
         size("xwing-engines.webp") +
         size("xwing-plume.webp") +
         size("xwing-fx.webp"),
+    ).toBeLessThan(60_000);
+    expect(
+      size("phone-screen.webp") +
+        size("phone-glints.webp") +
+        size("phone-mask.webp"),
     ).toBeLessThan(60_000);
   });
 });
