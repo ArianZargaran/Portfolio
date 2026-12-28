@@ -121,60 +121,12 @@
   }
 }
 
-/* Bookshelf v2: the desktop "Resume" label used to sit above whichever
-   bookshelf rect was hovered: over the Funko Pops (lower tier rect, also the
-   keyboard-focus rect), over the hutch books and neon (middle tier rect) or
-   over the photo frames (hutch rect). All five bookshelf labels now land in
-   the wall just above the photo frames on top of the shelf (label bottom
-   y 197 at 1440x900, centred at x 1150), clear of the frames, the jersey and
-   the bat signal. Offsets are percentages of each rect, so the spot scales
-   with the scene. Tablet / mobile keep the default placement. */
-@media (min-width: 1025px) {
-  .scene_hits--laptop .scene_hit[data-object="bookshelf"] .scene_hit-label {
-    transform: translate(-50%, 0);
-  }
-  .scene_hits--laptop
-    .scene_hit[data-object="bookshelf"]:not([aria-hidden])
-    .scene_hit-label {
-    left: 44.97%;
-    bottom: 190.06%;
-  }
-  .scene_hits--laptop
-    .scene_hit[data-object="bookshelf"]:not([aria-hidden])
-    + .scene_hit[data-object="bookshelf"]
-    .scene_hit-label {
-    left: 47.04%;
-    bottom: 234.51%;
-  }
-  .scene_hits--laptop
-    .scene_hit[data-object="bookshelf"]:not([aria-hidden])
-    + .scene_hit[data-object="bookshelf"]
-    + .scene_hit[data-object="bookshelf"]
-    .scene_hit-label {
-    left: 46.57%;
-    bottom: 152.21%;
-  }
-  .scene_hits--laptop
-    .scene_hit[data-object="bookshelf"]:not([aria-hidden])
-    + .scene_hit[data-object="bookshelf"]
-    + .scene_hit[data-object="bookshelf"]
-    + .scene_hit[data-object="bookshelf"]
-    + .scene_hit[data-object="bookshelf"]
-    .scene_hit-label {
-    left: 797.06%;
-    bottom: 427.59%;
-  }
-  /* The photo-frames rect keeps its default 6 px lift, which already put its
-     label in that same spot above the frames. */
-  .scene_hits--laptop
-    .scene_hit[data-object="bookshelf"]:not([aria-hidden])
-    + .scene_hit[data-object="bookshelf"]
-    + .scene_hit[data-object="bookshelf"]
-    + .scene_hit[data-object="bookshelf"]
-    .scene_hit-label {
-    transform: translate(-50%, -6px);
-  }
-}
+/* Bookshelf v4 (Ari t1162s6924): /resume is only the middle books cubby, so
+   the desktop "Resume" label sits right above it, centred on the cubby
+   (x 1038.5) in front of the lower part of the closed wicker doors, its
+   bottom edge about 6 px above the cubby's top rim. That is the default
+   placement (bottom 100%, 6 px lift), so no desktop override is needed.
+   Tablet / mobile keep the default placement too. */
 
 /* Deep link: the still lands "already zoomed" on the route's object. */
 .scene--zoomed {
@@ -514,14 +466,15 @@
   mix-blend-mode: screen;
   pointer-events: none;
 }
-/* Bookshelf v2/v3 (Ari: highlighting, more alive): box 906,276 434x434 on the
-   1440x900 plate, padded so the painted alpha is 0 within 10 px of the edges. */
+/* Bookshelf v4 (Ari t1162s6924): only the middle books cubby lights up.
+   Box 955,386 167x170 on the 1440x900 plate, padded so the painted alpha is
+   0 within 10 px of the edges. */
 .hh_shelf,
 .hh_shelf-shim {
-  left: 62.9167%;
-  top: 30.6667%;
-  width: 30.1389%;
-  height: 48.2222%;
+  left: 66.3194%;
+  top: 42.8889%;
+  width: 11.5972%;
+  height: 18.8889%;
 }
 /* X-Wing v4/v5 (Ari t1160u): warm top-down display-case wash clipped to the
    verified inner opening of the Star Wars cubicle only (inset 2 px from the
@@ -780,10 +733,10 @@
       .scene_hit[data-object="bookshelf"]:is(:hover, :focus-visible)
   )
   .hh_shelf {
-  /* v3: matched to the X-Wing v5 display-case wash on the same unit:
-     0.39 for dawn / golden hour / dusk (base), 0.45 for morning / noon /
-     afternoon, 0.32 at night. */
-  opacity: 0.39;
+  /* v4: single middle books cubby, brightness matched to the X-Wing v5
+     display-case wash: 0.32 for dawn / golden hour / dusk (base), 0.34 for
+     morning / noon / afternoon, 0.29 at night. */
+  opacity: 0.32;
   background-image: url("/hotspots/bookshelf-cubbies.webp");
 }
 /* The sweep's cubby mask is only referenced while the bookshelf is hovered
@@ -827,7 +780,7 @@
   )
   .hh[data-phase="afternoon"]
   .hh_shelf {
-  opacity: 0.45;
+  opacity: 0.34;
 }
 .scene_frame:has(
     .scene_hits--laptop
@@ -835,7 +788,7 @@
   )
   .hh[data-phase="night"]
   .hh_shelf {
-  opacity: 0.32;
+  opacity: 0.29;
 }
 .hh_shelf::after {
   content: "";

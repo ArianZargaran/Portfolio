@@ -76,13 +76,14 @@ export const HIT_OBJECTS: HitObject[] = [
     id: "bookshelf",
     label: "Resume",
     href: "/resume",
-    /* Laptop: 3 cabinet boxes (lower tier + base first: focusable and the
-       zoom origin), then the photo frames on top and the left-plinth sliver
-       (local override, hotspots/mapping.ts). The jersey frame beside
-       the shelf is not part of it and opens nothing. Tablet/mobile: old
-       layout json. */
+    /* Laptop (Bookshelf v4, Ari t1162s6924): only the middle books cubby,
+       the stack of books on the middle-left shelf, is the /resume hotspot.
+       The rect is the cubby's traced inner opening on the 1440x900 plate
+       (x 971..1106, y 402..540). The other cubbies, the closed doors, the
+       photo frames and the left plinth no longer open /resume. Tablet/mobile:
+       old layout json. */
     rects: {
-      laptop: measured("bookshelf"),
+      laptop: [[971, 402, 1106, 540]],
       tablet: [
         [511, 84, 802, 417],
         [681, 760, 820, 1180],

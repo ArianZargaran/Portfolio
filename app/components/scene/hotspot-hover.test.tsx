@@ -317,7 +317,7 @@ describe("HotspotHover assets", () => {
     const dims: Record<string, [number, number]> = {
       "notebook-dusk-seq.webp": [2912, 130],
       "laptop-screen-mask.webp": [186, 134],
-      "bookshelf-cubbies.webp": [434, 434],
+      "bookshelf-cubbies.webp": [167, 170],
       "xwing-cubicle.webp": [352, 224],
       "xwing-mask.webp": [336, 202],
       "xwing-engines.webp": [336, 202],

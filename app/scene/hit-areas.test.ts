@@ -91,11 +91,14 @@ describe("scene hit areas", () => {
     ).toEqual([]);
   });
 
-  it("keeps the Lego box inside the laptop shelf box", () => {
+  it("keeps the laptop Resume hit on the middle books cubby, clear of the Lego box", () => {
     const byId = Object.fromEntries(HIT_OBJECTS.map((o) => [o.id, o]));
+    expect(byId.bookshelf.rects.laptop).toEqual([[971, 402, 1106, 540]]);
     const [lx1, ly1, lx2, ly2] = byId.lego.rects.laptop[0];
     const [sx1, sy1, sx2, sy2] = byId.bookshelf.rects.laptop[0];
-    expect(lx1 >= sx1 && ly1 >= sy1 && lx2 <= sx2 && ly2 <= sy2).toBe(true);
+    const overlaps =
+      sx1 < lx2 && lx1 < sx2 && sy1 < ly2 && ly1 < sy2;
+    expect(overlaps).toBe(false);
   });
 
   it.each(["laptop", "tablet", "mobile"] as const)(
@@ -280,9 +283,9 @@ describe("scene hit areas", () => {
     `);
   });
 
-  it("splits the laptop bookshelf into 3 cabinet boxes + the photo frames, clear of the jersey frame", () => {
+  it("uses one laptop bookshelf rect (the middle books cubby), clear of the jersey frame", () => {
     const shelf = HIT_OBJECTS.find((o) => o.id === "bookshelf")!;
-    expect(shelf.rects.laptop).toHaveLength(5); // + the local left-plinth rect
+    expect(shelf.rects.laptop).toHaveLength(1);
     const jersey = [796, 134, 953, 364];
     for (const [x1, y1, x2, y2] of HIT_OBJECTS.flatMap((o) => o.rects.laptop))
       expect(
