@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 /**
  * Painted hover / keyboard-focus art for the four hero hotspots that had no
  * object animation of their own (notebook -> /articles, lego -> /case-studies,
- * laptop -> /work, bookshelf -> /resume). Laptop composition only: the art is
+ * laptop -> /work, bookshelf -> /resume,
+ * queen-poster -> /about). Laptop composition only: the art is
  * painted on the 1440x900 laptop still.
  *
  * Pure decoration: aria-hidden and pointer-events: none, so the hotspot links
@@ -51,6 +52,8 @@ export function HotspotHoverLayers({ phase }: { phase: string }) {
       <div className="hh_light hh_xw-fx" />
       <div className="hh_light hh_xw-eng" />
       <div className="hh_light hh_xw-plume" />
+      <div className="hh_light hh_queen" />
+      <div className="hh_light hh_queen-glints" />
     </div>
   );
 }

@@ -29,7 +29,7 @@ const PHASES = [
   "dusk",
   "night",
 ];
-const OBJECTS = ["notebook", "lego", "laptop", "bookshelf"];
+const OBJECTS = ["notebook", "lego", "laptop", "bookshelf", "queen-poster"];
 
 /** WebP header: width, height and whether the file carries alpha. */
 function webpInfo(file: string) {
@@ -296,6 +296,8 @@ describe("HotspotHover assets", () => {
     "xwing-engines.webp",
     "xwing-plume.webp",
     "xwing-fx.webp",
+    "queen-poster.webp",
+    "queen-glints.webp",
   ].sort();
   const size = (f: string) => statSync(resolve(publicDir, f)).size;
 
@@ -323,6 +325,8 @@ describe("HotspotHover assets", () => {
       "xwing-engines.webp": [336, 202],
       "xwing-plume.webp": [336, 202],
       "xwing-fx.webp": [336, 202],
+      "queen-poster.webp": [144, 348],
+      "queen-glints.webp": [144, 348],
     };
     for (const [f, [w, h]] of Object.entries(dims)) {
       const info = webpInfo(resolve(publicDir, f));
