@@ -4,18 +4,20 @@
    scripts/e2e/), the phase /api/scene-state reports, and the pack the
    server rendered. The shown pack must equal that phase.
 
-   - When the server shows the DUSK pack, the hero must look and load
-     EXACTLY as f957824 did: every field is compared to the fixture
-     hero-tod-f957824.json, recorded by this same spec against a
-     production build of f957824 (CYPRESS_HERO_TOD_RECORD=1).
+   - When the server shows the DUSK pack, every field is compared to the
+     fixture hero-tod-interim.json. Its server markup and stills were
+     recorded from the production build of 40c0ef3; its laptop clip data is
+     unchanged from the earlier hero-tod-f957824.json. Re-record with
+     CYPRESS_HERO_TOD_RECORD=1.
    - At any other phase the laptop shows that phase's desk pack
      (public/scene/home-office.desk.coding.<phase>.clear/, the v4 still) and
      plays that phase's own clips (v4 render, t1121u): the player is mounted
      on the phase and fetched exactly one clip, the phase's typing loop, at
      the size recorded for the phase in hero-media.build.json (hero-phases.cy.ts
-     goes on to the reactions); tablet and mobile still match the fixture exactly
-     (the collages do not change with the phase), and the deep-link markup
-     equals the fixture with only the laptop still and its alt swapped.
+     goes on to the reactions). Tablet and mobile (interim view, Ari Dec 29
+     2026) show the same phase's V12 still, uncropped, above the list of all
+     7 pages; the markup equals the fixture with only the still and its alt
+     swapped.
 
    Per viewport: the server-rendered scene markup, the stills and clips the
    browser fetched (hashed names, so the bytes are the same files), the
@@ -26,7 +28,7 @@
    breakpoint (the AUT iframe can start at the previous size; seen on
    f957824 too), so image requests are checked as "the shown still plus
    only other stills". A Playwright Chromium/WebKit load at 390 and 820 px
-   fetches only the collage still. */
+   fetches the same phase's V12 still and shows no desktop hotspots. */
 
 interface View {
   still: string;
@@ -42,7 +44,7 @@ interface Snapshot {
 }
 
 const RECORD = !!Cypress.env("HERO_TOD_RECORD");
-const FIXTURE = "cypress/fixtures/hero-tod-f957824.json";
+const FIXTURE = "cypress/fixtures/hero-tod-interim.json";
 const VIEWS = {
   laptop: [1440, 900],
   tablet: [820, 1180],
@@ -67,7 +69,7 @@ const chicagoNow = () =>
     minute: "2-digit",
   }).format(new Date());
 
-describe("hero time of day: the current phase's pack (dusk = identical to f957824)", () => {
+describe("hero time of day: the current phase's pack (dusk = identical to the interim-view fixture)", () => {
   before(() => {
     cy.request("/api/scene-state").then((res) => {
       apiTime = res.body.time as string;
@@ -141,13 +143,46 @@ describe("hero time of day: the current phase's pack (dusk = identical to f95782
         cy.get(".hero[data-state=live][data-reactions=ready]", {
           timeout: 20_000,
         }).should("have.attr", "data-phase", shownPhase); // the player runs this phase's pack
-        // The shown still is the pack the server rendered.
+        cy.get(".scene_hits--laptop").should("be.visible");
+        cy.get(".scene_mobile-nav").should("not.be.visible");
+      } else {
+        cy.get("picture.scene-still_picture source").should("not.exist");
+        cy.get(".scene_hits--laptop").should("not.be.visible");
+        cy.get(".scene-still_alt--laptop")
+          .should("be.visible")
+          .and("have.attr", "aria-label")
+          .and("match", /^Painted scene .*: in his home office/);
         cy.get(".scene-still_img").should(($img) => {
-          expect(($img[0] as HTMLImageElement).currentSrc).to.contain(
-            `/scene/home-office.desk.coding.${shownPhase}.clear/laptop-`,
+          const r = $img[0].getBoundingClientRect();
+          expect(r.width / r.height, "uncropped 16:10 still").to.be.closeTo(
+            1440 / 900,
+            0.01,
           );
         });
+        cy.get('nav.scene_mobile-nav[aria-label="Pages"]').should("be.visible");
+        cy.get(".scene_mobile-nav a.scene_mobile-link")
+          .should("have.length", 7)
+          .then(($a) => {
+            expect(
+              [...$a].map((a) => a.getAttribute("href")),
+              "all 7 interim pages",
+            ).to.deep.eq([
+              "/work",
+              "/about",
+              "/resume",
+              "/case-studies",
+              "/contact",
+              "/articles",
+              "/podcast",
+            ]);
+          });
       }
+      // Every viewport shows the pack the server rendered.
+      cy.get(".scene-still_img").should(($img) => {
+        expect(($img[0] as HTMLImageElement).currentSrc).to.contain(
+          `/scene/home-office.desk.coding.${shownPhase}.clear/laptop-`,
+        );
+      });
       // eslint-disable-next-line cypress/no-unnecessary-waiting -- a quiet window: nothing else may be requested
       cy.wait(1500);
       cy.window().then((win) => {
@@ -192,19 +227,21 @@ describe("hero time of day: the current phase's pack (dusk = identical to f95782
     });
 
   it(
-    RECORD ? "records the f957824 fixture" : "matches the f957824 fixture",
+    RECORD
+      ? "records the interim-view fixture"
+      : "matches the interim-view fixture",
     () => {
       if (RECORD) {
         cy.writeFile(FIXTURE, snap);
         return;
       }
       cy.readFile<Snapshot>(FIXTURE).then((was) => {
-        const STILLS =
-          /^(laptop-(960|1440)|tablet-820|mobile-(390|780))\.webp$/;
+        const STILLS = /^laptop-(960|1440)\.webp$/;
         if (shownPhase !== "dusk") {
           // A desk pack: same markup with only the laptop still directory
           // and its alt swapped; the player runs on this phase's clips on
-          // laptop; tablet and mobile identical to f957824.
+          // laptop; tablet and mobile show the same phase's still in the interim
+          // layout recorded at dusk.
           const swap = (html: string) =>
             html
               .split("/scene/home-office.desk.coding.dusk.clear/")
@@ -247,6 +284,7 @@ describe("hero time of day: the current phase's pack (dusk = identical to f95782
             const { images: _was, ...then } = was.views[name];
             expect(now, name).to.deep.eq(then);
             expect(images, name).to.include(now.still);
+            for (const i of images) expect(i, name).to.match(STILLS);
           }
           for (const v of Object.keys(VIEWS))
             for (const o of snap.views[v].other)
@@ -271,7 +309,7 @@ describe("hero time of day: the current phase's pack (dusk = identical to f95782
         expect(was.views.laptop.clips[0]).to.match(/^typing\.(av1|h264)-/);
         expect(Number(was.views.laptop.bytes)).to.be.within(1, 768_000);
         for (const v of ["tablet", "mobile"]) {
-          expect(was.views[v].still).to.match(/^(tablet|mobile)-\d+\.webp$/);
+          expect(was.views[v].still).to.match(/^laptop-(960|1440)\.webp$/);
           expect(was.views[v].clips).to.deep.eq([]);
           expect(was.views[v].hero).to.eq(null);
         }

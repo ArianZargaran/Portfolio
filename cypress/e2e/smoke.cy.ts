@@ -14,6 +14,8 @@ describe("smoke tests", () => {
   });
 
   it("renders the still-frame scene with a hit area for every route", () => {
+    // Cypress defaults to 1000x660, which is the interim tablet layout.
+    cy.viewport(1440, 900);
     cy.visitAndCheck("/");
     cy.findByRole("heading", { level: 1 }).should(
       "contain.text",
@@ -33,6 +35,33 @@ describe("smoke tests", () => {
       );
     });
   });
+
+  for (const [w, h] of [
+    [390, 844],
+    [820, 1180],
+  ] as const)
+    it(`${w}x${h}: interim view shows the full still and links to all 7 pages`, () => {
+      cy.viewport(w, h);
+      cy.visitAndCheck("/");
+      cy.get(".scene-still_img").should("be.visible");
+      cy.get(".scene_hits--laptop").should("not.be.visible");
+      cy.findByRole("navigation", { name: "Pages" }).within(() => {
+        [
+          ["Work", "/work"],
+          ["About", "/about"],
+          ["Resume", "/resume"],
+          ["Case studies", "/case-studies"],
+          ["Contact", "/contact"],
+          ["Articles", "/articles"],
+          ["Podcast", "/podcast"],
+        ].forEach(([name, href]) =>
+          cy
+            .findByRole("link", { name: new RegExp("^" + name + "\\b") })
+            .should("be.visible")
+            .and("have.attr", "href", href),
+        );
+      });
+    });
 
   it("renders the resume and contact pages from typed data", () => {
     cy.visitAndCheck("/resume");
