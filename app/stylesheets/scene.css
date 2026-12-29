@@ -101,6 +101,37 @@
   }
 }
 
+/* Articles entry (Ari, Dec 29 2026): once the notebook is open, its label
+   reads "Read articles →" and can be clicked (labels are otherwise
+   pointer-events: none), and the open spread, which reaches left of the
+   closed-cover hit rect (x 509 vs 571 on the 1440 plate), joins the click
+   area through a ::before strip. Percentages are of the hit, so it scales. */
+@media (min-width: 1025px) {
+  .scene_frame:has(.hh[data-nb="open"])
+    .scene_hits--laptop
+    .scene_hit[data-object="notebook"]
+    .scene_hit-label {
+    pointer-events: auto;
+  }
+  /* The phone hit (stacked above the notebook) covers the right part of the
+     raised label, so the open notebook's link is lifted above it. */
+  .scene_frame:has(.hh[data-nb="open"])
+    .scene_hits--laptop
+    .scene_hit[data-object="notebook"] {
+    z-index: 20 !important;
+  }
+  .scene_frame:has(.hh[data-nb="open"])
+    .scene_hits--laptop
+    .scene_hit[data-object="notebook"]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -46%;
+    width: 46%;
+  }
+}
+
 /* X-Wing v3 (Ari t1158u): bring the desktop "Case studies" label way
    closer to the spaceship. It used to sit above the diorama hit (bottom
    edge y 546 at 1440x900), 88 px above the X-Wing's top wingtip (y 634).

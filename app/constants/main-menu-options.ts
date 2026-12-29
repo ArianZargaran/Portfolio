@@ -31,6 +31,13 @@ export const MAIN_MENU_OPTIONS: Option[] = [
     theme: "work",
   },
   {
+    id: "ID6",
+    option: "Articles",
+    caption: "Notes and Reflections from the Notebook.",
+    href: "/articles",
+    theme: "blog",
+  },
+  {
     id: "ID4",
     option: "Skills",
     caption: "Tools and Tech to deliver excellence.",

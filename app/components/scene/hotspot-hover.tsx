@@ -14,7 +14,9 @@ import { useEffect, useRef, useState } from "react";
  * Notebook v3 (Ari t1150s6846): on the laptop composition the notebook is a
  * toggle on the desk, not a link. The 1st click / Enter / Space plays the
  * 13-frame painted sequence forward and holds the open, lit spread (also
- * after the mouse leaves); the 2nd click plays the same frames in reverse.
+ * after the mouse leaves). Once open, the next click / Enter / Space on the
+ * notebook or its label ("Read articles →") goes to /articles; Esc or a
+ * pointer press outside the notebook closes it in reverse (Dec 29 2026).
  * Hover or focus while closed only shows the tooltip and a soft cover
  * highlight. The sequence sheet loads on the first hover, focus or click
  * (data-nb-ready). Tablet / mobile and no-JS keep the plain /articles link.

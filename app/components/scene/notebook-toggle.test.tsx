@@ -39,7 +39,10 @@ async function mount() {
   const hh = document.querySelector<HTMLElement>(".hh")!;
   if (link.closest(".scene_hits--laptop")) {
     await waitFor(() =>
-      expect(link.hasAttribute("aria-expanded") || window.matchMedia("(min-width: 1025px)").matches === false).toBe(true),
+      expect(
+        link.hasAttribute("aria-expanded") ||
+          window.matchMedia("(min-width: 1025px)").matches === false,
+      ).toBe(true),
     );
   }
   return { link, hh };
@@ -56,7 +59,7 @@ afterEach(() => {
   window.matchMedia = original;
 });
 
-describe("notebook click toggle (laptop)", () => {
+describe("notebook click toggle + Articles entry (laptop)", () => {
   it("loads the frames on first hover, and hover alone does not open it", async () => {
     mockMedia(true);
     const { link, hh } = await mount();
@@ -67,32 +70,88 @@ describe("notebook click toggle (laptop)", () => {
     expect(link).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("1st click opens, stays open after mouse-out, 2nd click closes in reverse, no /articles nav", async () => {
+  it("1st click opens, stays open after mouse-out, label becomes Read articles →, no /articles nav yet", async () => {
     mockMedia(true);
     const { link, hh } = await mount();
     expect(fireEvent.click(link)).toBe(false); // default prevented
     expect(hh).toHaveAttribute("data-nb", "opening");
     expect(link).toHaveAttribute("aria-expanded", "true");
+    expect(link).toHaveTextContent("Notebook");
     endSeq(hh);
     expect(hh).toHaveAttribute("data-nb", "open");
+    expect(link).toHaveTextContent("Read articles →");
+    expect(link).toHaveAccessibleName("Read articles →");
     fireEvent.pointerLeave(link);
     fireEvent.mouseOut(link);
     expect(hh).toHaveAttribute("data-nb", "open");
     expect(
       screen.queryByRole("heading", { name: "Articles" }),
     ).not.toBeInTheDocument();
+    expect(link).toHaveAttribute("href", "/articles");
+  });
+
+  it("clicking the open notebook goes to /articles", async () => {
+    mockMedia(true);
+    const { link, hh } = await mount();
     fireEvent.click(link);
+    endSeq(hh);
+    expect(hh).toHaveAttribute("data-nb", "open");
+    fireEvent.click(link);
+    expect(
+      await screen.findByRole("heading", { name: "Articles" }),
+    ).toBeInTheDocument();
+  });
+
+  it("clicking the open notebook's label goes to /articles", async () => {
+    mockMedia(true);
+    const { link, hh } = await mount();
+    fireEvent.click(link);
+    endSeq(hh);
+    const label = link.querySelector(".scene_hit-label")!;
+    expect(label).toHaveTextContent("Read articles →");
+    fireEvent.click(label);
+    expect(
+      await screen.findByRole("heading", { name: "Articles" }),
+    ).toBeInTheDocument();
+  });
+
+  it("a pointer press outside the open notebook closes it in reverse, no nav, label back to Notebook", async () => {
+    mockMedia(true);
+    const { link, hh } = await mount();
+    fireEvent.click(link);
+    endSeq(hh);
+    fireEvent.pointerDown(link); // press on the notebook itself: stays open
+    expect(hh).toHaveAttribute("data-nb", "open");
+    fireEvent.pointerDown(document.body);
     expect(hh).toHaveAttribute("data-nb", "closing");
     expect(link).toHaveAttribute("aria-expanded", "false");
+    expect(link).toHaveTextContent("Notebook");
     endSeq(hh);
     expect(hh).not.toHaveAttribute("data-nb");
     expect(
       screen.queryByRole("heading", { name: "Articles" }),
     ).not.toBeInTheDocument();
-    expect(link).toHaveAttribute("href", "/articles");
+    // closed again: the next click opens instead of navigating
+    fireEvent.click(link);
+    expect(hh).toHaveAttribute("data-nb", "opening");
   });
 
-  it("a click mid-animation turns the notebook around (open -> close, close -> open)", async () => {
+  it("Esc closes the open notebook without navigating", async () => {
+    mockMedia(true);
+    const { link, hh } = await mount();
+    fireEvent.click(link);
+    endSeq(hh);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(hh).toHaveAttribute("data-nb", "closing");
+    endSeq(hh);
+    expect(hh).not.toHaveAttribute("data-nb");
+    expect(link).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByRole("heading", { name: "Articles" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("a click mid-opening turns the notebook around (close), and mid-closing reopens", async () => {
     mockMedia(true);
     const { link, hh } = await mount();
     fireEvent.click(link);
@@ -104,47 +163,64 @@ describe("notebook click toggle (laptop)", () => {
     expect(hh).toHaveAttribute("data-nb", "opening");
     endSeq(hh);
     expect(hh).toHaveAttribute("data-nb", "open");
-    fireEvent.click(link);
-    expect(hh).toHaveAttribute("data-nb", "closing");
-    endSeq(hh);
-    expect(hh).not.toHaveAttribute("data-nb");
     expect(
       screen.queryByRole("heading", { name: "Articles" }),
     ).not.toBeInTheDocument();
   });
 
-  it("keyboard: Enter (click) and Space toggle the notebook", async () => {
+  it("keyboard: Enter opens, then Enter goes to /articles", async () => {
     mockMedia(true);
     const { link, hh } = await mount();
     link.focus();
     expect(hh).toHaveAttribute("data-nb-ready");
+    fireEvent.click(link, { detail: 0 }); // Enter on a link fires a click
+    endSeq(hh);
+    expect(hh).toHaveAttribute("data-nb", "open");
+    expect(link).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(link, { detail: 0 });
+    expect(
+      await screen.findByRole("heading", { name: "Articles" }),
+    ).toBeInTheDocument();
+  });
+
+  it("keyboard: Space opens, then Space goes to /articles", async () => {
+    mockMedia(true);
+    const { link, hh } = await mount();
+    link.focus();
+    fireEvent.keyDown(link, { key: " " });
+    expect(hh).toHaveAttribute("data-nb", "opening");
     endSeq(hh);
     expect(hh).toHaveAttribute("data-nb", "open");
     fireEvent.keyDown(link, { key: " " });
-    expect(hh).toHaveAttribute("data-nb", "closing");
-    endSeq(hh);
-    expect(hh).not.toHaveAttribute("data-nb");
-    fireEvent.keyDown(link, { key: " " });
-    expect(hh).toHaveAttribute("data-nb", "opening");
+    expect(
+      await screen.findByRole("heading", { name: "Articles" }),
+    ).toBeInTheDocument();
   });
 
-  it("reduced motion: instant open and close, no animation state", async () => {
+  it("reduced motion: instant open and close, no animation state; 2nd click navigates", async () => {
     mockMedia(true, true);
     const { link, hh } = await mount();
     fireEvent.click(link);
     expect(hh).toHaveAttribute("data-nb", "open");
-    fireEvent.click(link);
+    expect(link).toHaveTextContent("Read articles →");
+    fireEvent.keyDown(document, { key: "Escape" });
     expect(hh).not.toHaveAttribute("data-nb");
+    expect(link).toHaveTextContent("Notebook");
+    fireEvent.click(link);
+    expect(hh).toHaveAttribute("data-nb", "open");
+    fireEvent.click(link);
+    expect(
+      await screen.findByRole("heading", { name: "Articles" }),
+    ).toBeInTheDocument();
   });
 
-  it("frozen hero: instant open and close", async () => {
+  it("frozen hero: instant open, outside press closes instantly", async () => {
     mockMedia(true);
     const { link, hh } = await mount();
     hh.closest(".scene_frame")!.setAttribute("data-frozen", "");
     fireEvent.click(link);
     expect(hh).toHaveAttribute("data-nb", "open");
-    fireEvent.click(link);
+    fireEvent.pointerDown(document.body);
     expect(hh).not.toHaveAttribute("data-nb");
   });
 
