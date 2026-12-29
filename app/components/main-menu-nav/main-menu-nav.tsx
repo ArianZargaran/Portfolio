@@ -32,6 +32,13 @@ const getReducedMotion = () => window.matchMedia(REDUCED_MOTION).matches;
 const getServerReducedMotion = () => false;
 
 const reducedFade = { type: "tween", ease: "linear", duration: 0.12 } as const;
+// Keep position keys in both modes: removing them makes Motion animate the
+// tiles back toward their initial off-screen position when the preference changes.
+const reducedItemTransition = {
+  ...reducedFade,
+  x: { duration: 0 },
+  y: { duration: 0 },
+} as const;
 const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -165,7 +172,12 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
   const itemVariants: Variants = {
     hidden: () =>
       liveReducedMotion()
-        ? { opacity: 0, transition: reducedFade }
+        ? {
+            opacity: 0,
+            x: 0,
+            y: 0,
+            transition: reducedItemTransition,
+          }
         : {
             opacity: 0,
             x: isWide ? 100 : 0,
@@ -178,7 +190,12 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
           },
     visible: () =>
       liveReducedMotion()
-        ? { opacity: 1, transition: reducedFade }
+        ? {
+            opacity: 1,
+            x: 0,
+            y: 0,
+            transition: reducedItemTransition,
+          }
         : {
             opacity: 1,
             x: 0,
