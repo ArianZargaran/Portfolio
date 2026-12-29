@@ -32,13 +32,13 @@ describe("<SceneShell>", () => {
     const links = within(pagesNav).getAllByRole("link");
     expect(links).toHaveLength(7);
     expect(links.map((a) => a.getAttribute("href"))).toEqual([
-      "/work",
       "/about",
       "/resume",
+      "/work",
       "/case-studies",
-      "/contact",
       "/articles",
       "/podcast",
+      "/contact",
     ]);
     for (const page of INTERIM_PAGES) {
       expect(

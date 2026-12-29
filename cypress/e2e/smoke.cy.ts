@@ -47,13 +47,13 @@ describe("smoke tests", () => {
       cy.get(".scene_hits--laptop").should("not.be.visible");
       cy.findByRole("navigation", { name: "Pages" }).within(() => {
         [
-          ["Work", "/work"],
           ["About", "/about"],
           ["Resume", "/resume"],
+          ["Work", "/work"],
           ["Case studies", "/case-studies"],
-          ["Contact", "/contact"],
           ["Articles", "/articles"],
           ["Podcast", "/podcast"],
+          ["Contact", "/contact"],
         ].forEach(([name, href]) =>
           cy
             .findByRole("link", { name: new RegExp("^" + name + "\\b") })

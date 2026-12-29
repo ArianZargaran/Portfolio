@@ -167,13 +167,13 @@ describe("hero time of day: the current phase's pack (dusk = identical to the in
               [...$a].map((a) => a.getAttribute("href")),
               "all 7 interim pages",
             ).to.deep.eq([
-              "/work",
               "/about",
               "/resume",
+              "/work",
               "/case-studies",
-              "/contact",
               "/articles",
               "/podcast",
+              "/contact",
             ]);
           });
       }

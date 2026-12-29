@@ -33,12 +33,6 @@ const LAPTOP = STILL_SOURCES.find((s) => s.breakpoint === "laptop")!;
  */
 export const INTERIM_PAGES = [
   {
-    id: "laptop",
-    label: "Work",
-    caption: "Selected engineering & design",
-    href: "/work",
-  },
-  {
     id: "queen-poster",
     label: "About",
     caption: "Story and timeline",
@@ -51,16 +45,16 @@ export const INTERIM_PAGES = [
     href: "/resume",
   },
   {
+    id: "laptop",
+    label: "Work",
+    caption: "Selected engineering & design",
+    href: "/work",
+  },
+  {
     id: "lego",
     label: "Case studies",
     caption: "Deep dives and architecture",
     href: "/case-studies",
-  },
-  {
-    id: "phone",
-    label: "Contact",
-    caption: "Get in touch",
-    href: "/contact",
   },
   {
     id: "notebook",
@@ -73,6 +67,12 @@ export const INTERIM_PAGES = [
     label: "Podcast",
     caption: "SWE — daily software engineering",
     href: "/podcast",
+  },
+  {
+    id: "phone",
+    label: "Contact",
+    caption: "Get in touch",
+    href: "/contact",
   },
 ] as const;
 
