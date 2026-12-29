@@ -149,3 +149,43 @@
   --theme_bg: var(--color_grey-blue-leaf-700);
   --theme_text: var(--color_anti-flash-200);
 }
+
+/* Tablet and mobile: a subtle disc, like the sound toggle, keeps the fixed
+   icon legible as artwork and text scroll underneath it. Desktop (>1024px)
+   keeps the bare icon. Centred on the icon, whose padding is 8px larger
+   above than below. */
+@media (max-width: 1024px) {
+  .main-menu_toggle::before {
+    content: "";
+    position: absolute;
+    top: 5px;
+    left: calc(50% - 20px);
+    width: 40px;
+    height: 40px;
+    box-sizing: border-box;
+    border: 1px solid rgb(255 255 255 / 18%);
+    border-radius: 50%;
+    background: rgb(27 22 34 / 78%);
+    pointer-events: none;
+  }
+
+  .main-menu_icon {
+    position: relative;
+  }
+
+  .main-menu_toggle.mobile-open-reset::before {
+    display: none;
+  }
+}
+
+/* Landscape phones: eight stacked rows are taller than the screen, so the
+   menu scrolls within itself. */
+@media (max-width: 991px) {
+  .main-menu_nav {
+    width: 100%;
+    max-height: 100vh;
+    max-height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
