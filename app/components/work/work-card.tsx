@@ -67,7 +67,6 @@ export const WorkCardTile: React.FC<WorkCardProps> = ({
   }, [paused, frames.length, intervalMs]);
 
   const frame = frames[frameIdx];
-  const labelId = React.useId();
   /* Images ride along with the text frames instead of on their own timer, so
      a card never flips text and image at slightly different moments. */
   const imageIdx = card.images.length > 0 ? frameIdx % card.images.length : 0;
@@ -91,9 +90,6 @@ export const WorkCardTile: React.FC<WorkCardProps> = ({
           className="work-card_face"
           onClick={onToggle}
           aria-expanded={isExpanded}
-          /* The visible content, including the image, names the button
-             (WCAG 2.5.3); the action is an accessible description. */
-          aria-describedby={`${labelId}-action`}
         >
           <div
             className={classnames("work-card_media", {
@@ -131,7 +127,7 @@ export const WorkCardTile: React.FC<WorkCardProps> = ({
                 </h2>
               </MotionDiv>
             </AnimatePresence>
-            <span id={`${labelId}-action`} hidden>
+            <span className="work-card_action">
               {isExpanded ? "Collapse" : "Expand"} {card.eyebrow} card
             </span>
           </div>
