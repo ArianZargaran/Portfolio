@@ -1,4 +1,5 @@
 .nav-item_wrapper {
+  -webkit-tap-highlight-color: transparent;
   display: flex;
   justify-content: center;
   flex-direction: column;
