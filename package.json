@@ -25,6 +25,7 @@
     "probe:safari": "node scripts/hero/safari-probe/serve.mjs",
     "check:media": "node scripts/ci/check-media.mjs",
     "check:budgets": "npm run check:bundle && npm run check:media",
+    "check:locks": "python3 scripts/hero/verify_public_locks.py",
     "check:csp": "node scripts/ci/check-csp.mjs",
     "check:a11y": "node scripts/ci/a11y.mjs",
     "lhci": "npx @lhci/cli@0.15.1 autorun"

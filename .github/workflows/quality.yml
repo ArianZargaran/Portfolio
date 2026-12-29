@@ -6,7 +6,7 @@ name: Quality
 on:
   pull_request:
   push:
-    branches: [main, redesign]
+    branches: [main, redesign, 'feat/**']
   workflow_dispatch:
 
 permissions:
@@ -35,8 +35,10 @@ jobs:
         run: npm run build
         env:
           BUNDLE_REPORT: "1"
-      - name: Bundle size budgets
-        run: node scripts/ci/check-bundle.mjs
+      - name: Bundle and media budgets
+        run: npm run check:budgets
+      - name: Verify locked assets
+        run: npm run check:locks
       - uses: actions/upload-artifact@v4
         with:
           name: build
@@ -62,7 +64,7 @@ jobs:
           path: build
       - name: Start preview
         run: |
-          npm start > preview.log 2>&1 &
+          npm run start:e2e > preview.log 2>&1 &
           npx --no-install wait-on "$BASE_URL/healthcheck" --timeout 60000
       - name: CSP check
         run: node scripts/ci/check-csp.mjs
@@ -89,7 +91,7 @@ jobs:
           path: build
       - name: Start preview
         run: |
-          npm start > preview.log 2>&1 &
+          npm run start:e2e > preview.log 2>&1 &
           npx --no-install wait-on "$BASE_URL/healthcheck" --timeout 60000
       - name: Lighthouse CI
         run: npx @lhci/cli@0.15.1 autorun
@@ -100,3 +102,42 @@ jobs:
           path: .lighthouseci
           include-hidden-files: true
           retention-days: 14
+
+  cypress:
+    name: Cypress e2e
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PORT: 8811
+      SCENE_CALENDAR_PROVIDER: none
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Resolve Cypress version
+        id: cypress
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/cypress'].version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ steps.cypress.outputs.version }}
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: build
+          path: build
+      - name: Run Cypress against the production build
+        run: >-
+          npx --no-install start-server-and-test start:e2e
+          http://localhost:8811/healthcheck
+          "npx --no-install cypress run --browser chrome"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: cypress-screenshots
+          path: cypress/screenshots
+          retention-days: 3
+          if-no-files-found: ignore
