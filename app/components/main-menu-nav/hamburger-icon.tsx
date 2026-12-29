@@ -10,6 +10,7 @@ import React from "react";
 
 interface HamburgerIconProps extends React.SVGProps<SVGSVGElement> {
   isOpen?: boolean;
+  reducedMotion?: boolean;
   width?: number;
   height?: number;
   strokeWidth?: number;
@@ -33,6 +34,7 @@ const bottomVariants = {
 
 const HamburgerIcon: React.FC<HamburgerIconProps> = ({
   isOpen = false,
+  reducedMotion = false,
   width = 24,
   height = 24,
   strokeWidth = 1,
@@ -48,7 +50,7 @@ const HamburgerIcon: React.FC<HamburgerIconProps> = ({
     vectorEffect: "non-scaling-stroke",
     initial: "closed",
     animate: state,
-    transition,
+    transition: reducedMotion ? { duration: 0 } : transition,
     ...lineProps,
   } as const;
   const vbHeight = 4;

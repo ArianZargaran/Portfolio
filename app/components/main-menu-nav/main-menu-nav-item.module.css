@@ -83,3 +83,9 @@
     clip-path: none;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-item_hr {
+    transition: opacity 0.12s linear;
+  }
+}

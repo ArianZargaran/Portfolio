@@ -6,7 +6,12 @@ import {
   type Variants,
 } from "motion/react";
 import { li as MotionLi, nav as MotionNav } from "motion/react-m";
-import React, { useEffect, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useLocation } from "react-router";
 
 import MainMenuToggle from "./hamburger-icon";
@@ -17,11 +22,35 @@ export interface MainMenuProps {
   options: Option[];
 }
 
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+const subscribeReducedMotion = (notify: () => void) => {
+  const mq = window.matchMedia(REDUCED_MOTION);
+  mq.addEventListener("change", notify);
+  return () => mq.removeEventListener("change", notify);
+};
+const getReducedMotion = () => window.matchMedia(REDUCED_MOTION).matches;
+const getServerReducedMotion = () => false;
+
+const reducedFade = { type: "tween", ease: "linear", duration: 0.12 } as const;
+const reducedContainerVariants: Variants = {
+  hidden: { transition: { staggerChildren: 0 } },
+  visible: { transition: { staggerChildren: 0 } },
+};
+const reducedItemVariants: Variants = {
+  hidden: { opacity: 0, transition: reducedFade },
+  visible: { opacity: 1, transition: reducedFade },
+};
+
 const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const [hoveredItemId, setHoveredItemId] = useState<string | undefined>(
     undefined,
+  );
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotion,
+    getServerReducedMotion,
   );
   const [isWide, setIsWide] = useState<boolean>(false);
 
@@ -117,6 +146,7 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
         onClick={() => setIsOpen((prev) => !prev)}
       >
         <MainMenuToggle
+          reducedMotion={reducedMotion}
           className={styles["main-menu_icon"]}
           isOpen={isOpen}
           aria-hidden="true"
@@ -133,7 +163,9 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
             initial="hidden"
             animate="visible"
             exit="hidden"
-            variants={containerVariants}
+            variants={
+              reducedMotion ? reducedContainerVariants : containerVariants
+            }
             className={styles["main-menu_nav"]}
           >
             <ul className={styles["main-menu_ul"]}>
@@ -142,7 +174,7 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
                   onHoverStart={() => setHoveredItemId(id)}
                   onHoverEnd={() => setHoveredItemId(undefined)}
                   style={{ "--options-length": options.length }}
-                  variants={itemVariants}
+                  variants={reducedMotion ? reducedItemVariants : itemVariants}
                   className={classnames(styles["main-menu_nav-item"], theme)}
                   key={id}
                 >

@@ -17,6 +17,7 @@ interface LinkMockProps extends ComponentProps<"a"> {
 
 interface HamburgerIconMockProps {
   isOpen: boolean;
+  reducedMotion?: boolean;
   className?: string;
 }
 
@@ -30,10 +31,11 @@ vi.mock("react-router", () => ({
 }));
 
 vi.mock("./hamburger-icon", () => ({
-  default: ({ isOpen, className }: HamburgerIconMockProps) => (
+  default: ({ isOpen, reducedMotion, className }: HamburgerIconMockProps) => (
     <svg
       data-testid="menu-icon"
       data-open={isOpen}
+      data-reduced={Boolean(reducedMotion)}
       aria-hidden="true"
       className={className}
     />
@@ -184,4 +186,31 @@ describe("MainMenuNav", () => {
       expect(screen.queryByRole("list")).not.toBeInTheDocument();
     });
   });
+
+  it.each([false, true])(
+    "uses the appropriate opening motion (reduced motion: %s)",
+    (reduced) => {
+      Object.defineProperty(window, "matchMedia", {
+        writable: true,
+        value: vi.fn((query: string) => ({
+          matches: reduced && query === "(prefers-reduced-motion: reduce)",
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        })),
+      });
+      render(<MainMenuNav options={fakeOptions} />);
+      fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+
+      const item = screen.getAllByRole("listitem")[0];
+      if (reduced) {
+        expect(item.style.transform || "none").toBe("none");
+      } else {
+        expect(item.style.transform).toContain("translateY(-100px)");
+      }
+      expect(screen.getByTestId("menu-icon")).toHaveAttribute(
+        "data-reduced",
+        String(reduced),
+      );
+    },
+  );
 });
