@@ -1,5 +1,6 @@
 import classnames from "classnames";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, LazyMotion, domAnimation } from "motion/react";
+import { div as MotionDiv } from "motion/react-m";
 import React, { useEffect, useRef, useState } from "react";
 
 import "./work-card.css";
@@ -76,66 +77,67 @@ export const WorkCardTile: React.FC<WorkCardProps> = ({
        what made them cross each other and escape the wrapper. All movement
        here is in-flow (CSS flex transitions driven by the grid's phase
        classes), so cards can only slide along their row. */
-    <li
-      className={classnames("work-card", stateClass)}
-      data-work-card={card.id}
-      data-testid="work-card"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      <button
-        type="button"
-        className="work-card_face"
-        onClick={onToggle}
-        aria-expanded={isExpanded}
-        aria-label={
-          isExpanded
-            ? `Collapse ${card.eyebrow} card`
-            : `Expand ${card.eyebrow} card`
-        }
+    <LazyMotion features={domAnimation} strict>
+      <li
+        className={classnames("work-card", stateClass)}
+        data-work-card={card.id}
+        data-testid="work-card"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
       >
-        <div
-          className={classnames("work-card_media", {
-            "is-pending": card.images.length === 0,
-          })}
+        <button
+          type="button"
+          className="work-card_face"
+          onClick={onToggle}
+          aria-expanded={isExpanded}
+          aria-label={
+            isExpanded
+              ? `Collapse ${card.eyebrow} card`
+              : `Expand ${card.eyebrow} card`
+          }
         >
-          {card.images.map((image, idx) => (
-            <img
-              key={image.src}
-              src={image.src}
-              alt={image.alt}
-              aria-hidden={idx !== imageIdx}
-              className={classnames("work-card_img", {
-                "is-visible": idx === imageIdx,
-              })}
-            />
-          ))}
-        </div>
-        <div className="work-card_content">
-          <p className="work-card_eyebrow">{card.eyebrow}</p>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={frameIdx}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.3, ease: "easeOut" }}
-            >
-              {/* Rendered even when empty (Signal frame): the kind row keeps
+          <div
+            className={classnames("work-card_media", {
+              "is-pending": card.images.length === 0,
+            })}
+          >
+            {card.images.map((image, idx) => (
+              <img
+                key={image.src}
+                src={image.src}
+                alt={image.alt}
+                aria-hidden={idx !== imageIdx}
+                className={classnames("work-card_img", {
+                  "is-visible": idx === imageIdx,
+                })}
+              />
+            ))}
+          </div>
+          <div className="work-card_content">
+            <p className="work-card_eyebrow">{card.eyebrow}</p>
+            <AnimatePresence mode="wait" initial={false}>
+              <MotionDiv
+                key={frameIdx}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.3, ease: "easeOut" }}
+              >
+                {/* Rendered even when empty (Signal frame): the kind row keeps
                   its one-line slot so the headline never jumps between
                   frames — the CSS reserves its height either way. */}
-              <p className="work-card_kind">{frame.kind ?? ""}</p>
-              <h2 className="work-card_headline">
-                {renderInlineMarkdown(frame.text)}
-              </h2>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </button>
+                <p className="work-card_kind">{frame.kind ?? ""}</p>
+                <h2 className="work-card_headline">
+                  {renderInlineMarkdown(frame.text)}
+                </h2>
+              </MotionDiv>
+            </AnimatePresence>
+          </div>
+        </button>
 
-      <AnimatePresence initial={false} onExitComplete={onBodyExitComplete}>
-        {showBody ? (
-          /* Height and opacity are split across two nested elements rather
+        <AnimatePresence initial={false} onExitComplete={onBodyExitComplete}>
+          {showBody ? (
+            /* Height and opacity are split across two nested elements rather
              than animated together on one: a single element fading and
              shrinking at the same time lets the text reflow/squeeze into an
              ever-smaller box WHILE still visible, which reads as the content
@@ -144,70 +146,71 @@ export const WorkCardTile: React.FC<WorkCardProps> = ({
              (faster, 150ms) so the content is already fully invisible well
              before the box has shrunk much — nothing visible is ever
              reflowing. */
-          <motion.div
-            className="work-card_body"
-            initial={{ height: 0 }}
-            animate={{ height: "auto" }}
-            exit={{ height: 0 }}
-            transition={{ duration: 0.3, ease: "easeInOut" }}
-          >
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.15, ease: "easeInOut" }}
+            <MotionDiv
+              className="work-card_body"
+              initial={{ height: 0 }}
+              animate={{ height: "auto" }}
+              exit={{ height: 0 }}
+              transition={{ duration: 0.3, ease: "easeInOut" }}
             >
-              {card.blocks.map((block) => (
-                <section key={block.kind} className="work-card_block">
-                  <h3 className="work-card_block-kind">{block.kind}</h3>
-                  <p className="work-card_block-text">
-                    {renderInlineMarkdown(block.expanded)}
-                  </p>
-                </section>
-              ))}
-              <p className="work-card_meta">{card.meta}</p>
-              {card.link ? (
-                <a
-                  className="work-card_link"
-                  href={card.link.href}
-                  {...(card.link.href.startsWith("/")
-                    ? {}
-                    : { target: "_blank", rel: "noopener noreferrer" })}
-                >
-                  {card.link.label}
-                </a>
-              ) : null}
-              {card.references?.length ? (
-                <ul className="work-card_diagrams">
-                  {card.references.map((reference) => (
-                    <li key={reference.href}>
-                      <a
-                        className="work-card_link"
-                        href={reference.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {reference.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {card.diagrams?.length ? (
-                <ul className="work-card_diagrams">
-                  {card.diagrams.map((diagram) => (
-                    <li key={diagram.href}>
-                      <a className="work-card_link" href={diagram.href}>
-                        {diagram.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-    </li>
+              <MotionDiv
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15, ease: "easeInOut" }}
+              >
+                {card.blocks.map((block) => (
+                  <section key={block.kind} className="work-card_block">
+                    <h3 className="work-card_block-kind">{block.kind}</h3>
+                    <p className="work-card_block-text">
+                      {renderInlineMarkdown(block.expanded)}
+                    </p>
+                  </section>
+                ))}
+                <p className="work-card_meta">{card.meta}</p>
+                {card.link ? (
+                  <a
+                    className="work-card_link"
+                    href={card.link.href}
+                    {...(card.link.href.startsWith("/")
+                      ? {}
+                      : { target: "_blank", rel: "noopener noreferrer" })}
+                  >
+                    {card.link.label}
+                  </a>
+                ) : null}
+                {card.references?.length ? (
+                  <ul className="work-card_diagrams">
+                    {card.references.map((reference) => (
+                      <li key={reference.href}>
+                        <a
+                          className="work-card_link"
+                          href={reference.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {reference.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {card.diagrams?.length ? (
+                  <ul className="work-card_diagrams">
+                    {card.diagrams.map((diagram) => (
+                      <li key={diagram.href}>
+                        <a className="work-card_link" href={diagram.href}>
+                          {diagram.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </MotionDiv>
+            </MotionDiv>
+          ) : null}
+        </AnimatePresence>
+      </li>
+    </LazyMotion>
   );
 };

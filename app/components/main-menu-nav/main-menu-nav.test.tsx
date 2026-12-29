@@ -30,8 +30,8 @@ vi.mock("react-router", () => ({
   ),
 }));
 
-vi.mock("animatea", () => ({
-  HamburgerIcon: ({ isOpen, onClick, className }: HamburgerIconMockProps) => (
+vi.mock("./hamburger-icon", () => ({
+  default: ({ isOpen, onClick, className }: HamburgerIconMockProps) => (
     <button
       type="button"
       data-testid="menu-toggle"

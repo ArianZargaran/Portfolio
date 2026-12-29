@@ -1,9 +1,15 @@
-import { HamburgerIcon as MainMenuToggle } from "animatea";
 import classnames from "classnames";
-import { AnimatePresence, motion, Variants } from "motion/react";
+import {
+  AnimatePresence,
+  LazyMotion,
+  domAnimation,
+  type Variants,
+} from "motion/react";
+import { li as MotionLi, nav as MotionNav } from "motion/react-m";
 import React, { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 
+import MainMenuToggle from "./hamburger-icon";
 import { MainMenuNavItem, Option } from "./main-menu-nav-item";
 import styles from "./main-menu-nav.module.css";
 
@@ -74,7 +80,7 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
   };
 
   return (
-    <>
+    <LazyMotion features={domAnimation} strict>
       <MainMenuToggle
         className={classnames(
           {
@@ -95,7 +101,7 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
       />
       <AnimatePresence mode="wait" initial={false}>
         {isOpen ? (
-          <motion.nav
+          <MotionNav
             initial="hidden"
             animate="visible"
             exit="hidden"
@@ -104,7 +110,7 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
           >
             <ul className={styles["main-menu_ul"]}>
               {options.map(({ id, option, caption, href, theme }) => (
-                <motion.li
+                <MotionLi
                   onHoverStart={() => setHoveredItemId(id)}
                   onHoverEnd={() => setHoveredItemId(undefined)}
                   style={{ "--options-length": options.length }}
@@ -119,13 +125,13 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
                     href={href}
                     isHovered={hoveredItemId === id}
                   />
-                </motion.li>
+                </MotionLi>
               ))}
             </ul>
-          </motion.nav>
+          </MotionNav>
         ) : null}
       </AnimatePresence>
-    </>
+    </LazyMotion>
   );
 };
 
