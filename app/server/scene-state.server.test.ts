@@ -58,14 +58,16 @@ describe("resolveScene", () => {
       weather: "cloudy",
       sceneId: "home-office.desk.coding.golden-hour.cloudy.v1",
     });
-    // Dusk (18:57-19:42): the dusk default stays pinned clear.
+    // Dusk (18:57-19:42): the dusk default follows live weather too
+    // (Ari t1172s7044, Dec 29).
     const s = await resolveScene(chi(13, 19, 10), d);
     expect(s).toMatchObject({
       source: "default",
       time: "dusk",
-      sceneId: DEFAULT_SCENES.dusk,
-      weather: "clear",
+      sceneId: "home-office.desk.coding.dusk.cloudy.v3.2",
+      weather: "cloudy",
     });
+    expect(DEFAULT_SCENES.dusk).toBe("home-office.desk.coding.dusk.*.v3.2");
     const m = await resolveScene(chi(13, 9), d);
     expect(m).toMatchObject({
       source: "default",
@@ -86,6 +88,42 @@ describe("resolveScene", () => {
       time: "golden-hour",
       weather: "clear",
       sceneId: "home-office.desk.coding.golden-hour.clear.v1",
+    });
+  });
+
+  it.each(["clear", "cloudy", "rain", "storm", "snow", "fog"] as const)(
+    "dusk: empty calendar follows live weather %s",
+    async (w) => {
+      const { d } = deps({ weather: vi.fn(async () => w) });
+      expect(await resolveScene(chi(13, 19, 10), d)).toMatchObject({
+        source: "default",
+        time: "dusk",
+        weather: w,
+        sceneId: `home-office.desk.coding.dusk.${w}.v3.2`,
+      });
+    },
+  );
+
+  it("dusk: empty calendar with a weather outage -> default clear", async () => {
+    const { d } = deps({
+      weather: vi.fn(async () => {
+        throw new Error("down");
+      }),
+    });
+    expect(await resolveScene(chi(13, 19, 10), d)).toMatchObject({
+      source: "default",
+      time: "dusk",
+      weather: "clear",
+      sceneId: "home-office.desk.coding.dusk.clear.v3.2",
+    });
+  });
+
+  it("dusk: empty calendar when the weather service returns nothing -> clear", async () => {
+    const { d } = deps({ weather: vi.fn(async () => null) });
+    expect(await resolveScene(chi(13, 19, 10), d)).toMatchObject({
+      time: "dusk",
+      weather: "clear",
+      sceneId: "home-office.desk.coding.dusk.clear.v3.2",
     });
   });
 

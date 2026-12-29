@@ -135,8 +135,8 @@ describe("what an empty calendar resolves to (docs/hero-player.md)", () => {
         noon: "home-office.kitchen.eating.noon.rain.v1",
         afternoon: "home-office.desk.designing.afternoon.rain.v1",
         "golden-hour": "home-office.desk.coding.golden-hour.rain.v1",
-        // The dusk default pins clear (no live weather).
-        dusk: "home-office.desk.coding.dusk.clear.v3.2",
+        // The dusk default follows live weather (Ari t1172s7044).
+        dusk: "home-office.desk.coding.dusk.rain.v3.2",
         night: "home-office.couch.resting.night.rain.v1",
       };
       expect(state).toMatchObject({
@@ -490,6 +490,26 @@ describe("review S2-2: the hero's latency budget on the document request", () =>
     expect(
       await resolveHeroScene({ now: () => at(12, 30), deps: () => d, env: {} }),
     ).toEqual({ pack: REAL.noon, weather: "clear" });
+  });
+
+  it("dusk follows live weather like the other phases; the dusk pack is kept (Ari t1172s7044)", async () => {
+    noNet();
+    for (const w of ["clear", "cloudy", "rain", "storm", "snow", "fog"] as const) {
+      const d = emptyCalendarDeps(async () => w);
+      expect(
+        await resolveHeroScene({ now: () => at(17, 30), deps: () => d, env: {} }),
+      ).toEqual({ pack: DUSK_ID, weather: w });
+    }
+  });
+
+  it("dusk with a failing weather lookup -> dusk pack, clear weather", async () => {
+    noNet();
+    const d = emptyCalendarDeps(async () => {
+      throw new Error("open-meteo down");
+    });
+    expect(
+      await resolveHeroScene({ now: () => at(17, 30), deps: () => d, env: {} }),
+    ).toEqual({ pack: DUSK_ID, weather: "clear" });
   });
 
   it("HERO_WEATHER_PIN (test/e2e only) forces the weather; an unknown value is ignored", async () => {

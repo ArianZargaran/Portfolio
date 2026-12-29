@@ -62,7 +62,7 @@ The policy is one constant, **`HERO_DESK_FALLBACK`** in `app/scene/hero-packs.ts
 | noon         | `home-office.kitchen.eating.noon.<weather>.v1`             | `desk-coding-noon-any` (desk fallback)       | **the noon desk pack** (desk fallback)      | dusk        |
 | afternoon    | `home-office.desk.designing.afternoon.<weather>.v1`        | `desk-coding-afternoon-any` (desk fallback)  | **the afternoon desk pack** (desk fallback) | dusk        |
 | golden-hour  | `home-office.desk.coding.golden-hour.<weather>.v1`         | `desk-coding-golden-hour-any` (exact)        | **the golden-hour desk pack** (exact)       | dusk        |
-| dusk         | `home-office.desk.coding.dusk.clear.v3.2` (weather pinned) | `desk-coding-dusk-clear` (dusk, with motion) | dusk (the dusk pack is the dusk desk pack)  | dusk        |
+| dusk         | `home-office.desk.coding.dusk.<weather>.v3.2` (live weather since Ari t1172s7044) | `desk-coding-dusk-clear` (dusk, with motion) | dusk (the dusk pack is the dusk desk pack)  | dusk        |
 | night        | `home-office.couch.resting.night.<weather>.v1`             | `desk-coding-night-any` (desk fallback)      | **the night desk pack** (desk fallback)     | dusk        |
 
 "Desk pack" means a `home-office.desk.coding` pack for that phase whose weather matches (or is `"*"`). A kitchen, window, couch or designing pack, once painted, wins over the desk pack (exact match). This resolves review S2 for the existing slots without changing their `DEFAULT_SCENES` entries: those empty-calendar scene IDs are unchanged, only the hero's choice of painting differs. `DEFAULT_SCENES` only gains the new golden-hour slot (Ari card t1051s5828; the PM updates `graph.yaml`).

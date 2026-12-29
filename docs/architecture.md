@@ -195,7 +195,7 @@ Used for an empty slot, an unparseable event or a calendar outage. Weather is st
 | noon | `home-office.kitchen.eating.noon.<weather>.v1` | no |
 | afternoon | `home-office.desk.designing.afternoon.<weather>.v1` | no |
 | golden-hour | `home-office.desk.coding.golden-hour.<weather>.v1` | yes |
-| dusk | `home-office.desk.coding.dusk.clear.v3.2` | **yes (approved baseline)** |
+| dusk | `home-office.desk.coding.dusk.<weather>.v3.2` (live weather since Ari t1172s7044, Dec 29) | **yes (approved baseline)** |
 | night | `home-office.couch.resting.night.<weather>.v1` | no |
 The laptop hero shows the exact pack, then the same-phase desk pack, then dusk (see What ships below). Tablet and mobile keep the approved v3.2 collages; the time-of-day tint from `scene.config.json` `timeOfDay` (dawn/day/dusk/night) is not built yet. Resolution order (planned, with the tint): exact scene → same base/spot/activity with any time/weather art + tint → v3.2 + tint.
 

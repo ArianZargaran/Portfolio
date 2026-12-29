@@ -33,9 +33,11 @@ export const DEFAULT_SCENES: Record<TimeOfDay, string> = {
   noon: "home-office.kitchen.eating.noon.*.v1",
   afternoon: "home-office.desk.designing.afternoon.*.v1",
   // Ari t1051s5828: desk/coding like morning, so the golden-hour pack is
-  // the exact match; weather follows live weather (dusk stays pinned clear).
+  // the exact match; weather follows live weather.
   "golden-hour": "home-office.desk.coding.golden-hour.*.v1",
-  dusk: "home-office.desk.coding.dusk.clear.v3.2",
+  // Ari t1172s7044 (Dec 29): dusk follows live weather like the other six
+  // slots; a weather outage falls back to clear (DEFAULT_WEATHER).
+  dusk: "home-office.desk.coding.dusk.*.v3.2",
   night: "home-office.couch.resting.night.*.v1",
 };
 
