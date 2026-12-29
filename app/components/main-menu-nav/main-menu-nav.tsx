@@ -154,16 +154,32 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
   const liveReducedMotion = () =>
     typeof window !== "undefined" ? getReducedMotion() : reducedMotion;
 
+  // The backdrop fades separately from the tiles. Only the backdrop is visible
+  // while it is translucent, so menu text and page text never appear together.
   const containerVariants: Variants = {
     hidden: () => ({
+      backgroundColor: "rgba(27, 22, 34, 0)",
       transition: {
+        when: "afterChildren",
+        backgroundColor: {
+          type: "tween",
+          ease: "linear",
+          duration: liveReducedMotion() ? 0.12 : 0.16,
+        },
         staggerChildren: liveReducedMotion() ? 0 : 0.08,
         staggerDirection: isWide ? 1 : -1,
       },
     }),
     visible: () => ({
+      backgroundColor: "rgba(27, 22, 34, 1)",
       transition: {
-        staggerChildren: liveReducedMotion() ? 0 : 0.08,
+        when: "beforeChildren",
+        backgroundColor: {
+          type: "tween",
+          ease: "easeOut",
+          duration: liveReducedMotion() ? 0.12 : 0.16,
+        },
+        staggerChildren: liveReducedMotion() ? 0 : 0.06,
         staggerDirection: isWide ? -1 : 1,
       },
     }),

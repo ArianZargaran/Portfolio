@@ -135,7 +135,13 @@ function finishRecording(reduced: boolean) {
       0,
     );
     for (const sample of recorder.samples) {
-      expect(sample.background).to.eq("rgb(27, 22, 34)");
+      if (sample.opacity > 0) {
+        expect(sample.background).to.eq("rgb(27, 22, 34)");
+      } else {
+        expect(sample.background).to.match(
+          /^rgba?\(27, 22, 34(?:, [\d.]+)?\)$/,
+        );
+      }
       expect(sample.navOpacity).to.eq(1);
       expect(sample.coversViewport).to.eq(true);
     }

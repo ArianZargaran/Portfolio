@@ -3,7 +3,7 @@
   inset: 0;
   z-index: var(--z-index_xl);
   overflow-x: clip;
-  /* Always opaque while mounted, including during every exit. */
+  /* Fades before the tiles appear and after they disappear. */
   background: #1b1622;
 }
 
