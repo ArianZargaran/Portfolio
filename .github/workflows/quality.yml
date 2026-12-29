@@ -111,6 +111,7 @@ jobs:
     env:
       PORT: 8811
       SCENE_CALENDAR_PROVIDER: none
+      HERO_WEATHER_PIN: clear
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -24,7 +24,12 @@ const run = (name, iso) =>
       ],
       {
         stdio: "inherit",
-        env: { ...process.env, PORT, FAKE_NOW: iso },
+        env: {
+          ...process.env,
+          PORT,
+          FAKE_NOW: iso,
+          HERO_WEATHER_PIN: process.env.HERO_WEATHER_PIN || "clear",
+        },
         shell: false,
       },
     );
