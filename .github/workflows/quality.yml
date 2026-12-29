@@ -78,6 +78,9 @@ jobs:
     name: Lighthouse CI
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HERO_WEATHER_PIN: clear
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -94,7 +97,7 @@ jobs:
           npm run start:e2e > preview.log 2>&1 &
           npx --no-install wait-on "$BASE_URL/healthcheck" --timeout 60000
       - name: Lighthouse CI
-        run: npx @lhci/cli@0.15.1 autorun
+        run: npx @lhci/cli@0.18.0 autorun
       - uses: actions/upload-artifact@v4
         if: always()
         with:
