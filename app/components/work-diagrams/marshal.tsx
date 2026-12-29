@@ -217,7 +217,13 @@ export const MarshalRef: React.FC = () => (
         versioned. A real slice of it, read live from Marshal&apos;s own status
         page:
       </p>
-      <div className="work-diagram_rtable-wrap">
+      <div
+        className="work-diagram_rtable-wrap"
+        role="region"
+        aria-label="Design and code status roadmap"
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users need to scroll this overflowing table
+        tabIndex={0}
+      >
         <table className="work-diagram_rtable">
           <thead>
             <tr>
