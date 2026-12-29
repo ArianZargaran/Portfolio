@@ -2,11 +2,22 @@ import type { IconProps } from "../index";
 
 import styles from "./isotype.module.css";
 
-export const Isotype: React.FC<IconProps> = (props) => {
+const VIEWBOX_WIDTH = 1144.28;
+const VIEWBOX_HEIGHT = 1182.03;
+
+export const Isotype = (props: IconProps) => {
+  const { width = 615.972, height, ...rest } = props;
+  const numericWidth = typeof width === "number" ? width : undefined;
+  const resolvedHeight =
+    height === "auto" || height === undefined
+      ? numericWidth !== undefined
+        ? Number(((numericWidth * VIEWBOX_HEIGHT) / VIEWBOX_WIDTH).toFixed(2))
+        : 636.295
+      : height;
   return (
     <svg
-      width={615.972}
-      height={636.295}
+      width={width === "auto" ? undefined : width}
+      height={resolvedHeight}
       style={{
         shapeRendering: "geometricPrecision",
         textRendering: "geometricPrecision",
@@ -14,7 +25,7 @@ export const Isotype: React.FC<IconProps> = (props) => {
         clipRule: "evenodd",
       }}
       viewBox="0 0 1144.28 1182.03"
-      {...props}
+      {...rest}
     >
       <path
         className={styles.path}
