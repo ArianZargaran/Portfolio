@@ -1,13 +1,8 @@
 import classnames from "classnames";
-import {
-  AnimatePresence,
-  LazyMotion,
-  domAnimation,
-  type Variants,
-} from "motion/react";
-import { li as MotionLi, nav as MotionNav } from "motion/react-m";
+import { LazyMotion, domAnimation } from "motion/react";
 import React, {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -17,6 +12,11 @@ import { useLocation } from "react-router";
 import MainMenuToggle from "./hamburger-icon";
 import { MainMenuNavItem, Option } from "./main-menu-nav-item";
 import styles from "./main-menu-nav.module.css";
+import {
+  animateMenu,
+  createMenuAnimation,
+  type MenuAnimation,
+} from "./menu-animation";
 
 export interface MainMenuProps {
   options: Option[];
@@ -31,17 +31,12 @@ const subscribeReducedMotion = (notify: () => void) => {
 const getReducedMotion = () => window.matchMedia(REDUCED_MOTION).matches;
 const getServerReducedMotion = () => false;
 
-const reducedFade = { type: "tween", ease: "linear", duration: 0.12 } as const;
-// Keep position keys in both modes: removing them makes Motion animate the
-// tiles back toward their initial off-screen position when the preference changes.
-const reducedItemTransition = {
-  ...reducedFade,
-  x: { duration: 0 },
-  y: { duration: 0 },
-} as const;
 const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
+  const [present, setPresent] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLElement>(null);
+  const animationRef = useRef<MenuAnimation | null>(null);
   const [hoveredItemId, setHoveredItemId] = useState<string | undefined>(
     undefined,
   );
@@ -50,7 +45,6 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
     getReducedMotion,
     getServerReducedMotion,
   );
-  const [isWide, setIsWide] = useState<boolean>(false);
 
   const location = useLocation();
   const data = location.state;
@@ -141,88 +135,31 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
     };
   }, [isOpen]);
 
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 992px)");
-    const update = () => setIsWide(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
-
-  // Resolve at animation time: AnimatePresence can retain an exiting menu
-  // from an earlier render, and the preference may have changed since then.
-  const liveReducedMotion = () =>
-    typeof window !== "undefined" ? getReducedMotion() : reducedMotion;
-
-  // The backdrop fades separately from the tiles. Only the backdrop is visible
-  // while it is translucent, so menu text and page text never appear together.
-  const containerVariants: Variants = {
-    hidden: () => ({
-      backgroundColor: "rgba(27, 22, 34, 0)",
-      transition: {
-        when: "afterChildren",
-        backgroundColor: {
-          type: "tween",
-          ease: "linear",
-          duration: liveReducedMotion() ? 0.12 : 0.16,
-        },
-        staggerChildren: liveReducedMotion() ? 0 : 0.08,
-        staggerDirection: isWide ? 1 : -1,
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!menu) {
+      animationRef.current = null;
+      return;
+    }
+    if (!animationRef.current || animationRef.current.menu !== menu) {
+      animationRef.current = createMenuAnimation(
+        menu,
+        window.matchMedia("(min-width: 992px)").matches,
+        getReducedMotion(),
+      );
+    }
+    return animateMenu(animationRef.current, isOpen, {
+      reduced: getReducedMotion,
+      wide: () => window.matchMedia("(min-width: 992px)").matches,
+      onClosed: () => {
+        animationRef.current = null;
+        setPresent(false);
       },
-    }),
-    visible: () => ({
-      backgroundColor: "rgba(27, 22, 34, 1)",
-      transition: {
-        when: "beforeChildren",
-        backgroundColor: {
-          type: "tween",
-          ease: "easeOut",
-          duration: liveReducedMotion() ? 0.12 : 0.16,
-        },
-        staggerChildren: liveReducedMotion() ? 0 : 0.06,
-        staggerDirection: isWide ? -1 : 1,
-      },
-    }),
-  };
+    });
+  }, [isOpen]);
 
-  const itemVariants: Variants = {
-    hidden: () =>
-      liveReducedMotion()
-        ? {
-            opacity: 0,
-            x: 0,
-            y: 0,
-            transition: reducedItemTransition,
-          }
-        : {
-            opacity: 0,
-            x: isWide ? 100 : 0,
-            y: isWide ? 0 : -100,
-            transition: {
-              type: "tween",
-              ease: "easeIn",
-              duration: 0.3,
-            },
-          },
-    visible: () =>
-      liveReducedMotion()
-        ? {
-            opacity: 1,
-            x: 0,
-            y: 0,
-            transition: reducedItemTransition,
-          }
-        : {
-            opacity: 1,
-            x: 0,
-            y: 0,
-            transition: {
-              type: "tween",
-              ease: "easeOut",
-              duration: 0.35,
-            },
-          },
-  };
+  // Morph the X back while the tiles are leaving, over the same duration.
+  const exitDuration = (300 + 80 * Math.max(0, options.length - 1)) / 1000;
 
   return (
     <LazyMotion features={domAnimation} strict>
@@ -244,52 +181,59 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
         aria-label={isOpen ? "Close menu" : "Open menu"}
         aria-expanded={isOpen}
         aria-controls={isOpen ? "main-menu" : undefined}
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => {
+          if (!isOpen) {
+            setPresent(true);
+          }
+          setIsOpen(!isOpen);
+        }}
       >
         <MainMenuToggle
           reducedMotion={reducedMotion}
           className={styles["main-menu_icon"]}
           isOpen={isOpen}
+          transition={
+            isOpen
+              ? undefined
+              : { type: "tween", ease: "easeInOut", duration: exitDuration }
+          }
           aria-hidden="true"
           focusable="false"
           height={48}
           width={64}
         />
       </button>
-      <AnimatePresence mode="wait" initial={false}>
-        {isOpen ? (
-          <MotionNav
-            id="main-menu"
-            aria-label="Main menu"
-            initial="hidden"
-            animate="visible"
-            exit="hidden"
-            variants={containerVariants}
-            className={styles["main-menu_nav"]}
-          >
-            <ul className={styles["main-menu_ul"]}>
-              {options.map(({ id, option, caption, href, theme }) => (
-                <MotionLi
-                  onHoverStart={() => setHoveredItemId(id)}
-                  onHoverEnd={() => setHoveredItemId(undefined)}
-                  style={{ "--options-length": options.length }}
-                  variants={itemVariants}
-                  className={classnames(styles["main-menu_nav-item"], theme)}
-                  key={id}
-                >
-                  <MainMenuNavItem
-                    id={id}
-                    option={option}
-                    caption={caption}
-                    href={href}
-                    isHovered={hoveredItemId === id}
-                  />
-                </MotionLi>
-              ))}
-            </ul>
-          </MotionNav>
-        ) : null}
-      </AnimatePresence>
+      {isOpen || present ? (
+        <nav
+          ref={menuRef}
+          id="main-menu"
+          aria-label="Main menu"
+          style={{ backgroundColor: "rgba(27, 22, 34, 0)" }}
+          className={styles["main-menu_nav"]}
+        >
+          <ul className={styles["main-menu_ul"]}>
+            {options.map(({ id, option, caption, href, theme }) => (
+              <li
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== "touch") setHoveredItemId(id);
+                }}
+                onPointerLeave={() => setHoveredItemId(undefined)}
+                style={{ "--options-length": options.length, opacity: 0 }}
+                className={classnames(styles["main-menu_nav-item"], theme)}
+                key={id}
+              >
+                <MainMenuNavItem
+                  id={id}
+                  option={option}
+                  caption={caption}
+                  href={href}
+                  isHovered={hoveredItemId === id}
+                />
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
     </LazyMotion>
   );
 };

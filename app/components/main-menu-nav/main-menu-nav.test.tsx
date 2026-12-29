@@ -1,4 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -19,6 +26,7 @@ interface HamburgerIconMockProps {
   isOpen: boolean;
   reducedMotion?: boolean;
   className?: string;
+  transition?: { duration?: number };
 }
 
 vi.mock("react-router", () => ({
@@ -31,10 +39,16 @@ vi.mock("react-router", () => ({
 }));
 
 vi.mock("./hamburger-icon", () => ({
-  default: ({ isOpen, reducedMotion, className }: HamburgerIconMockProps) => (
+  default: ({
+    isOpen,
+    reducedMotion,
+    className,
+    transition,
+  }: HamburgerIconMockProps) => (
     <svg
       data-testid="menu-icon"
       data-open={isOpen}
+      data-duration={transition?.duration}
       data-reduced={Boolean(reducedMotion)}
       aria-hidden="true"
       className={className}
@@ -220,7 +234,9 @@ describe("MainMenuNav", () => {
     alreadyInert.setAttribute("inert", "");
     document.body.append(background, alreadyInert);
     try {
-      const { container, unmount } = render(<MainMenuNav options={fakeOptions} />);
+      const { container, unmount } = render(
+        <MainMenuNav options={fakeOptions} />,
+      );
       const toggle = screen.getByRole("button", { name: "Open menu" });
       fireEvent.click(toggle);
 
@@ -247,5 +263,159 @@ describe("MainMenuNav", () => {
       background.remove();
       alreadyInert.remove();
     }
+  });
+});
+
+describe("MainMenuNav interruption", () => {
+  let now = 0;
+  let next = 0;
+  let queue = new Map<number, FrameRequestCallback>();
+
+  beforeEach(() => {
+    now = 0;
+    next = 0;
+    queue = new Map();
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      next++;
+      queue.set(next, cb);
+      return next;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => {
+      queue.delete(id);
+    });
+  });
+
+  function setup(reduced: boolean) {
+    const preference = { reduced };
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      value: vi.fn((query: string) => ({
+        matches:
+          query === "(prefers-reduced-motion: reduce)" && preference.reduced,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    });
+    render(<MainMenuNav options={fakeOptions} />);
+    const toggle = screen.getByRole("button", { name: "Open menu" });
+
+    function state() {
+      const menu = screen.queryByRole("navigation", { name: "Main menu" });
+      if (!menu) return { mounted: false, alpha: 0, visible: 0, full: false };
+      const bg = menu.style.backgroundColor;
+      const alpha = bg.startsWith("rgba")
+        ? Number(bg.split(",")[3].replace(")", ""))
+        : 1;
+      const items = within(menu).getAllByRole("listitem");
+      return {
+        mounted: true,
+        alpha,
+        visible: items.filter((item) => Number(item.style.opacity) > 0).length,
+        full: items.every((item) => Number(item.style.opacity) === 1),
+      };
+    }
+    const samples: ReturnType<typeof state>[] = [];
+    function advance(
+      ms: number,
+      stop?: (s: ReturnType<typeof state>) => boolean,
+    ) {
+      for (let elapsed = 0; elapsed < ms; elapsed += 1000 / 60) {
+        now += 1000 / 60;
+        const callbacks = [...queue.values()];
+        queue.clear();
+        act(() => {
+          callbacks.forEach((cb) => cb(now));
+        });
+        const s = state();
+        samples.push(s);
+        if (stop?.(s)) return;
+      }
+    }
+    return { toggle, state, samples, advance, preference };
+  }
+
+  it.each([false, true])(
+    "keeps menu text hidden until the backdrop is opaque after interruptions (reduced: %s)",
+    (reduced) => {
+      const { toggle, state, samples, advance } = setup(reduced);
+      const translucent = (s: ReturnType<typeof state>) =>
+        s.alpha > 0.2 && s.alpha < 0.8;
+
+      fireEvent.click(toggle);
+      advance(500, translucent);
+      expect(state().alpha).toBeGreaterThan(0.2);
+      expect(state().alpha).toBeLessThan(1);
+
+      // Close during the entrance fade.
+      fireEvent.click(toggle);
+      advance(500);
+      expect(state().mounted).toBe(false);
+
+      fireEvent.click(toggle);
+      advance(1500);
+      expect(state().full).toBe(true);
+
+      // Reopen during the exit fade.
+      fireEvent.click(toggle);
+      advance(1500, translucent);
+      expect(state().mounted).toBe(true);
+      expect(state().alpha).toBeGreaterThan(0.2);
+      expect(state().alpha).toBeLessThan(1);
+      fireEvent.click(toggle);
+      const before = samples.length;
+      advance(1500);
+      const reopened = samples.slice(before);
+      expect(
+        reopened.some((s) => s.alpha > 0 && s.alpha < 1 && s.visible === 0),
+      ).toBe(true);
+      expect(state().alpha).toBe(1);
+      expect(state().full).toBe(true);
+
+      // Rapid repeated toggles still settle in the requested state.
+      fireEvent.click(toggle);
+      advance(50);
+      fireEvent.click(toggle);
+      advance(50);
+      fireEvent.click(toggle);
+      advance(2000);
+      expect(state().mounted).toBe(false);
+      expect(samples.filter((s) => s.visible > 0 && s.alpha < 1)).toEqual([]);
+    },
+  );
+
+  it("morphs the icon while the tiles leave and reads reduced motion live", () => {
+    const { toggle, state, advance, preference } = setup(false);
+    fireEvent.click(toggle);
+    advance(1500);
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByTestId("menu-icon")).toHaveAttribute(
+      "data-open",
+      "false",
+    );
+    // Three tiles: 300 ms each, staggered by 80 ms.
+    expect(screen.getByTestId("menu-icon")).toHaveAttribute(
+      "data-duration",
+      "0.46",
+    );
+    advance(100);
+    expect(state().visible).toBeGreaterThan(0);
+    fireEvent.click(toggle);
+    advance(1500);
+    expect(state().full).toBe(true);
+
+    preference.reduced = true;
+    fireEvent.click(toggle);
+    advance(50);
+    expect(state().visible).toBeGreaterThan(0);
+    expect(screen.getByTestId("menu-icon")).toHaveAttribute(
+      "data-reduced",
+      "true",
+    );
+    for (const item of screen.getAllByRole("listitem")) {
+      expect(item).toHaveStyle({ transform: "none" });
+    }
+    advance(400);
+    expect(state().mounted).toBe(false);
   });
 });
