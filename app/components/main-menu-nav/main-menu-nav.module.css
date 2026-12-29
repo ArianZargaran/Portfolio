@@ -253,3 +253,7 @@
 .main-menu_nav-item:global(.contact) h3 {
   color: color-mix(in srgb, var(--color_redline-200) 50%, var(--color_anti-flash-100));
 }
+
+.main-menu_toggle {
+  -webkit-tap-highlight-color: transparent;
+}
