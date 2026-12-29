@@ -146,7 +146,7 @@
 }
 
 .main-menu_nav-item:global(.podcast) {
-  --theme_bg: var(--color_grey-blue-leaf-700);
+  --theme_bg: var(--color_anti-flash-600);
   --theme_text: var(--color_anti-flash-200);
 }
 
@@ -243,4 +243,9 @@
   width: max(100%, 44px);
   height: max(100%, 44px);
   transform: translate(-50%, -50%);
+}
+
+/* Slightly lighter Contact caption, above 6:1, without changing its red tile. */
+.main-menu_nav-item:global(.contact) h3 {
+  color: color-mix(in srgb, var(--color_redline-200) 50%, var(--color_anti-flash-100));
 }
