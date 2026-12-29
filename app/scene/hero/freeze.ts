@@ -212,7 +212,7 @@ export function resetHeroFreezeForTests(): void {
 /** Esc must not steal the key from an open dialog, menu or popup. */
 export function overlayOpen(doc: Document): boolean {
   return !!doc.querySelector(
-    "dialog[open], [aria-modal='true'], [role='menu']:not([hidden]), [role='listbox']:not([hidden]), [aria-expanded='true']",
+    "dialog[open], [aria-modal='true'], [role='menu']:not([hidden]), [role='listbox']:not([hidden]), [aria-expanded='true'], .hh[data-nb^='o']",
   );
 }
 

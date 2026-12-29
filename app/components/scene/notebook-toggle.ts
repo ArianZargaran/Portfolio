@@ -23,23 +23,27 @@ export function bindNotebookToggle(hh: HTMLElement) {
   const closedLabel = label?.textContent ?? "";
   const laptop = window.matchMedia(LAPTOP);
   let state = "";
+  const setAria = () => {
+    // Once open, activating the notebook navigates to /articles.
+    if (state === "open") link.removeAttribute("aria-expanded");
+    else link.setAttribute("aria-expanded", String(state === "opening"));
+    if (laptop.matches)
+      link.setAttribute(
+        "aria-label",
+        state === "open" ? "Read articles" : "Open notebook on the desk",
+      );
+    else link.removeAttribute("aria-label");
+  };
   const set = (s: string) => {
     state = s;
     if (s) hh.setAttribute("data-nb", s);
     else hh.removeAttribute("data-nb");
-    link.setAttribute("aria-expanded", String(s === "opening" || s === "open"));
+    setAria();
     if (label) label.textContent = s === "open" ? OPEN_LABEL : closedLabel;
   };
   const sync = () => {
-    if (laptop.matches) {
-      link.setAttribute(
-        "aria-expanded",
-        String(state === "opening" || state === "open"),
-      );
-    } else {
-      link.removeAttribute("aria-expanded");
-      set("");
-    }
+    if (laptop.matches) setAria();
+    else set("");
   };
   const ready = () => hh.setAttribute("data-nb-ready", "");
   const still = () =>
@@ -128,6 +132,7 @@ export function bindNotebookToggle(hh: HTMLElement) {
     document.removeEventListener("pointerdown", onOutside);
     hh.removeEventListener("animationend", onEnd);
     link.removeAttribute("aria-expanded");
+    link.removeAttribute("aria-label");
     if (label) label.textContent = closedLabel;
   };
 }

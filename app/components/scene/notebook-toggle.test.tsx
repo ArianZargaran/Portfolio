@@ -3,6 +3,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 
+import { overlayOpen } from "~/scene/hero/freeze";
+
 import { SceneShell } from "./scene-shell";
 
 function mockMedia(laptop: boolean, reduced = false) {
@@ -80,7 +82,7 @@ describe("notebook click toggle + Articles entry (laptop)", () => {
     endSeq(hh);
     expect(hh).toHaveAttribute("data-nb", "open");
     expect(link).toHaveTextContent("Read articles →");
-    expect(link).toHaveAccessibleName("Read articles →");
+    expect(link).toHaveAccessibleName("Read articles");
     fireEvent.pointerLeave(link);
     fireEvent.mouseOut(link);
     expect(hh).toHaveAttribute("data-nb", "open");
@@ -176,7 +178,7 @@ describe("notebook click toggle + Articles entry (laptop)", () => {
     fireEvent.click(link, { detail: 0 }); // Enter on a link fires a click
     endSeq(hh);
     expect(hh).toHaveAttribute("data-nb", "open");
-    expect(link).toHaveAttribute("aria-expanded", "true");
+    expect(link).not.toHaveAttribute("aria-expanded");
     fireEvent.click(link, { detail: 0 });
     expect(
       await screen.findByRole("heading", { name: "Articles" }),
@@ -224,9 +226,49 @@ describe("notebook click toggle + Articles entry (laptop)", () => {
     expect(hh).not.toHaveAttribute("data-nb");
   });
 
+  it.each([false, true])(
+    "ARIA: closed notebook opens on the desk; open notebook is a plain Articles link (reduced motion: %s)",
+    async (reduced) => {
+      mockMedia(true, reduced);
+      const { link, hh } = await mount();
+      const closed = () => {
+        expect(
+          screen.getByRole("link", { name: "Open notebook on the desk" }),
+        ).toBe(link);
+        expect(link).toHaveAttribute("aria-expanded", "false");
+        expect(link).toHaveTextContent("Notebook");
+      };
+      const opened = () => {
+        expect(hh).toHaveAttribute("data-nb", "open");
+        const openLink = screen.getByRole("link", { name: "Read articles" });
+        expect(openLink).toBe(link);
+        expect(openLink).toHaveAttribute("href", "/articles");
+        expect(openLink).not.toHaveAttribute("aria-expanded");
+        expect(openLink).not.toHaveAttribute("role");
+        expect(overlayOpen(document)).toBe(true);
+      };
+      closed();
+      expect(overlayOpen(document)).toBe(false);
+      fireEvent.click(link);
+      if (!reduced) endSeq(hh);
+      opened();
+      fireEvent.keyDown(document, { key: "Escape" });
+      if (!reduced) endSeq(hh);
+      closed();
+      expect(overlayOpen(document)).toBe(false);
+      fireEvent.click(link);
+      if (!reduced) endSeq(hh);
+      opened();
+      fireEvent.pointerDown(document.body);
+      if (!reduced) endSeq(hh);
+      closed();
+    },
+  );
+
   it("tablet / mobile keep the /articles link", async () => {
     mockMedia(false);
     const { link, hh } = await mount();
+    expect(link).toHaveAccessibleName("Notebook");
     fireEvent.click(link);
     expect(hh).not.toHaveAttribute("data-nb");
     expect(
