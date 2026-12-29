@@ -176,6 +176,12 @@
   .main-menu_toggle.mobile-open-reset::before {
     display: none;
   }
+
+  /* Every closed toggle sits on the same dark disc here. The Articles
+     theme defines no --theme_upsell-border, which left its icon unstroked. */
+  .main-menu_toggle:not(.mobile-open-reset) line {
+    stroke: var(--color_anti-flash-100);
+  }
 }
 
 /* Landscape phones: eight stacked rows are taller than the screen, so the
