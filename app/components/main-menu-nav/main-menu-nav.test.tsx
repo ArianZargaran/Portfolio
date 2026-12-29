@@ -213,4 +213,40 @@ describe("MainMenuNav", () => {
       );
     },
   );
+
+  it("makes the background inert while open and restores it when closed", async () => {
+    const background = document.createElement("main");
+    const alreadyInert = document.createElement("aside");
+    alreadyInert.setAttribute("inert", "");
+    document.body.append(background, alreadyInert);
+    try {
+      const { unmount } = render(<MainMenuNav options={fakeOptions} />);
+      const toggle = screen.getByRole("button", { name: "Open menu" });
+      fireEvent.click(toggle);
+
+      expect(background).toHaveAttribute("inert");
+      expect(toggle.closest("[inert]")).toBeNull();
+      const links = screen.getAllByRole("link");
+      expect(links[0].closest("[inert]")).toBeNull();
+
+      links[links.length - 1].focus();
+      fireEvent.keyDown(links[links.length - 1], { key: "Tab" });
+      expect(toggle).toHaveFocus();
+
+      fireEvent.keyDown(toggle, { key: "Tab", shiftKey: true });
+      expect(links[links.length - 1]).toHaveFocus();
+
+      fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+      expect(background).not.toHaveAttribute("inert");
+      expect(alreadyInert).toHaveAttribute("inert");
+      expect(toggle).toHaveFocus();
+      await waitFor(() => {
+        expect(screen.queryByRole("list")).not.toBeInTheDocument();
+      });
+      unmount();
+    } finally {
+      background.remove();
+      alreadyInert.remove();
+    }
+  });
 });

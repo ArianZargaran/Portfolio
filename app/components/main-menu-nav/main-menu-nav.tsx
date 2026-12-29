@@ -78,6 +78,72 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
   }, [isOpen]);
 
   useEffect(() => {
+    if (!isOpen) return;
+    const toggle = toggleRef.current;
+    const menu = document.getElementById("main-menu");
+    if (!toggle || !menu) return;
+
+    // Keep every branch outside the full-screen menu and its toggle inert.
+    const protectedElements = new Set<Element>([toggle, menu]);
+    const ancestors = new Set<Element>();
+    for (const el of [toggle, menu]) {
+      let parent = el.parentElement;
+      while (parent) {
+        ancestors.add(parent);
+        protectedElements.add(parent);
+        if (parent === document.body) break;
+        parent = parent.parentElement;
+      }
+    }
+    const changed = new Set<Element>();
+    const isolate = () => {
+      for (const parent of ancestors) {
+        for (const child of Array.from(parent.children)) {
+          if (
+            protectedElements.has(child) ||
+            child.hasAttribute("inert") ||
+            ["SCRIPT", "STYLE", "LINK"].includes(child.tagName)
+          )
+            continue;
+          child.setAttribute("inert", "");
+          changed.add(child);
+        }
+      }
+    };
+    isolate();
+    const observer = new MutationObserver(isolate);
+    for (const parent of ancestors) {
+      observer.observe(parent, { childList: true });
+    }
+
+    const onTab = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
+      const items: HTMLElement[] = [
+        toggle,
+        ...Array.from(menu.querySelectorAll<HTMLElement>("a[href]")),
+      ];
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement as HTMLElement;
+      const outside = !items.includes(active);
+      if (e.shiftKey && (active === first || outside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || outside)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onTab, true);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("keydown", onTab, true);
+      for (const el of changed) el.removeAttribute("inert");
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
     const mq = window.matchMedia("(min-width: 992px)");
     const update = () => setIsWide(mq.matches);
     update();
