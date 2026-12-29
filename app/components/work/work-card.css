@@ -305,7 +305,7 @@
 }
 
 .work-card_block-kind {
-  color: var(--theme_text-info);
+  color: var(--color_grey-blue-leaf-200);
   font-size: 11rem;
   line-height: 16rem;
   letter-spacing: 1px;
@@ -319,7 +319,7 @@
 }
 
 .work-card_meta {
-  color: var(--theme_text-info);
+  color: var(--color_grey-blue-leaf-200);
   font-style: italic;
   font-size: 13rem;
   margin-top: var(--spacing-sm);

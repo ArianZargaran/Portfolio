@@ -128,7 +128,7 @@ export const WorkCardTile: React.FC<WorkCardProps> = ({
               </MotionDiv>
             </AnimatePresence>
             <span className="work-card_action">
-              {isExpanded ? "Collapse" : "Expand"} {card.eyebrow} card
+              {`${isExpanded ? "Collapse" : "Expand"} ${card.eyebrow} card`}
             </span>
           </div>
         </button>
