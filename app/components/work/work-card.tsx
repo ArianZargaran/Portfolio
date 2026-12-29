@@ -67,6 +67,7 @@ export const WorkCardTile: React.FC<WorkCardProps> = ({
   }, [paused, frames.length, intervalMs]);
 
   const frame = frames[frameIdx];
+  const labelId = React.useId();
   /* Images ride along with the text frames instead of on their own timer, so
      a card never flips text and image at slightly different moments. */
   const imageIdx = card.images.length > 0 ? frameIdx % card.images.length : 0;
@@ -90,11 +91,9 @@ export const WorkCardTile: React.FC<WorkCardProps> = ({
           className="work-card_face"
           onClick={onToggle}
           aria-expanded={isExpanded}
-          aria-label={
-            isExpanded
-              ? `Collapse ${card.eyebrow} card`
-              : `Expand ${card.eyebrow} card`
-          }
+          /* Start with the visible text so voice control matches what is
+             shown (WCAG 2.5.3). */
+          aria-labelledby={`${labelId}-eyebrow ${labelId}-kind ${labelId}-headline ${labelId}-action`}
         >
           <div
             className={classnames("work-card_media", {
@@ -114,7 +113,9 @@ export const WorkCardTile: React.FC<WorkCardProps> = ({
             ))}
           </div>
           <div className="work-card_content">
-            <p className="work-card_eyebrow">{card.eyebrow}</p>
+            <p id={`${labelId}-eyebrow`} className="work-card_eyebrow">
+              {card.eyebrow}
+            </p>
             <AnimatePresence mode="wait" initial={false}>
               <MotionDiv
                 key={frameIdx}
@@ -126,12 +127,17 @@ export const WorkCardTile: React.FC<WorkCardProps> = ({
                 {/* Rendered even when empty (Signal frame): the kind row keeps
                   its one-line slot so the headline never jumps between
                   frames — the CSS reserves its height either way. */}
-                <p className="work-card_kind">{frame.kind ?? ""}</p>
-                <h2 className="work-card_headline">
+                <p id={`${labelId}-kind`} className="work-card_kind">
+                  {frame.kind ?? ""}
+                </p>
+                <h2 id={`${labelId}-headline`} className="work-card_headline">
                   {renderInlineMarkdown(frame.text)}
                 </h2>
               </MotionDiv>
             </AnimatePresence>
+            <span id={`${labelId}-action`} hidden>
+              {isExpanded ? "Collapse" : "Expand"} {card.eyebrow} card
+            </span>
           </div>
         </button>
 

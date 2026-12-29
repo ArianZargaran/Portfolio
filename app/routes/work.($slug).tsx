@@ -91,7 +91,7 @@ const WorkPage = () => {
   );
 
   return (
-    <section className="page work work-page">
+    <main className="page work work-page">
       <GridWarp />
       <header className="work-header">
         <Link className="work-header-heading" to="/">
@@ -106,7 +106,7 @@ const WorkPage = () => {
           rows={visibleWorkRows(skillsChat)}
         />
       </article>
-    </section>
+    </main>
   );
 };
 

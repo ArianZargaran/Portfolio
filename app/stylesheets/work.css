@@ -10,6 +10,10 @@
    them expanded) never fit a locked viewport, so unlike the old Projects
    page there is no overflow:hidden clamp here. */
 .work-page {
+  /* Match the previous section reset without changing other main elements. */
+  margin: 0;
+  padding: 0;
+  border: 0;
   position: static;
   display: flex;
   flex-direction: column;

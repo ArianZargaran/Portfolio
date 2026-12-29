@@ -251,7 +251,7 @@
 }
 
 .work-card_eyebrow {
-  color: var(--theme_text-info);
+  color: var(--color_grey-blue-leaf-200);
   font-size: 13rem;
   line-height: 20rem;
   letter-spacing: 0.4px;
@@ -263,7 +263,7 @@
 }
 
 .work-card_kind {
-  color: var(--theme_text-info);
+  color: var(--color_grey-blue-leaf-200);
   font-size: 11rem;
   line-height: 16rem;
   letter-spacing: 1px;
