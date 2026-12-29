@@ -38,6 +38,8 @@
 }
 
 .main-menu_toggle {
+  display: block;
+  margin: 0;
   position: fixed;
   right: var(--spacing-sm);
   top: var(--spacing-sm);
@@ -97,4 +99,19 @@
     --theme_text-info: unset;
     --theme_upsell-text: unset;
   }
+}
+
+/* The SVG fills the button's content box; the button keeps the box,
+   padding and colours the SVG had before it became a native control. */
+.main-menu_icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.main-menu_toggle:focus-visible {
+  outline: 3px solid #ffd27a;
+  outline-offset: -3px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 3px #1b1622;
 }

@@ -6,7 +6,7 @@ import {
   type Variants,
 } from "motion/react";
 import { li as MotionLi, nav as MotionNav } from "motion/react-m";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 
 import MainMenuToggle from "./hamburger-icon";
@@ -19,6 +19,7 @@ export interface MainMenuProps {
 
 const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const [hoveredItemId, setHoveredItemId] = useState<string | undefined>(
     undefined,
   );
@@ -32,6 +33,20 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
       setIsOpen(false);
     }
   }, [data]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      // Close only the menu, not the scene or notebook underneath it.
+      e.preventDefault();
+      e.stopPropagation();
+      setIsOpen(false);
+      toggleRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [isOpen]);
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 992px)");
@@ -81,7 +96,9 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
 
   return (
     <LazyMotion features={domAnimation} strict>
-      <MainMenuToggle
+      <button
+        ref={toggleRef}
+        type="button"
         className={classnames(
           {
             index: !isOpen && location.pathname === "/",
@@ -94,14 +111,25 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
           },
           styles[`main-menu_toggle`],
         )}
-        isOpen={isOpen}
+        aria-label={isOpen ? "Close menu" : "Open menu"}
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? "main-menu" : undefined}
         onClick={() => setIsOpen((prev) => !prev)}
-        height={48}
-        width={64}
-      />
+      >
+        <MainMenuToggle
+          className={styles["main-menu_icon"]}
+          isOpen={isOpen}
+          aria-hidden="true"
+          focusable="false"
+          height={48}
+          width={64}
+        />
+      </button>
       <AnimatePresence mode="wait" initial={false}>
         {isOpen ? (
           <MotionNav
+            id="main-menu"
+            aria-label="Main menu"
             initial="hidden"
             animate="visible"
             exit="hidden"

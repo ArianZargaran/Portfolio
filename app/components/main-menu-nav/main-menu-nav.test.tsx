@@ -17,7 +17,6 @@ interface LinkMockProps extends ComponentProps<"a"> {
 
 interface HamburgerIconMockProps {
   isOpen: boolean;
-  onClick?: () => void;
   className?: string;
 }
 
@@ -31,16 +30,13 @@ vi.mock("react-router", () => ({
 }));
 
 vi.mock("./hamburger-icon", () => ({
-  default: ({ isOpen, onClick, className }: HamburgerIconMockProps) => (
-    <button
-      type="button"
-      data-testid="menu-toggle"
+  default: ({ isOpen, className }: HamburgerIconMockProps) => (
+    <svg
+      data-testid="menu-icon"
       data-open={isOpen}
-      onClick={onClick}
+      aria-hidden="true"
       className={className}
-    >
-      menu
-    </button>
+    />
   ),
 }));
 
@@ -73,9 +69,12 @@ describe("MainMenuNav", () => {
   it("renders the toggle button with data-open false when menu is initially closed", () => {
     render(<MainMenuNav options={fakeOptions} />);
 
-    const toggle = screen.getByTestId("menu-toggle");
+    const toggle = screen.getByRole("button", { name: /^(Open|Close) menu$/ });
     expect(toggle).toBeInTheDocument();
-    expect(toggle).toHaveAttribute("data-open", "false");
+    expect(screen.getByTestId("menu-icon")).toHaveAttribute(
+      "data-open",
+      "false",
+    );
   });
 
   it("does not render the nav list when menu is initially closed", () => {
@@ -87,10 +86,12 @@ describe("MainMenuNav", () => {
   it("shows the nav list and sets data-open to true after clicking the toggle", () => {
     render(<MainMenuNav options={fakeOptions} />);
 
-    fireEvent.click(screen.getByTestId("menu-toggle"));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^(Open|Close) menu$/ }),
+    );
 
     expect(screen.getByRole("list")).toBeInTheDocument();
-    expect(screen.getByTestId("menu-toggle")).toHaveAttribute(
+    expect(screen.getByTestId("menu-icon")).toHaveAttribute(
       "data-open",
       "true",
     );
@@ -99,7 +100,9 @@ describe("MainMenuNav", () => {
   it("renders one list item per option entry when the menu is open", () => {
     render(<MainMenuNav options={fakeOptions} />);
 
-    fireEvent.click(screen.getByTestId("menu-toggle"));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^(Open|Close) menu$/ }),
+    );
 
     expect(screen.getByText("Home")).toBeInTheDocument();
     expect(screen.getByText("About")).toBeInTheDocument();
@@ -110,10 +113,14 @@ describe("MainMenuNav", () => {
   it("removes the nav list from the DOM when the toggle is clicked a second time", async () => {
     render(<MainMenuNav options={fakeOptions} />);
 
-    fireEvent.click(screen.getByTestId("menu-toggle"));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^(Open|Close) menu$/ }),
+    );
     expect(screen.getByRole("list")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("menu-toggle"));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^(Open|Close) menu$/ }),
+    );
 
     // AnimatePresence mode="wait" keeps the exiting element mounted until its
     // exit animation settles — wait for the DOM to clear asynchronously.
@@ -125,7 +132,9 @@ describe("MainMenuNav", () => {
   it("auto-closes the menu when navigation carries isMenuNavigation state", async () => {
     const { rerender } = render(<MainMenuNav options={fakeOptions} />);
 
-    fireEvent.click(screen.getByTestId("menu-toggle"));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^(Open|Close) menu$/ }),
+    );
     expect(screen.getByRole("list")).toBeInTheDocument();
 
     useLocationMock.mockReturnValue({
@@ -134,6 +143,43 @@ describe("MainMenuNav", () => {
     });
     rerender(<MainMenuNav options={fakeOptions} />);
 
+    await waitFor(() => {
+      expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    });
+  });
+  it("exposes a native button with a name and expanded state", async () => {
+    render(<MainMenuNav options={fakeOptions} />);
+    const toggle = screen.getByRole("button", { name: "Open menu" });
+    expect(toggle.tagName).toBe("BUTTON");
+    expect(toggle).toHaveAttribute("type", "button");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(toggle);
+
+    expect(screen.getByRole("button", { name: "Close menu" })).toBe(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByRole("navigation", { name: "Main menu" }),
+    ).toHaveAttribute("id", toggle.getAttribute("aria-controls"));
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() => {
+      expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    });
+  });
+
+  it("closes on Escape and returns focus to the toggle", async () => {
+    render(<MainMenuNav options={fakeOptions} />);
+    const toggle = screen.getByRole("button", { name: "Open menu" });
+    fireEvent.click(toggle);
+    const link = screen.getByRole("link", { name: /About/ });
+    link.focus();
+
+    fireEvent.keyDown(link, { key: "Escape" });
+
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
     await waitFor(() => {
       expect(screen.queryByRole("list")).not.toBeInTheDocument();
     });
