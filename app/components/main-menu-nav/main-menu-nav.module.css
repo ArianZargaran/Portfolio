@@ -115,3 +115,9 @@
   border-radius: 6px;
   box-shadow: inset 0 0 0 3px #1b1622;
 }
+
+/* Articles: pink-700 gives the pink-200 heading and caption 7.38:1
+   (pink-500 was 2.99:1). Scoped to the menu; the page theme is unchanged. */
+.main-menu_nav-item:global(.blog) {
+  --theme_bg: var(--color_pink-700);
+}
