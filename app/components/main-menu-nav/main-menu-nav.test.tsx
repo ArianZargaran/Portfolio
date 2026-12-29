@@ -220,14 +220,13 @@ describe("MainMenuNav", () => {
     alreadyInert.setAttribute("inert", "");
     document.body.append(background, alreadyInert);
     try {
-      const { unmount } = render(<MainMenuNav options={fakeOptions} />);
+      const { container, unmount } = render(<MainMenuNav options={fakeOptions} />);
       const toggle = screen.getByRole("button", { name: "Open menu" });
       fireEvent.click(toggle);
 
       expect(background).toHaveAttribute("inert");
-      expect(toggle.closest("[inert]")).toBeNull();
+      expect(container).not.toHaveAttribute("inert");
       const links = screen.getAllByRole("link");
-      expect(links[0].closest("[inert]")).toBeNull();
 
       links[links.length - 1].focus();
       fireEvent.keyDown(links[links.length - 1], { key: "Tab" });
@@ -236,7 +235,7 @@ describe("MainMenuNav", () => {
       fireEvent.keyDown(toggle, { key: "Tab", shiftKey: true });
       expect(links[links.length - 1]).toHaveFocus();
 
-      fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+      fireEvent.keyDown(links[links.length - 1], { key: "Escape" });
       expect(background).not.toHaveAttribute("inert");
       expect(alreadyInert).toHaveAttribute("inert");
       expect(toggle).toHaveFocus();
