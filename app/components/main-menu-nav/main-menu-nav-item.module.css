@@ -9,11 +9,16 @@
 
 @media (min-width: 992px) {
   .nav-item_wrapper {
-    padding-top: calc(var(--spacing-2xl) + var(--spacing-sm));
     min-height: 100%;
     box-sizing: border-box;
-    padding-right: var(--spacing-xl);
+    padding: 24rem 32rem 24rem 0;
   }
+}
+
+.nav-item_wrapper:focus-visible {
+  outline: 3px solid currentColor;
+  color: var(--theme_text);
+  outline-offset: -6px;
 }
 
 .nav-item_heading {
@@ -47,4 +52,20 @@
   margin-left: var(--spacing-xl);
   color: var(--theme_text);
   font-style: italic;
+}
+
+/* Narrow wide-layout screens: keep the headings on one line. */
+@media (min-width: 992px) and (max-width: 1199px) {
+  .nav-item_heading,
+  .nav-item_caption {
+    margin-left: 24rem;
+  }
+
+  .nav-item_wrapper {
+    padding-right: 16rem;
+  }
+
+  .nav-item_hr {
+    width: calc(100% - 24rem);
+  }
 }

@@ -27,18 +27,32 @@
   display: flex;
 }
 
+/* Eight or nine pages don't fit as a single row of columns, so wide screens
+   show a four-column grid in the same reading order. */
 @media (min-width: 992px) {
   .main-menu_ul {
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    min-height: 100vh;
+    min-height: 100dvh;
   }
 
   .main-menu_nav-item {
-    min-width: calc(100vw / var(--options-length));
+    min-width: 0;
+    min-height: max(160px, calc(100vh / 2));
+    min-height: max(160px, calc(100dvh / 2));
+  }
+
+  .main-menu_nav-item:last-child:nth-child(9) {
+    grid-column: 1 / -1;
+    min-height: 120px;
   }
 }
 
 .main-menu_toggle {
   display: block;
+  box-sizing: content-box; /* buttons default to border-box; the SVG did not */
   margin: 0;
   position: fixed;
   right: var(--spacing-sm);
@@ -61,24 +75,26 @@
 
 /* The animatea HamburgerIcon ships at 48px (its widest preset). That's too
    big for a corner toggle, so override the width/height attributes via CSS.
-   The class is applied directly to the SVG (not a wrapper), so target it
-   without a descendant selector. The 4:3 box must match the icon's 4:3
+   The button gives the hit area; the SVG inside has the same size. The 4:3 box must match the icon's 4:3
    viewBox (width=64 height=48 props): equal x/y scale keeps the open-state
    X rotation at a true 45deg instead of skewing. */
-.main-menu_toggle {
+.main-menu_toggle,
+.main-menu_icon {
   width: 32px;
   height: 24px;
 }
 
 @media (max-width: 992px) {
-  .main-menu_toggle {
+  .main-menu_toggle,
+  .main-menu_icon {
     width: 28px;
     height: 21px;
   }
 }
 
 @media (max-width: 575px) {
-  .main-menu_toggle {
+  .main-menu_toggle,
+  .main-menu_icon {
     width: 24px;
     height: 18px;
   }
@@ -101,12 +117,8 @@
   }
 }
 
-/* The SVG fills the button's content box; the button keeps the box,
-   padding and colours the SVG had before it became a native control. */
 .main-menu_icon {
   display: block;
-  width: 100%;
-  height: 100%;
 }
 
 .main-menu_toggle:focus-visible {
@@ -120,4 +132,20 @@
    (pink-500 was 2.99:1). Scoped to the menu; the page theme is unchanged. */
 .main-menu_nav-item:global(.blog) {
   --theme_bg: var(--color_pink-700);
+}
+
+/* Added pages: existing palette colours, each with AA text contrast. */
+.main-menu_nav-item:global(.resume) {
+  --theme_bg: var(--color_grey-blue-leaf-600);
+  --theme_text: var(--color_grey-blue-leaf-100);
+}
+
+.main-menu_nav-item:global(.case-studies) {
+  --theme_bg: var(--color_blue-popscle-700);
+  --theme_text: var(--color_blue-popscle-200);
+}
+
+.main-menu_nav-item:global(.podcast) {
+  --theme_bg: var(--color_grey-blue-leaf-700);
+  --theme_text: var(--color_anti-flash-200);
 }
