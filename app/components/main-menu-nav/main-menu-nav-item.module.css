@@ -69,3 +69,17 @@
     width: calc(100% - 24rem);
   }
 }
+
+/* Leave room for the fixed close button, including when the menu scrolls.
+   Clipping the end keeps the original start of each divider. */
+@media (max-width: 991px) {
+  .nav-item_hr {
+    clip-path: inset(0 24px 0 0);
+  }
+}
+
+@media (min-width: 601px) and (max-width: 991px) and (max-height: 500px) {
+  :global(li:nth-child(odd)) > .nav-item_wrapper > .nav-item_hr {
+    clip-path: none;
+  }
+}
