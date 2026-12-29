@@ -1,6 +1,10 @@
 .main-menu_nav {
   position: fixed;
+  inset: 0;
   z-index: var(--z-index_xl);
+  overflow-x: clip;
+  /* Always opaque while mounted, including during every exit. */
+  background: #1b1622;
 }
 
 .main-menu_ul {

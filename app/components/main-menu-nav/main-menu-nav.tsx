@@ -32,15 +32,6 @@ const getReducedMotion = () => window.matchMedia(REDUCED_MOTION).matches;
 const getServerReducedMotion = () => false;
 
 const reducedFade = { type: "tween", ease: "linear", duration: 0.12 } as const;
-const reducedContainerVariants: Variants = {
-  hidden: { transition: { staggerChildren: 0 } },
-  visible: { transition: { staggerChildren: 0 } },
-};
-const reducedItemVariants: Variants = {
-  hidden: { opacity: 0, transition: reducedFade },
-  visible: { opacity: 1, transition: reducedFade },
-};
-
 const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -151,42 +142,53 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
     return () => mq.removeEventListener("change", update);
   }, []);
 
+  // Resolve at animation time: AnimatePresence can retain an exiting menu
+  // from an earlier render, and the preference may have changed since then.
+  const liveReducedMotion = () =>
+    typeof window !== "undefined" ? getReducedMotion() : reducedMotion;
+
   const containerVariants: Variants = {
-    hidden: {
+    hidden: () => ({
       transition: {
-        staggerChildren: 0.08,
+        staggerChildren: liveReducedMotion() ? 0 : 0.08,
         staggerDirection: isWide ? 1 : -1,
       },
-    },
-    visible: {
+    }),
+    visible: () => ({
       transition: {
-        staggerChildren: 0.08,
+        staggerChildren: liveReducedMotion() ? 0 : 0.08,
         staggerDirection: isWide ? -1 : 1,
       },
-    },
+    }),
   };
 
   const itemVariants: Variants = {
-    hidden: {
-      opacity: 0,
-      x: isWide ? 100 : 0,
-      y: isWide ? 0 : -100,
-      transition: {
-        type: "tween",
-        ease: "easeIn",
-        duration: 0.3,
-      },
-    },
-    visible: {
-      opacity: 1,
-      x: 0,
-      y: 0,
-      transition: {
-        type: "tween",
-        ease: "easeOut",
-        duration: 0.35,
-      },
-    },
+    hidden: () =>
+      liveReducedMotion()
+        ? { opacity: 0, transition: reducedFade }
+        : {
+            opacity: 0,
+            x: isWide ? 100 : 0,
+            y: isWide ? 0 : -100,
+            transition: {
+              type: "tween",
+              ease: "easeIn",
+              duration: 0.3,
+            },
+          },
+    visible: () =>
+      liveReducedMotion()
+        ? { opacity: 1, transition: reducedFade }
+        : {
+            opacity: 1,
+            x: 0,
+            y: 0,
+            transition: {
+              type: "tween",
+              ease: "easeOut",
+              duration: 0.35,
+            },
+          },
   };
 
   return (
@@ -229,9 +231,7 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
             initial="hidden"
             animate="visible"
             exit="hidden"
-            variants={
-              reducedMotion ? reducedContainerVariants : containerVariants
-            }
+            variants={containerVariants}
             className={styles["main-menu_nav"]}
           >
             <ul className={styles["main-menu_ul"]}>
@@ -240,7 +240,7 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
                   onHoverStart={() => setHoveredItemId(id)}
                   onHoverEnd={() => setHoveredItemId(undefined)}
                   style={{ "--options-length": options.length }}
-                  variants={reducedMotion ? reducedItemVariants : itemVariants}
+                  variants={itemVariants}
                   className={classnames(styles["main-menu_nav-item"], theme)}
                   key={id}
                 >
