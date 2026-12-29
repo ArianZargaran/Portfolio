@@ -1,4 +1,4 @@
-import { LinksFunction, MetaFunction, useLoaderData } from "react-router";
+import { Link, LinksFunction, MetaFunction, useLoaderData } from "react-router";
 
 import { RoutePage } from "~/components/route-page/route-page";
 import { ARTICLES, NOTEBOOK } from "~/content/articles";
@@ -13,11 +13,12 @@ export const links: LinksFunction = () => [
 
 export const meta: MetaFunction = mergeMeta(() => [
   { title: "Notebook — Arian Zargaran" },
+  { name: "description", content: NOTEBOOK.intro },
 ]);
 
 export const loader = () => ({ notebook: NOTEBOOK, articles: ARTICLES });
 
-/** Static notebook: no interactivity at launch (Ari, Oct 13, 2026). */
+/** Intentionally empty static notebook at launch (Ari, Dec 29, 2026). */
 export default function ArticlesPage() {
   const { notebook, articles } = useLoaderData<typeof loader>();
   return (
@@ -35,7 +36,23 @@ export default function ArticlesPage() {
             </li>
           ))}
         </ul>
-      ) : null}
+      ) : (
+        <section
+          className="route-page_empty"
+          aria-labelledby="articles-empty-heading"
+        >
+          <p className="route-page_eyebrow">First entries ahead</p>
+          <h2 id="articles-empty-heading" className="route-page_empty-title">
+            {notebook.emptyHeading}
+          </h2>
+          <p>{notebook.emptyBody}</p>
+          <p className="route-page_empty-links">
+            <Link to="/work">Explore Work</Link>
+            <span aria-hidden="true"> · </span>
+            <Link to="/case-studies">Read Case studies</Link>
+          </p>
+        </section>
+      )}
     </RoutePage>
   );
 }

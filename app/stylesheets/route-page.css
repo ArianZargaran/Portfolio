@@ -169,3 +169,43 @@
   cursor: pointer;
   color: var(--rp-accent);
 }
+
+.route-page_empty,
+.route-page_card {
+  margin-top: 28rem;
+  padding: 28rem 24rem;
+  border: 1px solid var(--rp-rule);
+  border-radius: 12rem;
+  background: rgb(255 255 255 / 55%);
+}
+
+.route-page_eyebrow {
+  margin: 0 0 8rem;
+  font-size: 12.5rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rp-accent);
+}
+
+.route-page .route-page_empty-title,
+.route-page .route-page_card-title {
+  margin: 0 0 12rem;
+  padding-bottom: 0;
+  border-bottom: none;
+  font-size: 24rem;
+  line-height: 1.25;
+}
+
+.route-page_empty-links {
+  margin: 20rem 0 0;
+  font-weight: 500;
+}
+
+.route-page_card .route-page_lede {
+  margin: 0 0 10rem;
+}
+
+.route-page_card .route-page_meta {
+  margin: 0;
+}

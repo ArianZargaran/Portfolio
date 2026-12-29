@@ -647,7 +647,7 @@ const ITERATION_1_MEDIA: MediaPanel[] = [
 const ITERATION_2_SLIDES: CarouselSlide[] = [
   {
     title: "Self-service",
-    body: "Answers before tickets: the portal deflects the repetitive requests so agents keep only the judgment calls. (Placeholder copy — the mechanics are what's under test.)",
+    body: "Answers before tickets: the portal deflects the repetitive requests so agents keep only the judgment calls.",
   },
   {
     title: "Employee onboarding",
@@ -1944,9 +1944,8 @@ export const MotionSpecSheet: React.FC = () => (
       />
       <p className="hint">
         The runway above is 260vh tall on purpose — the empty scroll distance IS
-        the interaction. Slide copy is placeholder; the directives, the pin, the
-        scrub mapping, and the 0.32s cross-fade are the parts reproduced from
-        the live section. One thing this iteration still has: the <em>snap</em>.
+        the interaction. The directives, the pin, the scrub mapping, and the
+        0.32s cross-fade are reproduced directly from the live section. One thing this iteration still has: the <em>snap</em>.
         Crossing a slide boundary fires a 0.32s transition that keeps moving
         after your scroll stops — the next iteration, right below, removed it.
       </p>
