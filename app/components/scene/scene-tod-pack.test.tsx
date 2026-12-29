@@ -3,13 +3,13 @@ import { FALLBACK_HERO_PACK, HERO_PACKS } from "~/scene/hero-packs";
 
 import { hydrate, ssr } from "../../../test/ssr-harness";
 
+import baseline from "./__fixtures__/scene-ssr.interim.json";
 import { SceneShell } from "./scene-shell";
 
 /* Time of day: the six real desk packs (t1051s5818 / t1051s5828; they play
    their own v4 clips since t1121u) in the server HTML. Each swaps the V12
-   still and its alt for all viewports (no v3.2 placeholder collages), mounts
-   the player for ITS phase (never the dusk one), and keeps the rest of the
-   markup identical to the dusk baseline. */
+   still and its alt at every viewport, mounts the player for ITS phase (never
+   the dusk one), and otherwise matches the saved dusk markup byte for byte. */
 
 const STILL_PACKS = HERO_PACKS.slice(1);
 const MORNING = STILL_PACKS.find((p) => p.serves.time === "morning")!;
@@ -41,7 +41,7 @@ describe("the six desk packs (each plays its own phase)", () => {
   });
 
   it.each(STILL_PACKS.map((p) => [p.id, p] as const))(
-    "%s: SSR carries its 1440 src, its 960w/1440w srcSet and its alt for all viewports (no v3.2 collage)",
+    "%s: SSR carries its 1440 src, its 960w/1440w srcSet and its alt; at every viewport",
     async (_id, pack) => {
       const { html } = await ssr("/", { features, heroPack: pack.id }, pages);
       const [s960, s1440] = pack.laptop.srcSet;
@@ -50,8 +50,18 @@ describe("the six desk packs (each plays its own phase)", () => {
       );
       expect(html).toContain(`aria-label="${esc(pack.laptop.alt)}"`);
       expect(html).not.toContain("home-office.desk.coding.dusk.clear/laptop");
-      expect([...html.matchAll(/<source [^>]*>/g)]).toHaveLength(0);
+      // No per-breakpoint sources: every viewport uses the pack's V12 still.
+      const sources = (s: string) =>
+        [...s.matchAll(/<source [^>]*>/g)].map((m) => m[0]);
+      expect(sources(html)).toEqual(sources(baseline["/"]));
+      expect(sources(html)).toHaveLength(0);
+      expect(html).not.toContain("home-office.desk.coding.dusk.clear.v3.2");
       expect(html).not.toContain("city skyline");
+      expect(
+        [...html.matchAll(/<span role="img" aria-label="[^"]*"/g)].map(
+          (m) => m[0],
+        ),
+      ).toEqual([`<span role="img" aria-label="${esc(pack.laptop.alt)}"`]);
     },
   );
 
@@ -71,15 +81,12 @@ describe("the six desk packs (each plays its own phase)", () => {
   );
 
   it.each(STILL_PACKS.map((p) => [p.id, p] as const))(
-    "%s: otherwise byte-identical to dusk (only the V12 still dir and alt differ)",
+    "%s: otherwise byte-identical to the saved dusk snapshot (only the still dir and alt differ)",
     async (_id, pack) => {
       const t = pack.serves.time;
       for (const url of ["/", "/work"] as const) {
-        const duskHtml = (
-          await ssr(url, { features, heroPack: FALLBACK_HERO_PACK.id }, pages)
-        ).html;
         const { html } = await ssr(url, { features, heroPack: pack.id }, pages);
-        const swapped = duskHtml
+        const swapped = baseline[url]
           .split("/scene/home-office.desk.coding.dusk.clear/")
           .join(`/scene/home-office.desk.coding.${t}.clear/`)
           .replace(
@@ -94,6 +101,7 @@ describe("the six desk packs (each plays its own phase)", () => {
   it("the dusk pack still mounts the player, in the same registry", async () => {
     const data = { features, heroPack: "desk-coding-dusk-clear" };
     const { html, loaderData } = await ssr("/", data, pages);
+    expect(html).toBe(baseline["/"]);
     const h = await hydrate("/", data, pages, html, loaderData);
     expect(HeroMount).toHaveBeenCalled();
     for (const [props] of HeroMount.mock.calls)

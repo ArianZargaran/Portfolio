@@ -3,13 +3,17 @@ import { FALLBACK_HERO_PACK } from "~/scene/hero-packs";
 
 import { hydrate, ssr } from "../../../test/ssr-harness";
 
+import historical from "./__fixtures__/scene-ssr.f957824.json";
+import baseline from "./__fixtures__/scene-ssr.interim.json";
 import { SceneShell } from "./scene-shell";
 
-/* Time of day (t1046s5717 + interim V12 tablet/mobile, Dec 29 2026):
-   whenever the hero shows the dusk pack (the server picked dusk, sent no or
-   an unknown pack id, or the error boundary has no root data), all cases
-   render identical SSR HTML using the V12 still (no v3.2 collages) and
-   hydrate without a mismatch. */
+/* Time of day (t1046s5717): whenever the hero shows the dusk pack (the
+   server picked dusk, sent no or an unknown pack id, or the error boundary
+   has no root data), it renders EXACTLY the saved markup and hydrates
+   without a mismatch. The six other packs are in scene-tod-pack.test.tsx.
+   The baseline was recorded at 40c0ef3, after the interim tablet/mobile
+   view replaced the v3.2 collages (home with motion, /work deep link).
+   The older f957824 snapshot still guards the desktop parts below. */
 
 const pages = [
   { path: "/", element: <SceneShell motion /> },
@@ -23,25 +27,48 @@ const ROOT_DATA = {
   "error boundary (no root data)": undefined,
 };
 
-describe("hero SSR markup is consistent across dusk fallback cases", () => {
-  for (const url of ["/", "/work"] as const) {
-    it(`all dusk fallback cases render identical HTML for ${url}`, async () => {
-      const canonical = (
-        await ssr(url, { features, heroPack: FALLBACK_HERO_PACK.id }, pages)
-      ).html;
-      for (const [, data] of Object.entries(ROOT_DATA)) {
+describe("hero SSR markup is unchanged vs the saved interim-view snapshot", () => {
+  for (const [name, data] of Object.entries(ROOT_DATA))
+    for (const url of ["/", "/work"] as const)
+      it(`${name}: ${url}`, async () => {
         const { html } = await ssr(url, data, pages);
-        expect(html).toBe(canonical);
-      }
-      expect(canonical).toContain(
-        'srcSet="/scene/home-office.desk.coding.dusk.clear/laptop-960.webp 960w, /scene/home-office.desk.coding.dusk.clear/laptop-1440.webp 1440w"',
-      );
-      expect(canonical).not.toContain("v3.2/tablet-820.webp");
-      expect(canonical).not.toContain("v3.2/mobile-390.webp");
-      expect(canonical).not.toContain("v3.2/mobile-780.webp");
-      expect(canonical.includes('aria-label="Pages"')).toBe(url === "/");
-    });
-  }
+        expect(html).toBe(baseline[url]);
+      });
+
+  it("the baseline is the real hero (dusk V12 still + interim 7-page list)", () => {
+    expect(baseline["/"]).toContain(
+      'srcSet="/scene/home-office.desk.coding.dusk.clear/laptop-960.webp 960w, /scene/home-office.desk.coding.dusk.clear/laptop-1440.webp 1440w"',
+    );
+    expect(baseline["/"]).toContain(
+      '<nav class="scene_mobile-nav" aria-label="Pages">',
+    );
+    expect(baseline["/"]).not.toContain("<source");
+    expect(baseline["/work"]).not.toContain("<source");
+    expect(baseline["/work"]).not.toContain("scene_mobile-nav");
+  });
+
+  it.each(["/", "/work"] as const)(
+    "%s: desktop still, text alternative and hotspots are unchanged since f957824",
+    (url) => {
+      const parts = (html: string) => {
+        const begin = html.indexOf(
+          '<nav class="scene_hits scene_hits--laptop"',
+        );
+        const end = html.indexOf("</nav>", begin);
+        return {
+          img: /<img class="scene-still_img"[^>]*>/.exec(html)?.[0],
+          alt: /<span role="img" aria-label="[^"]*" class="scene-still_alt scene-still_alt--laptop"[^>]*>/.exec(
+            html,
+          )?.[0],
+          hotspots: begin < 0 ? null : html.slice(begin, end + 6),
+        };
+      };
+      const before = parts(historical[url]);
+      expect(before.img).toBeDefined();
+      expect(before.hotspots).not.toBeNull();
+      expect(parts(baseline[url])).toEqual(before);
+    },
+  );
 });
 
 describe("hydration of the server HTML", () => {
