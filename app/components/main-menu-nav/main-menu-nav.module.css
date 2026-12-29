@@ -226,3 +226,10 @@
     grid-column: 1 / -1;
   }
 }
+
+@media (min-width: 1025px) {
+  /* The Articles banner is dark; its theme has no hamburger stroke color. */
+  .main-menu_toggle:global(.blog) line {
+    stroke: var(--color_anti-flash-100);
+  }
+}
