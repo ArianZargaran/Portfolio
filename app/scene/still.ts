@@ -1,13 +1,12 @@
 /**
- * The server-rendered still frame of the current scene. One composition per
- * breakpoint (laptop, tablet and mobile are separate paintings, never a
- * scaled copy of each other). Files live in public/scene/<sceneId>/.
+ * The server-rendered still frame of the current scene.
+ * Files live in public/scene/<sceneId>/.
  *
- * Laptop: the locked V12 dusk room with the polished painted character
- * (LOCK_PAINTED_CHAR_STILL_POLISH_V5, REVIEW_IN_SCENE.png). It is also the
- * reduced-motion / slow-connection fallback of the hero motion.
- * Tablet and mobile: still the v3.2 placeholder collages; scene.spec.yaml
- * has no tablet/mobile composition for the V12 room yet.
+ * Desktop (laptop, >=1025px): the locked V12 room with the polished painted
+ * character (LOCK_PAINTED_CHAR_STILL_POLISH_V5 + per-phase TOD stills).
+ * Tablet and mobile (<=1024px): interim launch view (Ari, Dec 29, 2026) shows
+ * the same approved V12 still in full, uncropped, above a visible list of all
+ * 7 pages. Dedicated tablet/mobile compositions come after launch.
  */
 export const SCENE_ID = "home-office.desk.coding.dusk.clear";
 export const PLACEHOLDER_SCENE_ID = "home-office.desk.coding.dusk.clear.v3.2";
@@ -57,10 +56,6 @@ export const STILL_SOURCES: StillSource[] = [
   },
 ];
 
-/* One text alternative per composition: each describes the image that
-   breakpoint actually shows. The laptop V12 room has no speaker (the
-   Podcast hotspot is his on-head headphones); tablet and mobile are
-   still the v3.2 placeholder collages. */
 /**
  * Text alternative of a V12 laptop still: the same room and character in
  * every phase; only the phase, the window and whether the bat-shaped wall
@@ -79,18 +74,10 @@ const ALT_V12_LAPTOP = v12LaptopAlt(
   "a window onto trees in pink evening light",
 );
 
-const ALT_V32_COLLAGE =
-  "Painted scene at dusk: Arian sits in a red gaming chair coding at his " +
-  "desk, headphones on, a city skyline glowing through the window and a bat " +
-  "signal on the wall. On the desk: a laptop, a blue tumbler, a speaker, a " +
-  "phone and a notebook. " +
-  "Around him: a Queen concert poster, a framed number 7 jersey with photos, " +
-  "and bookshelves with an X-Wing, Darth Vader, R2-D2 and other figures.";
-
 export const STILL_ALTS: Record<Breakpoint, string> = {
   laptop: ALT_V12_LAPTOP,
-  tablet: ALT_V32_COLLAGE,
-  mobile: ALT_V32_COLLAGE,
+  tablet: ALT_V12_LAPTOP,
+  mobile: ALT_V12_LAPTOP,
 };
 
 export const srcSetAttr = (s: StillSource) =>

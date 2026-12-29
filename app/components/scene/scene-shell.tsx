@@ -25,15 +25,66 @@ import {
 } from "~/scene/hit-areas";
 import { STILL_SOURCES } from "~/scene/still";
 
+const LAPTOP = STILL_SOURCES.find((s) => s.breakpoint === "laptop")!;
+
+/**
+ * Interim tablet & mobile page list (<=1024px, Ari Dec 29, 2026):
+ * all 7 routes shown clearly below the uncropped V12 still.
+ */
+export const INTERIM_PAGES = [
+  {
+    id: "laptop",
+    label: "Work",
+    caption: "Selected engineering & design",
+    href: "/work",
+  },
+  {
+    id: "queen-poster",
+    label: "About",
+    caption: "Story and timeline",
+    href: "/about",
+  },
+  {
+    id: "bookshelf",
+    label: "Resume",
+    caption: "Experience and PDF",
+    href: "/resume",
+  },
+  {
+    id: "lego",
+    label: "Case studies",
+    caption: "Deep dives and architecture",
+    href: "/case-studies",
+  },
+  {
+    id: "phone",
+    label: "Contact",
+    caption: "Get in touch",
+    href: "/contact",
+  },
+  {
+    id: "notebook",
+    label: "Articles",
+    caption: "Notes from the notebook",
+    href: "/articles",
+  },
+  {
+    id: "headphones",
+    label: "Podcast",
+    caption: "SWE — daily software engineering",
+    href: "/podcast",
+  },
+] as const;
+
 /** The polite status after a pause or play. */
 const statusText = (frozen: boolean) =>
   frozen ? "Scene animation paused" : "Scene animation playing";
 
 /**
- * The still-frame scene: server-rendered v3.2 still plus a link hit area per
- * object, one overlay set per breakpoint (CSS media queries pick the one that
- * matches the visible composition). Needs no JS and has no motion, so it is
- * also the reduced-motion and no-JS version of the scene.
+ * The still-frame scene: server-rendered V12 still plus desktop hotspot links
+ * (>=1025px) and an interim 7-page list below the still on tablet and mobile
+ * (<=1024px). Needs no JS and has no motion, so it is also the reduced-motion
+ * and no-JS version of the scene.
  *
  * When the hero motion can run, the frame becomes a focusable
  * role="group" whose name says how to pause (WCAG 2.2.2; see
@@ -59,9 +110,6 @@ export function SceneShell({
     useRouteLoaderData<{ features: Features }>("root")?.features ??
     DEFAULT_FEATURES;
   const allowed = useMotionAllowed();
-  // Time of day (t1046s5717): the server-resolved pack picks the laptop
-  // still; only a pack with motion painted for it gets the player (and
-  // so the pause UI). Today every phase resolves to the dusk pack.
   const pack = useHeroPack();
   // Weather (cloudy / rain overlay): the server-resolved weather; clear = nothing loads.
   const weather = useHeroWeather();
@@ -74,23 +122,19 @@ export function SceneShell({
     [],
   );
   const frozen = useSceneFreezeHandlers(frameRef, animated, announce);
-  // Hero polish (Ari t1040s5679): a status already said keeps matching the
-  // scene when it changes without a toggle here (another tab's pause, now
-  // or at a remount after a resize, or the F5 control): never a stale
-  // "playing". Nothing is said before the visitor's first toggle.
   useEffect(() => {
     setAnnouncement((a) => (a ? statusText(frozen) : a));
   }, [frozen]);
-  /* One origin per breakpoint as CSS vars; scene.css picks the matching one
-     with the same media queries as the <picture> sources. Static transform,
-     no transition: deep links land already zoomed, motion-free. */
+  /* Static transform, no transition: deep links land already zoomed on the
+     V12 laptop composition, motion-free. */
   const zoomVars = focused
-    ? Object.fromEntries(
-        STILL_SOURCES.map((s) => [
-          `--zoom-origin-${s.breakpoint}`,
-          zoomOrigin(focused.rects[s.breakpoint][0], s.width, s.height),
-        ]),
-      )
+    ? {
+        "--zoom-origin-laptop": zoomOrigin(
+          focused.rects.laptop[0],
+          LAPTOP.width,
+          LAPTOP.height,
+        ),
+      }
     : undefined;
   return (
     <div
@@ -141,39 +185,67 @@ export function SceneShell({
           {motion && !focused ? (
             <WeatherMount weather={weather} phase={pack.serves.time} />
           ) : null}
-          {/* Painted hover / focus art for notebook, lego, laptop, bookshelf
-            (laptop composition; CSS only, nothing fetched until hover/focus). */}
+          {/* Painted hover / focus art for desktop hotspots (laptop composition
+            only; CSS only, nothing fetched until hover/focus). */}
           {!focused ? <HotspotHover phase={pack.serves.time} /> : null}
-          {STILL_SOURCES.map((s) => (
-            <nav
-              key={s.breakpoint}
-              className={`scene_hits scene_hits--${s.breakpoint}`}
-              aria-label="Scene"
-            >
-              {HIT_OBJECTS.map((o) =>
-                o.rects[s.breakpoint].map((r, i) => (
-                  <Link
-                    key={`${o.id}-${i}`}
-                    to={o.href}
-                    className="scene_hit"
-                    data-object={o.id}
-                    aria-current={focus === o.id ? "page" : undefined}
-                    style={
-                      {
-                        ...rectToPercent(r, s.width, s.height),
-                        zIndex: stackIndex(s.breakpoint, o.id),
-                      } as CSSProperties
-                    }
-                    {...(i > 0 ? { "aria-hidden": true, tabIndex: -1 } : {})}
-                  >
-                    <span className="scene_hit-label">{o.label}</span>
-                  </Link>
-                )),
-              )}
-            </nav>
-          ))}
+          <nav
+            className="scene_hits scene_hits--laptop"
+            aria-label="Scene"
+          >
+            {HIT_OBJECTS.map((o) =>
+              o.rects.laptop.map((r, i) => (
+                <Link
+                  key={`${o.id}-${i}`}
+                  to={o.href}
+                  className="scene_hit"
+                  data-object={o.id}
+                  aria-current={focus === o.id ? "page" : undefined}
+                  style={
+                    {
+                      ...rectToPercent(r, LAPTOP.width, LAPTOP.height),
+                      zIndex: stackIndex("laptop", o.id),
+                    } as CSSProperties
+                  }
+                  {...(i > 0 ? { "aria-hidden": true, tabIndex: -1 } : {})}
+                >
+                  <span className="scene_hit-label">{o.label}</span>
+                </Link>
+              )),
+            )}
+          </nav>
         </div>
       </div>
+      {!focused ? (
+        <nav className="scene_mobile-nav" aria-label="Pages">
+          <div className="scene_mobile-header">
+            <p className="scene_mobile-name">Arian Zargaran</p>
+            <p className="scene_mobile-role">Design Engineer</p>
+          </div>
+          <ul className="scene_mobile-list">
+            {INTERIM_PAGES.map((page) => (
+              <li key={page.href} className="scene_mobile-item">
+                <Link
+                  to={page.href}
+                  className="scene_mobile-link"
+                  data-object={page.id}
+                >
+                  <span className="scene_mobile-link-text">
+                    <span className="scene_mobile-link-label">
+                      {page.label}
+                    </span>
+                    <span className="scene_mobile-link-caption">
+                      {page.caption}
+                    </span>
+                  </span>
+                  <span className="scene_mobile-link-arrow" aria-hidden="true">
+                    →
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
       {children}
     </div>
   );

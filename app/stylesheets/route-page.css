@@ -43,16 +43,7 @@
   margin: 0 auto;
   max-width: calc(42vh * 1440 / 900);
 }
-@media (min-width: 601px) and (max-width: 1024px) {
-  .route-page_scene .scene {
-    max-width: calc(42vh * 820 / 1180);
-  }
-}
-@media (max-width: 600px) {
-  .route-page_scene .scene {
-    max-width: calc(42vh * 390 / 844);
-  }
-}
+
 
 .route-page_content {
   max-width: 736rem;

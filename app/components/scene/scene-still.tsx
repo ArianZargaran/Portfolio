@@ -1,30 +1,23 @@
 import { FALLBACK_HERO_PACK, type HeroPack } from "~/scene/hero-packs";
-import { STILL_ALTS, STILL_SOURCES, srcSetAttr } from "~/scene/still";
+import { STILL_SOURCES, srcSetAttr } from "~/scene/still";
 
 const LAPTOP = STILL_SOURCES.find((s) => s.breakpoint === "laptop")!;
 
 /**
  * Server-rendered still of the scene (works with no JS).
  *
- * <picture> can only carry one alt, but each breakpoint shows a different
- * painting. So the <img> itself is presentational and, unless decorative,
- * one role="img" label per breakpoint sits over it; scene.css shows only
- * the one whose media query matches (display: none removes the others from
- * the accessibility tree), so AT always hears the image on screen. Each breakpoint gets
- * its own composition via <picture>; the box reserves its aspect ratio per
- * breakpoint in scene.css so nothing shifts when the image (or later the
- * three.js canvas) arrives.
- *
- * The laptop painting (srcSet + its alt) comes from the hero pack the
- * server resolved (scene/hero-packs.ts; dusk unless another pack paints
- * the current scene). Tablet and mobile always show the v3.2 collages.
+ * Every viewport shows the approved V12 painting (1440x900) for the
+ * server-resolved time-of-day hero pack (scene/hero-packs.ts). Desktop
+ * (>=1025px) layers hero motion and hotspots over it; tablet and mobile
+ * (<=1024px) show the full, uncropped still above a visible list of all
+ * 7 pages (Ari, Dec 29, 2026).
  */
 export function SceneStill({
   decorative = false,
   priority = false,
   pack = FALLBACK_HERO_PACK,
 }: {
-  /** Hero pack whose laptop still to show. */
+  /** Hero pack whose V12 still to show. */
   pack?: HeroPack;
   /** True when a nearby text alternative already describes the scene. */
   decorative?: boolean;
@@ -34,17 +27,6 @@ export function SceneStill({
   const laptop = { ...LAPTOP, srcSet: pack.laptop.srcSet };
   const picture = (
     <picture className="scene-still_picture">
-      {STILL_SOURCES.filter((s) => s !== LAPTOP).map((s) => (
-        <source
-          key={s.breakpoint}
-          media={s.media}
-          srcSet={srcSetAttr(s)}
-          sizes="100vw"
-          width={s.width}
-          height={s.height}
-          type="image/webp"
-        />
-      ))}
       <img
         className="scene-still_img"
         src={laptop.srcSet[laptop.srcSet.length - 1].src}
@@ -64,19 +46,12 @@ export function SceneStill({
   return (
     <>
       {picture}
-      {STILL_SOURCES.map((s) => (
-        <span
-          key={s.breakpoint}
-          role="img"
-          aria-label={
-            s.breakpoint === "laptop"
-              ? pack.laptop.alt
-              : STILL_ALTS[s.breakpoint]
-          }
-          className={`scene-still_alt scene-still_alt--${s.breakpoint}`}
-          data-breakpoint={s.breakpoint}
-        />
-      ))}
+      <span
+        role="img"
+        aria-label={pack.laptop.alt}
+        className="scene-still_alt scene-still_alt--laptop"
+        data-breakpoint="laptop"
+      />
     </>
   );
 }

@@ -3,15 +3,13 @@ import { FALLBACK_HERO_PACK } from "~/scene/hero-packs";
 
 import { hydrate, ssr } from "../../../test/ssr-harness";
 
-import baseline from "./__fixtures__/scene-ssr.f957824.json";
 import { SceneShell } from "./scene-shell";
 
-/* Time of day (t1046s5717): whenever the hero shows the dusk pack (the
-   server picked dusk, sent no or an unknown pack id, or the error boundary
-   has no root data), it renders EXACTLY the f957824 markup and hydrates
-   without a mismatch. The six still-only packs are in
-   scene-tod-pack.test.tsx. The baseline is renderToString of f957824's
-   SceneShell through the same harness (home with motion, /work deep link). */
+/* Time of day (t1046s5717 + interim V12 tablet/mobile, Dec 29 2026):
+   whenever the hero shows the dusk pack (the server picked dusk, sent no or
+   an unknown pack id, or the error boundary has no root data), all cases
+   render identical SSR HTML using the V12 still (no v3.2 collages) and
+   hydrate without a mismatch. */
 
 const pages = [
   { path: "/", element: <SceneShell motion /> },
@@ -25,25 +23,25 @@ const ROOT_DATA = {
   "error boundary (no root data)": undefined,
 };
 
-describe("hero SSR markup is unchanged vs f957824", () => {
-  for (const [name, data] of Object.entries(ROOT_DATA))
-    for (const url of ["/", "/work"] as const)
-      it(`${name}: ${url}`, async () => {
+describe("hero SSR markup is consistent across dusk fallback cases", () => {
+  for (const url of ["/", "/work"] as const) {
+    it(`all dusk fallback cases render identical HTML for ${url}`, async () => {
+      const canonical = (
+        await ssr(url, { features, heroPack: FALLBACK_HERO_PACK.id }, pages)
+      ).html;
+      for (const [, data] of Object.entries(ROOT_DATA)) {
         const { html } = await ssr(url, data, pages);
-        expect(html).toBe(baseline[url]);
-      });
-
-  it("the baseline is the real hero (dusk V12 laptop still + v3.2 collages)", () => {
-    expect(baseline["/"]).toContain(
-      'srcSet="/scene/home-office.desk.coding.dusk.clear/laptop-960.webp 960w, /scene/home-office.desk.coding.dusk.clear/laptop-1440.webp 1440w"',
-    );
-    expect(baseline["/"]).toContain(
-      "/scene/home-office.desk.coding.dusk.clear.v3.2/tablet-820.webp 820w",
-    );
-    expect(baseline["/"]).toContain(
-      "/scene/home-office.desk.coding.dusk.clear.v3.2/mobile-390.webp 390w",
-    );
-  });
+        expect(html).toBe(canonical);
+      }
+      expect(canonical).toContain(
+        'srcSet="/scene/home-office.desk.coding.dusk.clear/laptop-960.webp 960w, /scene/home-office.desk.coding.dusk.clear/laptop-1440.webp 1440w"',
+      );
+      expect(canonical).not.toContain("v3.2/tablet-820.webp");
+      expect(canonical).not.toContain("v3.2/mobile-390.webp");
+      expect(canonical).not.toContain("v3.2/mobile-780.webp");
+      expect(canonical.includes('aria-label="Pages"')).toBe(url === "/");
+    });
+  }
 });
 
 describe("hydration of the server HTML", () => {

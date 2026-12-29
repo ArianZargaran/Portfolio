@@ -3,38 +3,55 @@ import { createRoutesStub } from "react-router";
 
 import { HIT_OBJECTS } from "~/scene/hit-areas";
 
-import { SceneShell } from "./scene-shell";
+import { INTERIM_PAGES, SceneShell } from "./scene-shell";
 
-const mountShell = async () => {
+const mountShell = async (focus?: string) => {
   const Stub = createRoutesStub([
-    { path: "/", Component: () => <SceneShell /> },
+    {
+      path: "/",
+      Component: () => <SceneShell focus={focus} decorative={Boolean(focus)} />,
+    },
   ]);
   render(<Stub initialEntries={["/"]} />);
   return screen.findAllByRole("navigation", { name: "Scene" });
 };
 
 describe("<SceneShell>", () => {
-  it("renders one nav per breakpoint, each with a named link for all 7 routes", async () => {
+  it("renders the desktop hotspot nav with a named link for all 7 routes", async () => {
     const navs = await mountShell();
-    expect(navs).toHaveLength(3);
-    for (const nav of navs) {
-      const links = within(nav).getAllByRole("link");
-      expect(links.map((a) => a.getAttribute("href")).sort()).toEqual(
-        HIT_OBJECTS.map((o) => o.href).sort(),
-      );
-    }
-    expect(screen.getAllByRole("link", { name: "Work" })).toHaveLength(3);
+    expect(navs).toHaveLength(1);
+    const links = within(navs[0]).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href")).sort()).toEqual(
+      HIT_OBJECTS.map((o) => o.href).sort(),
+    );
   });
 
-  it("hides the bookshelf's extra rect (tablet: lower shelf) from AT and tab order", async () => {
+  it("renders the interim tablet/mobile page list below the still with all 7 routes", async () => {
     await mountShell();
-    const all = screen.getAllByRole("link", { hidden: true });
-    const hidden = all.filter((a) => a.getAttribute("aria-hidden") === "true");
-    expect(hidden).toHaveLength(1);
-    for (const a of hidden) {
-      expect(a).toHaveAttribute("tabindex", "-1");
-      expect(a).toHaveAttribute("href", "/resume");
+    const pagesNav = screen.getByRole("navigation", { name: "Pages" });
+    const links = within(pagesNav).getAllByRole("link");
+    expect(links).toHaveLength(7);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      "/work",
+      "/about",
+      "/resume",
+      "/case-studies",
+      "/contact",
+      "/articles",
+      "/podcast",
+    ]);
+    for (const page of INTERIM_PAGES) {
+      expect(
+        within(pagesNav).getByRole("link", { name: new RegExp(page.label) }),
+      ).toHaveAttribute("href", page.href);
     }
+  });
+
+  it("omits the interim page list on zoomed deep-link routes", async () => {
+    await mountShell("laptop");
+    expect(
+      screen.queryByRole("navigation", { name: "Pages" }),
+    ).not.toBeInTheDocument();
   });
 
   it("stacks the laptop hotspots by z-index (phone above notebook) without changing the tab order", async () => {
@@ -69,26 +86,24 @@ describe("<SceneShell>", () => {
     ]);
   });
 
-  it("server-renders the still eagerly, with one text alternative per composition", async () => {
+  it("server-renders the V12 still eagerly for all viewports with no v3.2 placeholder collages", async () => {
     await mountShell();
-    // The <img> is presentational; each breakpoint's label describes its own painting.
-    expect(screen.getByRole("presentation")).toHaveAttribute(
-      "loading",
-      "eager",
+    const img = screen.getByRole("presentation");
+    expect(img).toHaveAttribute("loading", "eager");
+    expect(img).toHaveAttribute(
+      "srcset",
+      "/scene/home-office.desk.coding.dusk.clear/laptop-960.webp 960w, /scene/home-office.desk.coding.dusk.clear/laptop-1440.webp 1440w",
+    );
+    expect(img).toHaveAttribute(
+      "src",
+      "/scene/home-office.desk.coding.dusk.clear/laptop-1440.webp",
     );
     const labels = screen.getAllByRole("img");
-    expect(labels.map((l) => l.dataset.breakpoint)).toEqual([
-      "mobile",
-      "tablet",
-      "laptop",
-    ]);
-    const byBp = Object.fromEntries(
-      labels.map((l) => [l.dataset.breakpoint, l.getAttribute("aria-label")]),
-    );
-    expect(byBp.laptop).toMatch(/navy tumbler/);
-    expect(byBp.laptop).not.toMatch(/speaker/i);
-    expect(byBp.laptop).toMatch(/X-Wing diorama/);
-    expect(byBp.tablet).toMatch(/city skyline/);
-    expect(byBp.mobile).toMatch(/city skyline/);
+    expect(labels).toHaveLength(1);
+    const alt = labels[0].getAttribute("aria-label") ?? "";
+    expect(alt).toMatch(/navy tumbler/);
+    expect(alt).not.toMatch(/speaker/i);
+    expect(alt).not.toMatch(/city skyline/i);
+    expect(alt).toMatch(/X-Wing diorama/);
   });
 });

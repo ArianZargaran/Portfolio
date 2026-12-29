@@ -80,7 +80,7 @@ describe("scene freeze (WCAG 2.2.2, F1-F3)", () => {
     ).not.toBeInTheDocument();
     // Hotspot links stay links, reachable inside the group.
     expect(within(group).getAllByRole("link", { name: "Work" })).toHaveLength(
-      3,
+      1,
     );
   });
 
