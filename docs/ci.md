@@ -21,6 +21,31 @@ Notes:
 - No workflow deploys. Vercel deploys are configured in Vercel, not here.
 - Permissions are least-privilege per workflow (`contents: read`; `security-events: write` for CodeQL; `issues: write` for uptime only).
 
+## Launch gates (December 29, 2026)
+
+`ci.yml` and `quality.yml` run on all pull requests, on pushes to `main`,
+`redesign` and `feat/**`, and manually. These standard GitHub-hosted runners
+are free for this public repository.
+
+- `ci.yml`: repo-local locked-asset check and its tests, lint, typecheck,
+  Vitest, build, bundle and media budgets.
+- `quality.yml`: build, budgets, locked assets, CSP, axe via Playwright,
+  Lighthouse CI on all 11 routes, and Cypress in Chrome against the production
+  build.
+- `npm run check:locks`: verifies `scripts/hero/public-locks.json` using only
+  repository files. After an approved asset change, regenerate it with
+  `python3 scripts/hero/generate_public_locks.py`, which first runs the
+  external lock verification.
+- Cypress uses clear weather (`HERO_WEATHER_PIN=clear`) for deterministic
+  results. Set another supported weather on the pinned server to test it.
+- Lighthouse CI 0.18.0 enforces median regression budgets and warns when a page
+  misses the stricter launch targets. See `lighthouserc.cjs`.
+- `scripts/ci/a11y-baseline.json` no longer excuses any accessibility issue.
+- Calendar configuration is documented in [calendar-env.md](calendar-env.md).
+
+Branch protection requiring these checks on `main` is a separate GitHub
+repository setting and is not configured by these workflow files.
+
 ## Scripts (`scripts/ci/`, also as npm scripts)
 
 | npm script     | Script             | Notes                                                                                                                                                                                                                                                                                |
