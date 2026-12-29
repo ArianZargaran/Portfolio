@@ -9,9 +9,12 @@
 
 @media (min-width: 992px) {
   .nav-item_wrapper {
+    justify-content: flex-start;
     min-height: 100%;
     box-sizing: border-box;
-    padding: 24rem 32rem 24rem 0;
+    /* Same top offset for every tile, regardless of caption length. */
+    padding: max(24rem, calc(20vh - 12rem)) 32rem 24rem 0;
+    padding: max(24rem, calc(20dvh - 12rem)) 32rem 24rem 0;
   }
 }
 
