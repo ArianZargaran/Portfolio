@@ -1,6 +1,7 @@
 import { LinksFunction, MetaFunction, useLoaderData } from "react-router";
 
 import { RoutePage } from "~/components/route-page/route-page";
+import { WeatherAttribution } from "~/components/weather-attribution";
 import { ABOUT } from "~/content/about";
 import routePage from "~/stylesheets/route-page.css?url";
 import scene from "~/stylesheets/scene.css?url";
@@ -53,6 +54,7 @@ export default function AboutPage() {
           ))}
         </ol>
       </section>
+      <WeatherAttribution />
     </RoutePage>
   );
 }

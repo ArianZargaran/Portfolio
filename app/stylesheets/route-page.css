@@ -209,3 +209,14 @@
 .route-page_card .route-page_meta {
   margin: 0;
 }
+
+.route-page .weather-attribution {
+  margin-top: 40rem;
+  padding-top: 20rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  font-size: 14rem;
+  line-height: 1.5;
+}
+.route-page .weather-attribution p {
+  margin: 0;
+}

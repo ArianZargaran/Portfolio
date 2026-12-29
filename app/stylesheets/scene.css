@@ -1749,3 +1749,32 @@
     gap: 12rem;
   }
 }
+
+.weather-attribution--home {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 16px 20px;
+  background: #1b1622;
+  color: #d8d2df;
+  text-align: center;
+  font:
+    12px/1.5 system-ui,
+    sans-serif;
+}
+.weather-attribution--home p {
+  margin: 0;
+}
+.weather-attribution--home a {
+  color: inherit;
+  text-decoration: underline;
+}
+@media (min-width: 1025px) {
+  /* Keep classic scrollbars from narrowing the locked desktop scene.
+     The credit remains reachable by wheel, touch and keyboard. */
+  html:has(.weather-attribution--home) {
+    scrollbar-width: none;
+  }
+  html:has(.weather-attribution--home)::-webkit-scrollbar {
+    display: none;
+  }
+}

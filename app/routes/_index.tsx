@@ -3,6 +3,7 @@ import { LinksFunction, MetaFunction, useRouteLoaderData } from "react-router";
 import { PauseAnimationsControl } from "~/components/scene/scene-freeze";
 import { SceneShell } from "~/components/scene/scene-shell";
 import { useHeroPack } from "~/components/scene/use-hero-pack";
+import { WeatherAttribution } from "~/components/weather-attribution";
 import { DEFAULT_FEATURES, type Features } from "~/features";
 import routePage from "~/stylesheets/route-page.css?url";
 import scene from "~/stylesheets/scene.css?url";
@@ -36,6 +37,7 @@ export default function IndexPage() {
           has motion (review N6): a still-only pack shows no "Pause
           animations" button that would pause nothing. */}
       {features.heroPauseLink && hasMotion ? <PauseAnimationsControl /> : null}
+      <WeatherAttribution home />
     </main>
   );
 }
