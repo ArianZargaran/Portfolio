@@ -67,6 +67,7 @@ export const WorkCardTile: React.FC<WorkCardProps> = ({
   }, [paused, frames.length, intervalMs]);
 
   const frame = frames[frameIdx];
+  const id = React.useId();
   /* Images ride along with the text frames instead of on their own timer, so
      a card never flips text and image at slightly different moments. */
   const imageIdx = card.images.length > 0 ? frameIdx % card.images.length : 0;
@@ -85,12 +86,20 @@ export const WorkCardTile: React.FC<WorkCardProps> = ({
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
-        <button
-          type="button"
-          className="work-card_face"
-          onClick={onToggle}
-          aria-expanded={isExpanded}
-        >
+        <div className="work-card_face">
+          {/* The control is separate from the cycling content so its name
+              stays short and stable. It covers the whole face. */}
+          <button
+            type="button"
+            className="work-card_toggle"
+            onClick={onToggle}
+            aria-expanded={isExpanded}
+            aria-labelledby={`${id}-title`}
+            aria-describedby={`${id}-description`}
+          />
+          <span id={`${id}-description`} hidden>
+            {renderInlineMarkdown(card.signal)}
+          </span>
           <div
             className={classnames("work-card_media", {
               "is-pending": card.images.length === 0,
@@ -109,7 +118,9 @@ export const WorkCardTile: React.FC<WorkCardProps> = ({
             ))}
           </div>
           <div className="work-card_content">
-            <p className="work-card_eyebrow">{card.eyebrow}</p>
+            <p id={`${id}-title`} className="work-card_eyebrow">
+              {card.eyebrow}
+            </p>
             <AnimatePresence mode="wait" initial={false}>
               <MotionDiv
                 key={frameIdx}
@@ -127,11 +138,8 @@ export const WorkCardTile: React.FC<WorkCardProps> = ({
                 </h2>
               </MotionDiv>
             </AnimatePresence>
-            <span className="work-card_action">
-              {`${isExpanded ? "Collapse" : "Expand"} ${card.eyebrow} card`}
-            </span>
           </div>
-        </button>
+        </div>
 
         <AnimatePresence initial={false} onExitComplete={onBodyExitComplete}>
           {showBody ? (

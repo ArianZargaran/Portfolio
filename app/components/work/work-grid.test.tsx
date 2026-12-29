@@ -34,7 +34,7 @@ describe("WorkGrid", () => {
     vi.useFakeTimers();
     render(<WorkGrid />);
     const button = screen.getByRole("button", {
-      name: /expand design systems card/i,
+      name: /^design systems$/i,
     });
     fireEvent.click(button);
     /* Vacating phase: the card is active but the body waits until its row
@@ -59,7 +59,7 @@ describe("WorkGrid", () => {
        rearranging instead of running as two clean, separate beats. */
     render(<WorkGrid />);
     fireEvent.click(
-      screen.getByRole("button", { name: /expand an honest failure card/i }),
+      screen.getByRole("button", { name: /^an honest failure$/i }),
     );
     /* Wait for the card to actually finish opening (body visible), not just
        for the label to say "collapse" — that flips as soon as "vacating"
@@ -70,7 +70,7 @@ describe("WorkGrid", () => {
     await screen.findByText(/scars behind them/i);
 
     const button = screen.getByRole("button", {
-      name: /collapse an honest failure card/i,
+      name: /^an honest failure$/i,
     });
     fireEvent.click(button);
     /* Still pinned immediately after the click — closing hasn't finished. */
@@ -80,7 +80,7 @@ describe("WorkGrid", () => {
       () =>
         expect(
           screen.getByRole("button", {
-            name: /expand an honest failure card/i,
+            name: /^an honest failure$/i,
           }),
         ).toHaveAttribute("aria-expanded", "false"),
       { timeout: 3000 },
@@ -90,13 +90,9 @@ describe("WorkGrid", () => {
   it("lets multiple cards stay open at once, each closing independently", async () => {
     vi.useFakeTimers();
     render(<WorkGrid />);
-    fireEvent.click(
-      screen.getByRole("button", { name: /expand design systems card/i }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /^design systems$/i }));
     advancePhase();
-    fireEvent.click(
-      screen.getByRole("button", { name: /expand giving back card/i }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /^giving back$/i }));
     advancePhase();
 
     /* No auto-close: opening the second card leaves the first one open. */
@@ -117,18 +113,16 @@ describe("WorkGrid", () => {
     /* Closing one card does not touch the other. Real timers again, for the
        same onExitComplete reason as above. */
     vi.useRealTimers();
-    fireEvent.click(
-      screen.getByRole("button", { name: /collapse design systems card/i }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /^design systems$/i }));
     await waitFor(
       () =>
         expect(
-          screen.getByRole("button", { name: /expand design systems card/i }),
+          screen.getByRole("button", { name: /^design systems$/i }),
         ).toHaveAttribute("aria-expanded", "false"),
       { timeout: 3000 },
     );
     expect(
-      screen.getByRole("button", { name: /collapse giving back card/i }),
+      screen.getByRole("button", { name: /^giving back$/i }),
     ).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText(/startup in disguise/i)).toBeInTheDocument();
   });
@@ -143,7 +137,7 @@ describe("WorkGrid", () => {
     vi.useFakeTimers();
     render(<WorkGrid />);
     const button = screen.getByRole("button", {
-      name: /expand design systems card/i,
+      name: /^design systems$/i,
     });
     fireEvent.click(button); // -> vacating
     fireEvent.click(button); // mid-transition: must be ignored
@@ -191,7 +185,7 @@ describe("WorkGrid", () => {
       render(<WorkGrid routeOpenId="design-systems-brandkit" />);
       advancePhase();
       expect(
-        screen.getByRole("button", { name: /collapse design systems card/i }),
+        screen.getByRole("button", { name: /^design systems$/i }),
       ).toHaveAttribute("aria-expanded", "true");
       expect(
         screen.getByText(/still in use past my tenure/i),
@@ -202,7 +196,7 @@ describe("WorkGrid", () => {
       const onOpenIdChange = vi.fn();
       render(<WorkGrid onOpenIdChange={onOpenIdChange} />);
       fireEvent.click(
-        screen.getByRole("button", { name: /expand design systems card/i }),
+        screen.getByRole("button", { name: /^design systems$/i }),
       );
       await waitFor(() =>
         expect(onOpenIdChange).toHaveBeenCalledWith("design-systems-brandkit"),
@@ -210,7 +204,7 @@ describe("WorkGrid", () => {
 
       fireEvent.click(
         screen.getByRole("button", {
-          name: /collapse design systems card/i,
+          name: /^design systems$/i,
         }),
       );
       await waitFor(() =>
@@ -225,7 +219,7 @@ describe("WorkGrid", () => {
       await screen.findByText(/scars behind them/i);
       expect(
         screen.getByRole("button", {
-          name: /collapse an honest failure card/i,
+          name: /^an honest failure$/i,
         }),
       ).toHaveAttribute("aria-expanded", "true");
 
@@ -233,7 +227,7 @@ describe("WorkGrid", () => {
       await waitFor(() =>
         expect(
           screen.getByRole("button", {
-            name: /expand an honest failure card/i,
+            name: /^an honest failure$/i,
           }),
         ).toHaveAttribute("aria-expanded", "false"),
       );
@@ -274,7 +268,7 @@ describe("WorkGrid", () => {
       await waitFor(() =>
         expect(
           screen.getByRole("button", {
-            name: /expand an honest failure card/i,
+            name: /^an honest failure$/i,
           }),
         ).toHaveAttribute("aria-expanded", "false"),
       );
