@@ -29,11 +29,34 @@ describe("smoke tests", () => {
         ["About me", "/about"],
         ["Case studies", "/case-studies"],
         ["Podcast (headphones)", "/podcast"],
-        ["Notebook", "/articles"],
+        ["Open notebook on the desk", "/articles"],
       ].forEach(([name, href]) =>
         cy.findByRole("link", { name }).should("have.attr", "href", href),
       );
     });
+  });
+
+  it("desktop notebook opens first, then links to articles", () => {
+    cy.viewport(1440, 900);
+    cy.visitAndCheck("/");
+    cy.findByRole("link", { name: "Open notebook on the desk" }).focus();
+    cy.findByRole("link", { name: "Open notebook on the desk" }).should(
+      "have.attr",
+      "aria-expanded",
+      "false",
+    );
+    cy.findByRole("link", { name: "Open notebook on the desk" }).click({
+      force: true,
+    });
+    cy.location("pathname").should("eq", "/");
+    cy.findByRole("link", { name: "Read articles" }).should(
+      "have.attr",
+      "href",
+      "/articles",
+    );
+    cy.findByRole("link", { name: "Read articles" }).click({ force: true });
+    cy.location("pathname").should("eq", "/articles");
+    cy.findByRole("heading", { level: 1, name: /notebook/i }).should("exist");
   });
 
   for (const [w, h] of [

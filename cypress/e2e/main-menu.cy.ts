@@ -96,7 +96,8 @@ function startRecording() {
             coversViewport:
               r.left <= 0 &&
               r.top <= 0 &&
-              r.right >= win.innerWidth &&
+              // Fixed elements fill the layout viewport, excluding a classic scrollbar.
+              r.right >= win.document.documentElement.clientWidth &&
               r.bottom >= win.innerHeight - 1,
             displacement: Math.hypot(m.m41, m.m42),
             opacity: Number(s.opacity),
@@ -143,7 +144,7 @@ function finishRecording(reduced: boolean) {
         );
       }
       expect(sample.navOpacity).to.eq(1);
-      expect(sample.coversViewport).to.eq(true);
+      expect(sample.coversViewport, "menu covers viewport").to.eq(true);
     }
     const moved = recorder.samples.some((s) => s.displacement > 0.5);
     expect(moved, "menu tiles moved").to.eq(!reduced);

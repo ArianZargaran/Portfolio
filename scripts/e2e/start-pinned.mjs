@@ -4,7 +4,9 @@
  * The pin is applied only to this server tree via NODE_OPTIONS=--import
  * of fakeclock.mjs, so Cypress and the app bundle never see it.
  * SCENE_CALENDAR_PROVIDER=none keeps the empty-calendar default (no
- * network, no calendar secret). Override FAKE_NOW or PORT as needed.
+ * network, no calendar secret). HERO_WEATHER_PIN defaults to clear so tests
+ * don't depend on live weather. Override FAKE_NOW, PORT or HERO_WEATHER_PIN
+ * as needed.
  */
 import { spawn } from "node:child_process";
 import { dirname, resolve } from "node:path";
@@ -32,6 +34,7 @@ const child = spawn(process.execPath, [serve], {
     // Deterministic empty-calendar defaults for e2e (the hero pack follows
     // the pinned clock). Do not print the rest of the environment.
     SCENE_CALENDAR_PROVIDER: "none",
+    HERO_WEATHER_PIN: process.env.HERO_WEATHER_PIN || "clear",
     NODE_OPTIONS: prior ? `${prior} ${extra}` : extra,
   },
 });

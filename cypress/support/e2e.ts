@@ -15,3 +15,23 @@ Cypress.on("uncaught:exception", (err) => {
     return false;
   }
 });
+
+// Headless Chrome can stop producing animation frames in Cypress's iframe.
+// Keep the tested page active so video, menu and notebook animations render.
+beforeEach(() => {
+  if (Cypress.browser.family === "chromium" && Cypress.browser.isHeadless) {
+    cy.then(() =>
+      Cypress.automation("remote:debugger:protocol", {
+        command: "Page.bringToFront",
+      }),
+    );
+  }
+});
+Cypress.on("window:load", () => {
+  if (Cypress.browser.family === "chromium" && Cypress.browser.isHeadless) {
+    void Cypress.automation("remote:debugger:protocol", {
+      command: "Emulation.setFocusEmulationEnabled",
+      params: { enabled: true },
+    });
+  }
+});
