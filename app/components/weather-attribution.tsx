@@ -1,7 +1,17 @@
-export function WeatherAttribution({ home = false }: { home?: boolean }) {
+export function WeatherAttribution({
+  home = false,
+  menuClassName,
+}: {
+  home?: boolean;
+  menuClassName?: string;
+}) {
   return (
     <footer
-      className={home ? "weather-attribution--home" : "weather-attribution"}
+      className={
+        menuClassName ??
+        (home ? "weather-attribution--home" : "weather-attribution")
+      }
+      {...(menuClassName ? { "data-menu-credit": "" } : {})}
     >
       <p>
         <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>{" "}

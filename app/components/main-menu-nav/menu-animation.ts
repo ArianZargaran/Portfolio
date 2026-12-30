@@ -9,6 +9,7 @@ export interface MenuAnimation {
   menu: HTMLElement;
   backdrop: number;
   items: Item[];
+  credit?: HTMLElement | null;
 }
 
 interface Options {
@@ -42,6 +43,13 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 function render(state: MenuAnimation) {
   state.menu.style.backgroundColor = `rgba(27, 22, 34, ${state.backdrop})`;
+  if (state.credit) {
+    const opacity = state.items.reduce(
+      (max, item) => Math.max(max, item.opacity),
+      0,
+    );
+    state.credit.style.opacity = String(state.backdrop < 1 ? 0 : opacity);
+  }
   for (const item of state.items) {
     // Menu text is never painted over a translucent backdrop.
     if (state.backdrop < 1) item.opacity = 0;
@@ -70,6 +78,7 @@ export function createMenuAnimation(
         y: reduced || wide ? 0 : -100,
       })),
   };
+  state.credit = menu.querySelector<HTMLElement>(":scope > [data-menu-credit]");
   render(state);
   return state;
 }

@@ -234,10 +234,35 @@ describe("keyboard-accessible hamburger menu", () => {
             .should("have.text", label);
         }
 
+        const credits = [
+          "https://open-meteo.com/",
+          "https://creativecommons.org/licenses/by/4.0/",
+          "https://www.geonames.org/",
+        ];
+        if (w >= 1025) {
+          for (const href of credits) {
+            press("Tab");
+            cy.focused().should("have.attr", "href", href);
+          }
+        } else {
+          cy.get("#main-menu [data-menu-credit]").should("not.be.visible");
+        }
+
         press("Tab");
         cy.focused().should("match", TOGGLE);
         press("Tab", true);
-        cy.focused().should("have.attr", "href", "/contact");
+        cy.focused().should(
+          "have.attr",
+          "href",
+          w >= 1025 ? credits[credits.length - 1] : "/contact",
+        );
+        if (w >= 1025) {
+          press("Tab", true);
+          press("Tab", true);
+          cy.focused().should("have.attr", "href", credits[0]);
+          press("Tab", true);
+          cy.focused().should("have.attr", "href", "/contact");
+        }
 
         press("Escape");
         cy.get("#main-menu").should("not.exist");

@@ -9,6 +9,8 @@ import React, {
 } from "react";
 import { useLocation } from "react-router";
 
+import { WeatherAttribution } from "~/components/weather-attribution";
+
 import MainMenuToggle from "./hamburger-icon";
 import { MainMenuNavItem, Option } from "./main-menu-nav-item";
 import styles from "./main-menu-nav.module.css";
@@ -112,7 +114,11 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
       if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
       const items: HTMLElement[] = [
         toggle,
-        ...Array.from(menu.querySelectorAll<HTMLElement>("a[href]")),
+        ...Array.from(menu.querySelectorAll<HTMLElement>("a[href]")).filter(
+          (el) =>
+            !el.closest("[data-menu-credit]") ||
+            window.matchMedia("(min-width: 1025px)").matches,
+        ),
       ];
       const first = items[0];
       const last = items[items.length - 1];
@@ -232,6 +238,9 @@ const MainMenuNav: React.FC<MainMenuProps> = ({ options }) => {
               </li>
             ))}
           </ul>
+          {location.pathname === "/" ? (
+            <WeatherAttribution menuClassName={styles["main-menu_credit"]} />
+          ) : null}
         </nav>
       ) : null}
     </LazyMotion>

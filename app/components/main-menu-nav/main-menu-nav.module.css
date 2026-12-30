@@ -257,3 +257,33 @@
 .main-menu_toggle {
   -webkit-tap-highlight-color: transparent;
 }
+
+@media (max-width: 1024px) {
+  .main-menu_credit {
+    display: none;
+  }
+}
+
+@media (min-width: 1025px) {
+  .main-menu_credit {
+    position: absolute;
+    right: 12px;
+    bottom: 10px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgb(27 22 34 / 92%);
+    color: #f1ece4;
+    font:
+      12px/1.5 system-ui,
+      sans-serif;
+  }
+
+  .main-menu_credit p {
+    margin: 0;
+  }
+
+  .main-menu_credit a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}
