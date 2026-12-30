@@ -169,11 +169,9 @@ export function SceneShell({
               }
             : {})}
         >
-          <SceneStill
-            decorative={decorative}
-            priority={!decorative}
-            pack={pack}
-          />
+          {/* Both the home scene and the scene atop content pages are visible
+            on first load, so load either eagerly with high priority. */}
+          <SceneStill decorative={decorative} priority pack={pack} />
           {hasMotion ? (
             <HeroMount
               motion={pack.motion ?? undefined}
