@@ -32,7 +32,16 @@ describe("hero SSR markup is unchanged vs the saved interim-view snapshot", () =
     for (const url of ["/", "/work"] as const)
       it(`${name}: ${url}`, async () => {
         const { html } = await ssr(url, data, pages);
-        expect(html).toBe(baseline[url]);
+        // Content pages now load their above-the-fold scene image eagerly.
+        // The home snapshot remains byte-for-byte unchanged.
+        const expected =
+          url === "/work"
+            ? baseline[url].replace(
+                'loading="lazy" fetchpriority="auto"',
+                'loading="eager" fetchpriority="high"',
+              )
+            : baseline[url];
+        expect(html).toBe(expected);
       });
 
   it("the baseline is the real hero (dusk V12 still + interim 7-page list)", () => {

@@ -242,7 +242,9 @@ describe("MainMenuNav", () => {
 
       expect(background).toHaveAttribute("inert");
       expect(container).not.toHaveAttribute("inert");
-      const links = screen.getAllByRole("link");
+      const links = screen
+        .getAllByRole("link")
+        .filter((link) => !link.closest("[data-menu-credit]"));
 
       links[links.length - 1].focus();
       fireEvent.keyDown(links[links.length - 1], { key: "Tab" });

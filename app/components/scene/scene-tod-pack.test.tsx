@@ -93,7 +93,14 @@ describe("the six desk packs (each plays its own phase)", () => {
             `aria-label="${esc(FALLBACK_HERO_PACK.laptop.alt)}"`,
             `aria-label="${esc(pack.laptop.alt)}"`,
           );
-        expect(html).toBe(swapped);
+        expect(html).toBe(
+          url === "/work"
+            ? swapped.replace(
+                'loading="lazy" fetchpriority="auto"',
+                'loading="eager" fetchpriority="high"',
+              )
+            : swapped,
+        );
       }
     },
   );
