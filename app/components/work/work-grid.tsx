@@ -320,6 +320,9 @@ export const WorkGrid: React.FC<WorkGridProps> = ({
                 <WorkCardTile
                   key={card.id}
                   card={card}
+                  priority={
+                    rowIdx === 0 ? (card === row[0] ? "high" : "eager") : "lazy"
+                  }
                   isExpanded={
                     phase === "open" ||
                     phase === "vacating" ||

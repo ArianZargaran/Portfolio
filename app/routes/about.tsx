@@ -2,6 +2,7 @@ import { LinksFunction, MetaFunction, useLoaderData } from "react-router";
 
 import { RoutePage } from "~/components/route-page/route-page";
 import { WeatherAttribution } from "~/components/weather-attribution";
+import { TIMELINE_WEBP } from "~/constants/responsive-images";
 import { ABOUT } from "~/content/about";
 import routePage from "~/stylesheets/route-page.css?url";
 import scene from "~/stylesheets/scene.css?url";
@@ -35,9 +36,17 @@ export default function AboutPage() {
               {e.image ? (
                 <img
                   src={e.image.src}
+                  srcSet={TIMELINE_WEBP[e.image.src]}
+                  sizes={
+                    TIMELINE_WEBP[e.image.src]
+                      ? "min(320px, calc(100vw - 40px))"
+                      : undefined
+                  }
                   alt={e.image.alt}
                   loading="lazy"
+                  decoding="async"
                   width={320}
+                  height={137}
                 />
               ) : null}
               <p>{renderInlineMarkdown(e.description)}</p>

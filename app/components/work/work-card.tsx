@@ -4,6 +4,7 @@ import { div as MotionDiv } from "motion/react-m";
 import React, { useEffect, useRef, useState } from "react";
 
 import "./work-card.css";
+import { RESPONSIVE_WORK_IMAGES } from "~/constants/responsive-images";
 import type { WorkCard as WorkCardData } from "~/constants/work-cards";
 import { renderInlineMarkdown } from "~/utils/inline-markdown";
 
@@ -14,6 +15,8 @@ const CYCLE_JITTER = 2500;
 
 interface WorkCardProps {
   card: WorkCardData;
+  /** First row of the grid: its images can be visible on first load. */
+  priority?: "high" | "eager" | "lazy";
   isExpanded: boolean;
   /** True when ANY card on the page is expanded — freezes all cycling so the
       page goes calm while the visitor reads. */
@@ -34,6 +37,7 @@ interface WorkCardProps {
 
 export const WorkCardTile: React.FC<WorkCardProps> = ({
   card,
+  priority = "eager",
   isExpanded,
   anyExpanded,
   showBody,
@@ -105,17 +109,35 @@ export const WorkCardTile: React.FC<WorkCardProps> = ({
               "is-pending": card.images.length === 0,
             })}
           >
-            {card.images.map((image, idx) => (
-              <img
-                key={image.src}
-                src={image.src}
-                alt={image.alt}
-                aria-hidden={idx !== imageIdx}
-                className={classnames("work-card_img", {
-                  "is-visible": idx === imageIdx,
-                })}
-              />
-            ))}
+            {card.images.map((image, idx) => {
+              const responsive = RESPONSIVE_WORK_IMAGES[image.src];
+              const eager =
+                idx === imageIdx && (priority !== "lazy" || isExpanded);
+              return (
+                <img
+                  key={image.src}
+                  src={image.src}
+                  srcSet={responsive?.srcSet}
+                  sizes={
+                    responsive
+                      ? isExpanded
+                        ? "100vw"
+                        : "(max-width: 800px) 100vw, 50vw"
+                      : undefined
+                  }
+                  alt={image.alt}
+                  loading={eager ? "eager" : "lazy"}
+                  decoding="async"
+                  {...(eager && (priority === "high" || isExpanded)
+                    ? { fetchpriority: "high" }
+                    : {})}
+                  aria-hidden={idx !== imageIdx}
+                  className={classnames("work-card_img", {
+                    "is-visible": idx === imageIdx,
+                  })}
+                />
+              );
+            })}
           </div>
           <div className="work-card_content">
             <p id={`${id}-title`} className="work-card_eyebrow">
