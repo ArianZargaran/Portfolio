@@ -236,6 +236,16 @@ describe("hero time of day: the current phase's pack (dusk = identical to the in
         return;
       }
       cy.readFile<Snapshot>(FIXTURE).then((was) => {
+        // Content-page scenes are above the fold and now load with priority.
+        // Keep the saved fixture intact, including the byte-identical home.
+        for (const url of Object.keys(was.ssr)) {
+          if (url !== "/") {
+            was.ssr[url] = was.ssr[url].replace(
+              'loading="lazy" fetchpriority="auto"',
+              'loading="eager" fetchpriority="high"',
+            );
+          }
+        }
         const STILLS = /^laptop-(960|1440)\.webp$/;
         if (shownPhase !== "dusk") {
           // A desk pack: same markup with only the laptop still directory
