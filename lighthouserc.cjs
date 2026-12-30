@@ -15,6 +15,27 @@ const PAGE_ROUTES = [
   "/case-studies/brandkit",
   "/case-studies/marshal",
   "/case-studies/murmuration",
+  // Secondary case studies linked from the index and Work details.
+  "/case-studies/ai-design-to-code",
+  "/case-studies/ask-nova",
+  "/case-studies/brandkit/architecture",
+  "/case-studies/brandkit/naming-convention",
+  "/case-studies/brandkit/theming",
+  "/case-studies/content-modeling",
+  "/case-studies/motion-spec-sheet",
+  // Work cards open these detail URLs. /work/live-on-this-site is paused.
+  "/work/webby-honoree",
+  "/work/ai-x-design",
+  "/work/shipping-under-pressure",
+  "/work/motion",
+  "/work/design-systems",
+  "/work/eval-found-four-bugs",
+  "/work/design-system-leadership",
+  "/work/honest-failure",
+  "/work/architecture-judgment",
+  "/work/quality-origins",
+  "/work/end-to-end-product",
+  "/work/giving-back",
 ];
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 
