@@ -35,6 +35,95 @@ interface WorkCardProps {
   onToggle: () => void;
 }
 
+function WorkImage({
+  image,
+  visible,
+  eager,
+  high,
+  isExpanded,
+}: {
+  image: WorkCardData["images"][number];
+  visible: boolean;
+  eager: boolean;
+  high: boolean;
+  isExpanded: boolean;
+}) {
+  const ref = useRef<HTMLImageElement>(null);
+  // Chrome's native lazy-loading distance can cover the entire Work grid.
+  // Load below-the-fold images only when they approach the viewport.
+  const [loaded, setLoaded] = useState(eager);
+  const load = loaded || eager;
+
+  useEffect(() => {
+    if (eager) setLoaded(true);
+  }, [eager]);
+
+  useEffect(() => {
+    if (load) return;
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver !== "function") {
+      setLoaded(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setLoaded(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "300px 0px" },
+    );
+    observer.observe(el);
+    const beforePrint = () => setLoaded(true);
+    window.addEventListener("beforeprint", beforePrint);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("beforeprint", beforePrint);
+    };
+  }, [load]);
+
+  const responsive = RESPONSIVE_WORK_IMAGES[image.src];
+  const sizes = responsive
+    ? isExpanded
+      ? "100vw"
+      : image.src === "/ask-nova-eval.webp"
+        ? "(max-width: 800px) 110vw, 60vw"
+        : "(max-width: 800px) 100vw, 50vw"
+    : undefined;
+  const className = classnames("work-card_img", { "is-visible": visible });
+
+  return (
+    <>
+      <img
+        ref={ref}
+        src={load ? image.src : undefined}
+        srcSet={load ? responsive?.srcSet : undefined}
+        sizes={sizes}
+        alt={image.alt}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        {...(eager && high ? { fetchpriority: "high" } : {})}
+        aria-hidden={!visible}
+        className={className}
+      />
+      {!load ? (
+        <noscript>
+          <img
+            src={image.src}
+            srcSet={responsive?.srcSet}
+            sizes={sizes}
+            alt={image.alt}
+            loading="lazy"
+            aria-hidden={!visible}
+            className={className}
+          />
+        </noscript>
+      ) : null}
+    </>
+  );
+}
+
 export const WorkCardTile: React.FC<WorkCardProps> = ({
   card,
   priority = "eager",
@@ -109,35 +198,16 @@ export const WorkCardTile: React.FC<WorkCardProps> = ({
               "is-pending": card.images.length === 0,
             })}
           >
-            {card.images.map((image, idx) => {
-              const responsive = RESPONSIVE_WORK_IMAGES[image.src];
-              const eager =
-                idx === imageIdx && (priority !== "lazy" || isExpanded);
-              return (
-                <img
-                  key={image.src}
-                  src={image.src}
-                  srcSet={responsive?.srcSet}
-                  sizes={
-                    responsive
-                      ? isExpanded
-                        ? "100vw"
-                        : "(max-width: 800px) 100vw, 50vw"
-                      : undefined
-                  }
-                  alt={image.alt}
-                  loading={eager ? "eager" : "lazy"}
-                  decoding="async"
-                  {...(eager && (priority === "high" || isExpanded)
-                    ? { fetchpriority: "high" }
-                    : {})}
-                  aria-hidden={idx !== imageIdx}
-                  className={classnames("work-card_img", {
-                    "is-visible": idx === imageIdx,
-                  })}
-                />
-              );
-            })}
+            {card.images.map((image, idx) => (
+              <WorkImage
+                key={image.src}
+                image={image}
+                visible={idx === imageIdx}
+                eager={idx === imageIdx && (priority !== "lazy" || isExpanded)}
+                high={priority === "high" || isExpanded}
+                isExpanded={isExpanded}
+              />
+            ))}
           </div>
           <div className="work-card_content">
             <p id={`${id}-title`} className="work-card_eyebrow">

@@ -321,7 +321,17 @@ export const WorkGrid: React.FC<WorkGridProps> = ({
                   key={card.id}
                   card={card}
                   priority={
-                    rowIdx === 0 ? (card === row[0] ? "high" : "eager") : "lazy"
+                    routeOpenId && card.id === routeOpenId
+                      ? "high"
+                      : routeOpenId
+                        ? rowIdx === 0
+                          ? "eager"
+                          : "lazy"
+                        : rowIdx === 0
+                          ? card === row[0]
+                            ? "high"
+                            : "eager"
+                          : "lazy"
                   }
                   isExpanded={
                     phase === "open" ||
