@@ -39,25 +39,38 @@ const PAGE_ROUTES = [
 ];
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 
-// These pages are slower today; their limits still fail CI on further
-// regressions. The launch targets below remain as warnings.
+// Enforced median regression budgets. The launch targets below remain as
+// warnings for pages that still miss them.
+const WORK_DETAIL = { performance: 0.85, lcp: 4000, tbt: 300, bytes: 850000 };
 const SPECIAL = {
-  "/work": { performance: 0.68, lcp: 7000, tbt: 300, bytes: 1300000 },
-  "/about": { performance: 0.84, lcp: 3800, tbt: 300, bytes: 4600000 },
+  "/work": { performance: 0.88, lcp: 3200, tbt: 300, bytes: 700000 },
+  ...Object.fromEntries(
+    PAGE_ROUTES.filter((route) => route.startsWith("/work/")).map((route) => [
+      route,
+      WORK_DETAIL,
+    ]),
+  ),
+  "/about": { performance: 0.9, lcp: 3200, tbt: 300, bytes: 1500000 },
   "/case-studies/marshal": {
-    performance: 0.85,
-    lcp: 3500,
+    performance: 0.88,
+    lcp: 3300,
     tbt: 300,
-    bytes: 600000,
+    bytes: 350000,
   },
   "/case-studies/murmuration": {
-    performance: 0.6,
-    lcp: 4800,
-    tbt: 1500,
-    bytes: 800000,
+    performance: 0.8,
+    lcp: 4600,
+    tbt: 300,
+    bytes: 650000,
+  },
+  "/case-studies/motion-spec-sheet": {
+    performance: 0.87,
+    lcp: 3600,
+    tbt: 300,
+    bytes: 400000,
   },
 };
-const DEFAULT = { performance: 0.87, lcp: 3000, tbt: 300, bytes: 600000 };
+const DEFAULT = { performance: 0.87, lcp: 3000, tbt: 300, bytes: 400000 };
 
 module.exports = {
   ci: {
