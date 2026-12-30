@@ -554,7 +554,7 @@ export const Murmuration: React.FC = () => (
 
         <ol className="attempts">
           <li>
-            <h4>Axis-aligned noise lattice</h4>
+            <h3>Axis-aligned noise lattice</h3>
             <p>
               Gradient noise is exactly zero at every lattice point and its
               features align to the sampling axes. Both octaves sampled the same
@@ -564,7 +564,7 @@ export const Murmuration: React.FC = () => (
             <span className="verdict">Real, but secondary</span>
           </li>
           <li>
-            <h4>A field that never changes</h4>
+            <h3>A field that never changes</h3>
             <p>
               Particles moving through a slowly-changing flow field{" "}
               <em>always</em> collapse onto its attracting streamlines. The
@@ -574,7 +574,7 @@ export const Murmuration: React.FC = () => (
             <span className="verdict">Right mechanism, wrong magnitude</span>
           </li>
           <li>
-            <h4>Drift that does not scale</h4>
+            <h3>Drift that does not scale</h3>
             <p>
               Convergence happens faster the faster particles travel, so a fixed
               drift rate fails as soon as speed rises. Made it a ratio of the
@@ -584,7 +584,7 @@ export const Murmuration: React.FC = () => (
             <span className="verdict">Correct principle, under-set</span>
           </li>
           <li>
-            <h4>Translation transports attractors</h4>
+            <h3>Translation transports attractors</h3>
             <p>
               Sliding a noise field only moves its attractors; a particle can
               ride one and stay clumped. Two counter-translating copies
@@ -594,7 +594,7 @@ export const Murmuration: React.FC = () => (
             <span className="verdict">Genuine improvement</span>
           </li>
           <li>
-            <h4>Canvas fills a path&apos;s union once</h4>
+            <h3>Canvas fills a path&apos;s union once</h3>
             <p>
               The actual second cause, and nothing to do with the simulation.
               Each colour bucket is stroked as one path, and a path composites

@@ -17,7 +17,7 @@ export const meta: MetaFunction = mergeMeta(() => [
 ]);
 
 const AiDesignToCodeRoute = () => (
-  <section className="page work work-diagram-page">
+  <section role="main" className="page work work-diagram-page">
     <Link className="work-diagram-page_back" to="/case-studies">
       ← All case studies
     </Link>

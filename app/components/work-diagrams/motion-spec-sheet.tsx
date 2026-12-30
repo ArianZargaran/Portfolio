@@ -2347,7 +2347,13 @@ export const MotionSpecSheet: React.FC = () => (
         <span className="spec_tag">SUMMARY</span>
         <h2>All three, side by side</h2>
       </div>
-      <div className="spec-table-wrap">
+      <div
+        className="spec-table-wrap"
+        role="region"
+        aria-label="Comparison of all three interactions"
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users need to scroll this overflowing table
+        tabIndex={0}
+      >
         <table className="spec-table">
           <thead>
             <tr>

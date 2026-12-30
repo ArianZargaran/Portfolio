@@ -353,8 +353,9 @@
   color: #fff;
 }
 
-.murmuration-page ol.attempts h4 {
+.murmuration-page ol.attempts h3 {
   margin: 2px 0 6px;
+  letter-spacing: inherit;
   font:
     600 15px/1.4 "IBM Plex Sans",
     sans-serif;

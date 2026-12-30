@@ -31,7 +31,7 @@ export const meta: MetaFunction = mergeMeta(() => [
 ]);
 
 const MurmurationRoute = () => (
-  <section className="page murmuration-page">
+  <section role="main" className="page murmuration-page">
     <Link className="murmuration-page_back" to="/case-studies">
       ← All case studies
     </Link>

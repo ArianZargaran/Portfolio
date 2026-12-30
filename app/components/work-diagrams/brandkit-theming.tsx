@@ -61,13 +61,20 @@ export const BrandkitThemingDiagram: React.FC = () => (
             <span className="work-diagram_k">3 options · coined the term</span>
           </div>
           <div className="work-diagram_prom">
-            <span style={{ background: "color-mix(in srgb,#2d7ff9 45%,#888)" }}>
+            <span
+              style={{
+                background: "color-mix(in srgb,#2d7ff9 45%,#888)",
+                color: "#0a0c0f",
+              }}
+            >
               subtle
             </span>
             <span style={{ background: "color-mix(in srgb,#2d7ff9 75%,#555)" }}>
               default
             </span>
-            <span style={{ background: "#2d7ff9" }}>strong</span>
+            <span style={{ background: "#2d7ff9", color: "#0a0c0f" }}>
+              strong
+            </span>
           </div>
         </div>
       </div>
@@ -145,7 +152,12 @@ export const BrandkitThemingDiagram: React.FC = () => (
         namespace above supplies the values.
       </p>
       <div className="work-diagram_codelabel">Stylesheet</div>
-      <pre>
+      <pre
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users need to scroll overflowing code
+        tabIndex={0}
+        role="region"
+        aria-label="Stylesheet example"
+      >
         <code>
           <span className="work-diagram_cc">
             {"/* base — loaded once, shared by every theme */"}
@@ -188,7 +200,12 @@ export const BrandkitThemingDiagram: React.FC = () => (
         </code>
       </pre>
       <div className="work-diagram_codelabel">Consumed in React (JSX)</div>
-      <pre>
+      <pre
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users need to scroll overflowing code
+        tabIndex={0}
+        role="region"
+        aria-label="React JSX example"
+      >
         <code>
           <span className="work-diagram_cc">
             {"// the namespace supplies tokens; children read them"}

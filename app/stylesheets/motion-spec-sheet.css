@@ -24,8 +24,8 @@
   --line: #262b34;
   --line-soft: #1b1f26;
   --text: #e6e3db;
-  --text-dim: #868c97;
-  --text-faint: #565b64;
+  --text-dim: #a3a9b4;
+  --text-faint: #8b919c;
   --trace: #f2a53c;
   --trace-dim: #7a5b2c;
   --trace-cool: #4fb4c7;
@@ -946,6 +946,11 @@
 
 .motion-lab button:focus-visible,
 .motion-lab [tabindex]:focus-visible {
+  outline: 2px solid var(--trace);
+  outline-offset: 2px;
+}
+
+.motion-lab .spec-table-wrap:focus-visible {
   outline: 2px solid var(--trace);
   outline-offset: 2px;
 }

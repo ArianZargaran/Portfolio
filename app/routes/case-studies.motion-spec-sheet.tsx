@@ -23,7 +23,7 @@ export const meta: MetaFunction = mergeMeta(() => [
 ]);
 
 const MotionSpecSheetRoute = () => (
-  <section className="page motion-lab-page">
+  <section role="main" className="page motion-lab-page">
     <Link className="motion-lab-page_back" to="/case-studies">
       ← All case studies
     </Link>
