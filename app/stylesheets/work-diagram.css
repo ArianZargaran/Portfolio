@@ -1319,7 +1319,9 @@
 }
 
 .work-diagram-page .work-diagram_wrap a {
-  color: var(--wd-accent);
+  /* Lighter than the accent (#7296e9, 4.53:1 on #29313d) so links clear
+     4.5:1 with room to spare: #80a0eb is 5.09:1. */
+  color: color-mix(in srgb, var(--wd-accent) 90%, #fff);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
