@@ -12,6 +12,11 @@ export default defineConfig({
       const port = process.env.PORT ?? (isDev ? "3000" : "8811");
       /** @type {Partial<Cypress.PluginConfigOptions>} */
       const configOverrides = {
+        // Public flag, read with Cypress.expose() in hero-tod.cy.ts.
+        expose: {
+          ...config.expose,
+          HERO_TOD_RECORD: process.env.CYPRESS_HERO_TOD_RECORD ?? "",
+        },
         baseUrl: `http://localhost:${port}`,
         screenshotOnRunFailure: !process.env.CI,
       };

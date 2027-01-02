@@ -43,7 +43,7 @@ interface Snapshot {
   views: Record<string, View>;
 }
 
-const RECORD = !!Cypress.env("HERO_TOD_RECORD");
+const RECORD = !!Cypress.expose("HERO_TOD_RECORD");
 const FIXTURE = "cypress/fixtures/hero-tod-interim.json";
 const VIEWS = {
   laptop: [1440, 900],
