@@ -85,7 +85,25 @@ const MurmurationField: React.FC = () => {
               observer.observe(canvas);
             }
             window.addEventListener("resize", resize);
+            // If the worker fails after the canvas was handed to it, the
+            // canvas can no longer draw on the main thread. Swap in a fresh
+            // canvas and run the same simulation there.
+            let fellBack = false;
+            const fallback = () => {
+              if (fellBack || cancelled) return;
+              fellBack = true;
+              observer?.disconnect();
+              window.removeEventListener("resize", resize);
+              activeWorker.terminate();
+              const fresh = canvas.cloneNode(false) as HTMLCanvasElement;
+              canvas.replaceWith(fresh);
+              cleanup = undefined;
+              void startMainThread(fresh);
+            };
+            activeWorker.addEventListener("error", fallback);
+            activeWorker.addEventListener("messageerror", fallback);
             cleanup = () => {
+              fellBack = true;
               observer?.disconnect();
               window.removeEventListener("resize", resize);
               activeWorker.terminate();
@@ -95,6 +113,10 @@ const MurmurationField: React.FC = () => {
         }
       }
 
+      await startMainThread(canvas);
+    };
+
+    const startMainThread = async (canvas: HTMLCanvasElement) => {
       const { startMurmuration } = await import("./murmuration-simulation");
       if (cancelled) return;
       const ctx = canvas.getContext("2d", { alpha: false });
