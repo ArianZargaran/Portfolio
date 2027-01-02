@@ -1617,7 +1617,7 @@
     margin: 0 auto;
     padding: 24rem 20rem 44rem;
     color: #fbf6ef;
-    font-family: "Work Sans", system-ui, sans-serif;
+    font-family: "Work Sans", "Work Sans Fallback", system-ui, sans-serif;
     box-sizing: border-box;
   }
 

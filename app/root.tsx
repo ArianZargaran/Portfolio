@@ -82,17 +82,29 @@ export const loader = async () => {
 export const shouldRevalidate: ShouldRevalidateFunction = () => false;
 
 export const links: LinksFunction = () => [
-  // Discover the same font directly from HTML instead of waiting for
-  // fonts.css to arrive and then following a CSS @import.
-  { rel: "preconnect", href: "https://fonts.googleapis.com" },
+  // Work Sans is served from this origin (see fonts.css). Preloading the
+  // latin file starts the download from the HTML, before fonts.css arrives.
+  // With the page fade starting just above transparent, text paints early,
+  // and a late swap from the fallback serif (about 20% narrower) reflows it,
+  // which showed up as CLS above 0.1 on several case studies. Preloaded, the
+  // font is usually ready before the first text paint, so there is no swap.
   {
-    rel: "preconnect",
-    href: "https://fonts.gstatic.com",
+    rel: "preload",
+    href: "/fonts/work-sans-latin.woff2",
+    fetchPriority: "low",
+    as: "font",
+    type: "font/woff2",
     crossOrigin: "anonymous",
   },
+  // The metric-matched fallback is a separate small file (inlining it would
+  // push CSS over its size budget). Preloaded too, so it is ready before the
+  // first text paint whenever Work Sans is not.
   {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Work+Sans:ital,wght@0,100..900;1,100..900&display=swap",
+    rel: "preload",
+    href: "/fonts/work-sans-fallback.woff2",
+    as: "font",
+    type: "font/woff2",
+    crossOrigin: "anonymous",
   },
   { rel: "stylesheet", href: resetStylesheet },
   { rel: "stylesheet", href: fontsStylesheet },

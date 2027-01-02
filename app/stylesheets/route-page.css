@@ -14,7 +14,7 @@
   background: var(--rp-bg);
   color: var(--rp-ink);
   min-height: 100vh;
-  font-family: "Work Sans", system-ui, sans-serif;
+  font-family: "Work Sans", "Work Sans Fallback", system-ui, sans-serif;
   line-height: 1.55;
 }
 

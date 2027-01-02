@@ -6,7 +6,7 @@
 }
 
 body {
-  font-family: "Work Sans", serif;
+  font-family: "Work Sans", "Work Sans Fallback", serif;
   font-optical-sizing: auto;
   font-style: normal;
 }
@@ -14,7 +14,7 @@ body {
 h1,
 h2,
 h3 {
-  font-family: "Work Sans", serif;
+  font-family: "Work Sans", "Work Sans Fallback", serif;
 }
 
 /**
@@ -144,4 +144,41 @@ strong {
 /* Font-Weight */
 :root {
   --font-weight-bold: 700;
+}
+
+/* Self-hosted Work Sans (latin subset, variable weight 100-900), the same
+   files Google Fonts serves to modern browsers. Same origin, so the preload
+   in root.tsx matches the request on every browser; Google serves different
+   files depending on the user agent. */
+@font-face {
+  font-family: "Work Sans";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/work-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Work Sans";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/work-sans-italic-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Metric-matched fallback: Tinos (Times-compatible) with every glyph advance
+   and the vertical metrics copied from Work Sans 400. While Work Sans is
+   still downloading, text set in this face wraps onto the same lines, so the
+   swap does not move content. */
+@font-face {
+  font-family: "Work Sans Fallback";
+  font-style: normal;
+  font-weight: 100 900;
+  src: url("/fonts/work-sans-fallback.woff2") format("woff2");
 }
