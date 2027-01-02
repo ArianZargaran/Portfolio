@@ -92,7 +92,15 @@ export const WorkGrid: React.FC<WorkGridProps> = ({
   onOpenIdChange,
   rows = WORK_ROWS,
 }) => {
-  const [phases, setPhases] = useState<Record<string, Phase>>({});
+  /* A direct visit to /work/<slug> renders that card open straight away, on
+     the server and on the first client render, instead of opening it from an
+     effect after hydration. Otherwise the collapsed grid paints first and the
+     opened card's image only becomes the largest paint after JavaScript runs
+     and the opening choreography finishes. Later URL changes still go through
+     the reconciliation effect below, with the usual animation. */
+  const [phases, setPhases] = useState<Record<string, Phase>>(() =>
+    routeOpenId ? { [routeOpenId]: "open" } : {},
+  );
   /* Set for exactly one short beat when a card enters "settling" — see
      is-settling-dip in work-card.css. A plain window.setTimeout (not the
      shared schedule()/timers bookkeeping below) because it's cosmetic only
@@ -324,9 +332,7 @@ export const WorkGrid: React.FC<WorkGridProps> = ({
                     routeOpenId && card.id === routeOpenId
                       ? "high"
                       : routeOpenId
-                        ? rowIdx === 0
-                          ? "eager"
-                          : "lazy"
+                        ? "lazy"
                         : rowIdx === 0
                           ? card === row[0]
                             ? "high"
