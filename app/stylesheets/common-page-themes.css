@@ -8,9 +8,15 @@
   animation: page-enter 0.3s ease-out both;
 }
 
+/* Start a hair above transparent rather than at 0. Chrome does not count
+   content inside an element that is fully transparent (opacity 0) as
+   painted, and while this fade runs from 0 it also holds back the largest
+   contentful paint of text until the web font swaps in, about a second
+   later on a throttled mobile load. At 0.01 the first paint counts, and the
+   fade still starts from visually transparent. */
 @keyframes page-enter {
   from {
-    opacity: 0;
+    opacity: 0.01;
   }
   to {
     opacity: 1;
