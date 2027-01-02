@@ -203,7 +203,7 @@ export const WorkCardTile: React.FC<WorkCardProps> = ({
                 key={image.src}
                 image={image}
                 visible={idx === imageIdx}
-                eager={idx === imageIdx && (priority !== "lazy" || isExpanded)}
+                eager={idx === imageIdx ? priority !== "lazy" || isExpanded : false}
                 high={priority === "high" || isExpanded}
                 isExpanded={isExpanded}
               />
